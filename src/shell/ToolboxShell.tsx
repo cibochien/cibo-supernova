@@ -1,0 +1,274 @@
+import { useEffect, useState } from 'react';
+import {
+  FUTURE_PLATFORMS,
+  isRunningInTauriDesktop,
+  PLATFORM_DOWNLOADS,
+  type PlatformDownloadItem,
+} from './downloads';
+import type { ToolDefinition } from './types';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+interface ToolboxShellProps {
+  readonly tools: readonly ToolDefinition[];
+}
+
+export function ToolboxShell({ tools }: ToolboxShellProps) {
+  const [activeToolId, setActiveToolId] = useState<string>(tools[0]?.id ?? '');
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installModalOpen, setInstallModalOpen] = useState<boolean>(false);
+  const [installTip, setInstallTip] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handleBeforeInstall = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+      setInstallTip(null);
+    };
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+    };
+  }, []);
+
+  const handlePwaInstall = async () => {
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        setInstallPrompt(null);
+        setInstallTip('已開始安裝至您的裝置！');
+      }
+      return;
+    }
+    setInstallTip(
+      'Chrome / Edge 請點網址列右側「安裝」圖示；macOS Safari 請點選上方選單「檔案 → 加入 Dock」即可變成獨立程式。',
+    );
+  };
+
+  const activeTool = tools.find((tool) => tool.id === activeToolId) ?? tools[0];
+  const ActiveComponent = activeTool?.component;
+
+  const isDesktopApp = isRunningInTauriDesktop();
+
+  async function handlePlatformAction(item: PlatformDownloadItem) {
+    if (item.id === 'pwa') {
+      await handlePwaInstall();
+      return;
+    }
+    if (item.availability === 'ci-ready') {
+      setInstallTip(
+        item.note ??
+          '此平台已透過 GitHub Actions 跨平台管線就緒，推送版本標籤後即可自動產出安裝檔。',
+      );
+      return;
+    }
+    if (item.downloadUrl) {
+      const anchor = document.createElement('a');
+      anchor.href = item.downloadUrl;
+      if (item.filename) {
+        anchor.download = item.filename;
+      }
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setInstallTip(
+        item.note
+          ? `已開始下載 ${item.filename ?? item.name}。${item.note}`
+          : `已開始下載 ${item.filename ?? item.name}。`,
+      );
+    }
+  }
+
+  return (
+    <div className="flex h-screen w-screen overflow-hidden bg-slate-100 text-slate-900">
+      {/* Left Sidebar: Tool Lobby */}
+      <aside className="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
+        <div className="border-b border-slate-200 px-5 py-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+            AI Kitchen
+          </p>
+          <h1 className="mt-0.5 text-lg font-bold text-slate-900">
+            演算法視覺化工具箱
+          </h1>
+          <p className="mt-1 text-xs text-slate-500">
+            積木式模組架構・隨時擴充新工具
+          </p>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto p-3" aria-label="工具選單">
+          <p className="mb-2 px-2 text-xs font-medium uppercase tracking-wider text-slate-400">
+            已掛載工具 ({tools.length})
+          </p>
+          <ul className="space-y-1">
+            {tools.map((tool) => {
+              const isActive = tool.id === activeTool?.id;
+              return (
+                <li key={tool.id}>
+                  <button
+                    type="button"
+                    onClick={() => setActiveToolId(tool.id)}
+                    className={`w-full rounded-lg px-3 py-2.5 text-left transition-colors ${
+                      isActive
+                        ? 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200'
+                        : 'text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold">{tool.name}</span>
+                      {tool.badge ? (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            isActive
+                              ? 'bg-indigo-600 text-white'
+                              : 'bg-slate-200 text-slate-600'
+                          }`}
+                        >
+                          {tool.badge}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {tool.shortDescription}
+                    </p>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        {/* 下載與安裝中心入口 */}
+        <div className="border-t border-slate-200 p-3">
+          <button
+            type="button"
+            onClick={() => setInstallModalOpen(true)}
+            className="w-full rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+          >
+            ⬇ 下載與安裝中心
+          </button>
+        </div>
+      </aside>
+
+      {/* Right Main Area: Active Tool Workspace */}
+      <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        {ActiveComponent ? (
+          <ActiveComponent />
+        ) : (
+          <div className="flex flex-1 items-center justify-center p-8 text-slate-500">
+            尚未掛載任何工具模組。
+          </div>
+        )}
+      </main>
+
+      {/* 三合一安裝下載中心彈窗 */}
+      {installModalOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+          onClick={() => setInstallModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-bold text-slate-900">
+                    下載與安裝演算法視覺化工具箱
+                  </h2>
+                  {isDesktopApp ? (
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                      目前已於桌面版執行
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-1 text-xs text-slate-500">
+                  支援免安裝 PWA 離線 App、macOS（.dmg）與 Windows（.exe）原生桌面包，架構並預留 Linux / Android / iOS 擴充。
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInstallModalOpen(false)}
+                className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100"
+              >
+                ✕ 關閉
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {PLATFORM_DOWNLOADS.map((item) => {
+                const isPrimary = item.id === 'pwa';
+                const isAvailable = item.availability === 'available';
+                return (
+                  <div
+                    key={item.id}
+                    className={`flex flex-col justify-between rounded-xl p-4 ${
+                      isPrimary
+                        ? 'border-2 border-indigo-200 bg-indigo-50/40'
+                        : isAvailable
+                          ? 'border border-emerald-200 bg-emerald-50/30'
+                          : 'border border-slate-200 bg-slate-50/70'
+                    }`}
+                  >
+                    <div>
+                      <span
+                        className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          isPrimary
+                            ? 'bg-indigo-600 text-white'
+                            : isAvailable
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                      <h3 className="mt-2 text-sm font-bold text-slate-900">{item.name}</h3>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                        {item.description}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handlePlatformAction(item)}
+                      className={`mt-4 w-full rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                        isPrimary
+                          ? 'bg-indigo-600 text-white hover:bg-indigo-700'
+                          : isAvailable
+                            ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                            : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {item.actionLabel}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+              <span className="font-semibold text-slate-700">未來擴充支援（Tauri v2）：</span>
+              {FUTURE_PLATFORMS.map((fp) => (
+                <span
+                  key={fp.id}
+                  className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] text-slate-600"
+                >
+                  {fp.label} ({fp.format})
+                </span>
+              ))}
+            </div>
+
+            {installTip ? (
+              <div className="mt-4 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-900">
+                {installTip}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

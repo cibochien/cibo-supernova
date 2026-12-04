@@ -1,0 +1,18 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+src-tauri/target/
+
+# Large local installer binaries (served via GitHub Releases)
+public/downloads/*.dmg
+public/downloads/*.exe
+public/downloads/*.AppImage
+public/downloads/*.deb
+public/downloads/*.apk
+public/downloads/*.ipa
+
+# Local secrets & OS metadata
+.env
+.env.*
+.DS_Store
+*.log

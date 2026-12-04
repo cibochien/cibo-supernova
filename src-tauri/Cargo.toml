@@ -1,0 +1,18 @@
+[package]
+name = "ai-kitchen-toolbox"
+version = "0.1.0"
+description = "積木式演算法與視覺化網頁工具箱"
+authors = ["ai-kitchen"]
+edition = "2021"
+
+[lib]
+name = "ai_kitchen_toolbox_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

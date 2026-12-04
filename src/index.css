@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes yt-play-badge {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  20% {
+    opacity: 0.92;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+.animate-yt-badge {
+  animation: yt-play-badge 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.tree-node-anim {
+  transition: transform var(--anim-duration, 360ms) cubic-bezier(0.22, 1, 0.36, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.tree-node-circle {
+  transition:
+    fill var(--anim-duration, 360ms) ease,
+    stroke var(--anim-duration, 360ms) ease,
+    stroke-width var(--anim-duration, 360ms) ease;
+}

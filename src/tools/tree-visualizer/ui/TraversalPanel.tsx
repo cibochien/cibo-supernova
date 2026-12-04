@@ -1,0 +1,163 @@
+import type { SearchMode, TraversalOrder } from '../logic/types';
+
+export interface PlaybackSequenceItem {
+  readonly nodeId: string;
+  readonly value: string;
+  readonly stepIndex: number;
+  readonly matched?: boolean;
+  readonly note?: string;
+}
+
+interface TraversalPanelProps {
+  readonly activeMode: 'traversal' | 'search' | 'mutate';
+  readonly order: TraversalOrder;
+  readonly onOrderChange: (order: TraversalOrder) => void;
+  readonly searchQuery: string;
+  readonly onSearchQueryChange: (value: string) => void;
+  readonly searchMode: SearchMode;
+  readonly onSearchModeChange: (mode: SearchMode) => void;
+  readonly onStartSearch: () => void;
+  readonly searchOutcomeText: string | null;
+  readonly steps: readonly PlaybackSequenceItem[];
+  readonly currentStep: number;
+}
+
+const ORDER_OPTIONS: ReadonlyArray<{ value: TraversalOrder; label: string }> = [
+  { value: 'preorder', label: '前序 (Pre)' },
+  { value: 'inorder', label: '中序 (In)' },
+  { value: 'postorder', label: '後序 (Post)' },
+  { value: 'levelorder', label: '層序 (Level)' },
+];
+
+const SEARCH_MODE_OPTIONS: ReadonlyArray<{ value: SearchMode; label: string }> = [
+  { value: 'bst', label: 'BST 比較搜尋' },
+  { value: 'bfs', label: 'BFS 層序搜尋' },
+  { value: 'dfs', label: 'DFS 深度搜尋' },
+];
+
+export function TraversalPanel({
+  activeMode,
+  order,
+  onOrderChange,
+  searchQuery,
+  onSearchQueryChange,
+  searchMode,
+  onSearchModeChange,
+  onStartSearch,
+  searchOutcomeText,
+  steps,
+  currentStep,
+}: TraversalPanelProps) {
+  const hasSteps = steps.length > 0;
+  const visibleSequence = currentStep >= 0 ? steps.slice(0, currentStep + 1) : [];
+  const currentItem = currentStep >= 0 ? steps[currentStep] : undefined;
+
+  return (
+    <div className="border-b border-slate-200 bg-white px-4 py-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        {/* 走訪模式切換 */}
+        <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+          {ORDER_OPTIONS.map((opt) => {
+            const active = activeMode === 'traversal' && order === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => onOrderChange(opt.value)}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                  active
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-200/70'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 搜尋節點控制 */}
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            onStartSearch();
+          }}
+          className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5"
+        >
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(event) => onSearchQueryChange(event.target.value)}
+            placeholder="搜尋節點值..."
+            className="w-24 bg-transparent text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none"
+          />
+          <select
+            aria-label="搜尋演算法"
+            value={searchMode}
+            onChange={(event) => onSearchModeChange(event.target.value as SearchMode)}
+            className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-700"
+          >
+            {SEARCH_MODE_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+          <button
+            type="submit"
+            disabled={searchQuery.trim().length === 0}
+            className="rounded-md bg-sky-600 px-2.5 py-0.5 text-xs font-semibold text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            搜尋
+          </button>
+        </form>
+      </div>
+
+      {/* 走訪 / 搜尋 / 插入刪除過程序列 */}
+      <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs">
+        <span className="shrink-0 font-semibold text-slate-500">
+          {activeMode === 'search'
+            ? '搜尋過程：'
+            : activeMode === 'mutate'
+              ? '操作步驟：'
+              : '走訪序列：'}
+        </span>
+        {visibleSequence.length === 0 ? (
+          <span className="text-slate-400">
+            {hasSteps ? '點擊「播放」或「下一步」開始動畫' : '目前無可播放步驟'}
+          </span>
+        ) : (
+          visibleSequence.map((step, idx) => {
+            const isActive = idx === currentStep;
+            return (
+              <span
+                key={`${step.nodeId}-${step.stepIndex}`}
+                className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-xs font-semibold ${
+                  step.matched
+                    ? 'bg-sky-600 text-white shadow-sm'
+                    : isActive
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
+                }`}
+              >
+                {step.value}
+              </span>
+            );
+          })
+        )}
+
+        {(activeMode === 'search' || activeMode === 'mutate') && currentItem?.note ? (
+          <span className="ml-2 shrink-0 rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800">
+            {currentItem.note}
+          </span>
+        ) : null}
+
+        {activeMode === 'search' && searchOutcomeText && currentStep === steps.length - 1 ? (
+          <span className="ml-1 shrink-0 text-[11px] font-bold text-slate-700">
+            {searchOutcomeText}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}

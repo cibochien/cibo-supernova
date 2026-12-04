@@ -1,0 +1,624 @@
+import type { PointerEvent, WheelEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getPathToNode } from '../logic/inspector';
+import { resolveInspectedNodeId } from '../logic/shortcuts';
+import type {
+  CanvasDisplayOptions,
+  NodeInspectorInfo,
+  TreeLayoutResult,
+} from '../logic/types';
+
+interface TreeCanvasProps {
+  readonly layout: TreeLayoutResult;
+  readonly activeNodeId?: string | null;
+  readonly matchedNodeId?: string | null;
+  readonly visitedNodeIds?: ReadonlySet<string>;
+  readonly incomingNode?: { readonly value: string; readonly nearNodeId: string | null } | null;
+  readonly inspectorMap?: ReadonlyMap<string, NodeInspectorInfo>;
+  readonly displayOptions?: CanvasDisplayOptions;
+  readonly pinnedNodeId?: string | null;
+  readonly onPinnedNodeChange?: (nodeId: string | null) => void;
+}
+
+const DEFAULT_DISPLAY_OPTIONS: CanvasDisplayOptions = {
+  showRootBadge: true,
+  showDegree: true,
+  showDepth: false,
+  showPathHighlight: true,
+  showHoverDefinitions: true,
+};
+
+interface Viewport {
+  readonly x: number;
+  readonly y: number;
+  readonly scale: number;
+}
+
+const NODE_RADIUS = 24;
+const MIN_SCALE = 0.2;
+const MAX_SCALE = 2.5;
+
+function truncateLabel(value: string, maxChars = 6): string {
+  if (value.length <= maxChars) {
+    return value;
+  }
+  return `${value.slice(0, maxChars - 1)}…`;
+}
+
+export function TreeCanvas({
+  layout,
+  activeNodeId = null,
+  matchedNodeId = null,
+  visitedNodeIds,
+  incomingNode = null,
+  inspectorMap,
+  displayOptions = DEFAULT_DISPLAY_OPTIONS,
+  pinnedNodeId = null,
+  onPinnedNodeChange,
+}: TreeCanvasProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [viewport, setViewport] = useState<Viewport>({ x: 0, y: 0, scale: 1 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const dragOriginRef = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
+  const dragMovedRef = useRef<boolean>(false);
+
+  const inspectedNodeId = resolveInspectedNodeId(pinnedNodeId, hoveredNodeId, inspectorMap);
+  const isPinned = Boolean(pinnedNodeId && inspectedNodeId === pinnedNodeId);
+  const hoveredInfo =
+    inspectedNodeId && inspectorMap ? (inspectorMap.get(inspectedNodeId) ?? null) : null;
+  const hoveredPath = useMemo(() => {
+    if (!inspectorMap || !inspectedNodeId) {
+      return { nodeIds: [], values: [], nodeIdSet: new Set<string>() };
+    }
+    return getPathToNode(inspectorMap, inspectedNodeId);
+  }, [inspectorMap, inspectedNodeId]);
+
+  const incomingAnchor = useMemo(() => {
+    if (!incomingNode) {
+      return null;
+    }
+    const target =
+      (incomingNode.nearNodeId
+        ? layout.nodes.find((n) => n.id === incomingNode.nearNodeId)
+        : null) ?? layout.nodes[0];
+    if (!target) {
+      return null;
+    }
+    return {
+      x: target.x + NODE_RADIUS * 2.5,
+      y: target.y - NODE_RADIUS * 1.4,
+      targetX: target.x,
+      targetY: target.y,
+      value: incomingNode.value,
+    };
+  }, [incomingNode, layout.nodes]);
+
+  const fitToView = useCallback(() => {
+    const container = containerRef.current;
+    if (!container || layout.nodeCount === 0) {
+      setViewport({ x: 0, y: 0, scale: 1 });
+      return;
+    }
+
+    const rect = container.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) {
+      return;
+    }
+
+    const scaleX = (rect.width - 48) / layout.width;
+    const scaleY = (rect.height - 48) / layout.height;
+    const nextScale = Math.min(1.15, Math.max(MIN_SCALE, Math.min(scaleX, scaleY)));
+    const nextX = (rect.width - layout.width * nextScale) / 2;
+    const nextY = (rect.height - layout.height * nextScale) / 2;
+
+    setViewport({ x: nextX, y: nextY, scale: nextScale });
+  }, [layout]);
+
+  useEffect(() => {
+    fitToView();
+  }, [fitToView]);
+
+  const handleWheel = (event: WheelEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const factor = event.deltaY < 0 ? 1.1 : 0.9;
+    setViewport((prev) => {
+      const nextScale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, prev.scale * factor));
+      return { ...prev, scale: nextScale };
+    });
+  };
+
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) {
+      return;
+    }
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setIsDragging(true);
+    dragMovedRef.current = false;
+    dragOriginRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      vx: viewport.x,
+      vy: viewport.y,
+    };
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const origin = dragOriginRef.current;
+    if (!isDragging || !origin) {
+      return;
+    }
+    const dx = event.clientX - origin.x;
+    const dy = event.clientY - origin.y;
+    if (!dragMovedRef.current && Math.hypot(dx, dy) >= 5) {
+      dragMovedRef.current = true;
+    }
+    setViewport((prev) => ({
+      ...prev,
+      x: origin.vx + dx,
+      y: origin.vy + dy,
+    }));
+  };
+
+  const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    setIsDragging(false);
+    dragOriginRef.current = null;
+  };
+
+  const zoomBy = (factor: number) => {
+    setViewport((prev) => ({
+      ...prev,
+      scale: Math.min(MAX_SCALE, Math.max(MIN_SCALE, prev.scale * factor)),
+    }));
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      onWheel={handleWheel}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      onClick={() => {
+        if (!dragMovedRef.current && pinnedNodeId) {
+          onPinnedNodeChange?.(null);
+        }
+      }}
+      className={`relative flex-1 overflow-hidden bg-slate-50 select-none ${
+        isDragging ? 'cursor-grabbing' : 'cursor-grab'
+      }`}
+    >
+      {/* 懸停／鎖定節點名詞定義與路徑卡片 */}
+      {displayOptions.showHoverDefinitions && hoveredInfo ? (
+        <div
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
+          className={`${
+            isPinned ? 'pointer-events-auto border-indigo-400 ring-2 ring-indigo-200/70' : 'pointer-events-none border-indigo-200'
+          } absolute left-4 top-4 z-10 max-w-xs rounded-xl border bg-white/95 p-3 text-xs shadow-md backdrop-blur`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <span className="font-bold text-slate-900">節點：{hoveredInfo.value}</span>
+              {isPinned ? (
+                <span className="rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  已鎖定
+                </span>
+              ) : null}
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                {hoveredInfo.isRoot
+                  ? '根節點 (Root)'
+                  : hoveredInfo.isLeaf
+                    ? '葉節點 (Leaf)'
+                    : '內部節點'}
+              </span>
+              {isPinned ? (
+                <button
+                  type="button"
+                  onClick={() => onPinnedNodeChange?.(null)}
+                  aria-label="解除鎖定節點定義卡"
+                  title="解除鎖定（或按 Esc）"
+                  className="ml-0.5 rounded px-1.5 py-0.5 text-[11px] font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                >
+                  ✕
+                </button>
+              ) : null}
+            </div>
+          </div>
+          <p className="mt-1 text-[11px] text-slate-500">
+            {hoveredInfo.isRoot
+              ? '根節點：整棵樹最頂端的起點，沒有父節點。'
+              : hoveredInfo.isLeaf
+                ? '葉節點：末端節點，沒有任何子節點（階度為 0）。'
+                : '內部節點：同時有父節點，也至少有一個子節點。'}
+          </p>
+          <div className="mt-2 space-y-1 border-t border-slate-100 pt-2 text-[11px] text-slate-700">
+            <div>
+              <span className="font-semibold text-slate-500">父節點 (Parent)：</span>
+              {hoveredInfo.parentValue ?? '無（此為根節點）'}
+            </div>
+            <div>
+              <span className="font-semibold text-slate-500">子節點 (Child)：</span>
+              左 {hoveredInfo.leftChildValue ?? '無'} ／ 右 {hoveredInfo.rightChildValue ?? '無'}
+            </div>
+            <div>
+              <span className="font-semibold text-slate-500">兄弟節點 (Sibling)：</span>
+              {hoveredInfo.siblingValue ?? '無'}
+            </div>
+            <div>
+              <span className="font-semibold text-slate-500">階度 (Degree)：</span>
+              {hoveredInfo.degree}（共 {hoveredInfo.degree} 個子節點）
+            </div>
+            <div>
+              <span className="font-semibold text-slate-500">深度 / 層數：</span>
+              深度 {hoveredInfo.depth} ／ 第 {hoveredInfo.level} 層
+            </div>
+            <div>
+              <span className="font-semibold text-slate-500">根到此路徑 (Path)：</span>
+              <span className="font-mono font-semibold text-amber-700">
+                {hoveredPath.values.join(' → ')}
+              </span>
+            </div>
+          </div>
+          <p className="mt-2 border-t border-slate-100 pt-1.5 text-[10px] text-slate-400">
+            {isPinned
+              ? '點擊畫布空白處、同節點或按 Esc 解除鎖定'
+              : '點擊節點可鎖定此定義卡（適合觸控）'}
+          </p>
+        </div>
+      ) : null}
+
+      {/* 畫布縮放控制列 */}
+      <div
+        className="absolute right-4 top-4 z-10 flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-1 shadow-sm backdrop-blur"
+        onPointerDown={(event) => event.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={() => zoomBy(0.85)}
+          aria-label="縮小"
+          className="rounded px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+        >
+          −
+        </button>
+        <span className="min-w-[44px] text-center text-xs font-medium text-slate-600">
+          {Math.round(viewport.scale * 100)}%
+        </span>
+        <button
+          type="button"
+          onClick={() => zoomBy(1.15)}
+          aria-label="放大"
+          className="rounded px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+        >
+          +
+        </button>
+        <div className="mx-1 h-4 w-px bg-slate-200" />
+        <button
+          type="button"
+          onClick={fitToView}
+          className="rounded px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50"
+        >
+          置中適應
+        </button>
+      </div>
+
+      {/* 圖例 */}
+      <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex items-center gap-3 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-3 w-3 rounded-full border-2 border-amber-500 bg-amber-100" />
+          根節點 (ROOT)
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-3 w-3 rounded-full border-2 border-indigo-600 bg-white" />
+          一般節點
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-3 w-3 rounded-full border-2 border-emerald-600 bg-emerald-500" />
+          走訪中
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-3 w-3 rounded-full border-2 border-emerald-500 bg-emerald-100" />
+          已走訪
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-3 w-3 rounded-full border-2 border-pink-700 bg-pink-500" />
+          搜尋命中
+        </span>
+        <span className="text-slate-400">
+          拖曳平移・滾輪縮放・點擊節點鎖定・Space 播放/暫停・←/→ 單步・↑/↓ 調速
+        </span>
+      </div>
+
+      {layout.nodeCount === 0 ? (
+        <div className="flex h-full w-full items-center justify-center p-8 text-center">
+          <div className="rounded-xl border border-dashed border-slate-300 bg-white px-8 py-6">
+            <p className="text-sm font-semibold text-slate-700">目前為空樹</p>
+            <p className="mt-1 text-xs text-slate-500">
+              請在上方輸入層序資料、點擊「隨機產生」，或匯入 .txt 檔案。
+            </p>
+          </div>
+        </div>
+      ) : (
+        <svg
+          data-export-canvas="true"
+          className="h-full w-full"
+          role="img"
+          aria-label={`二元樹視覺化畫布，共 ${layout.nodeCount} 個節點`}
+        >
+          <g
+            data-export-content="true"
+            transform={`translate(${viewport.x}, ${viewport.y}) scale(${viewport.scale})`}
+          >
+            {/* 邊線層 */}
+            {layout.edges.map((edge) => {
+              const isOnPath =
+                displayOptions.showPathHighlight &&
+                hoveredPath.nodeIdSet.has(edge.fromId) &&
+                hoveredPath.nodeIdSet.has(edge.toId);
+              return (
+                <line
+                  key={edge.id}
+                  x1={edge.x1}
+                  y1={edge.y1}
+                  x2={edge.x2}
+                  y2={edge.y2}
+                  stroke={isOnPath ? '#f59e0b' : '#94a3b8'}
+                  strokeWidth={isOnPath ? 3.5 : 2}
+                  strokeLinecap="round"
+                />
+              );
+            })}
+
+            {/* 節點層 */}
+            {layout.nodes.map((node) => {
+              const displayLabel = truncateLabel(node.value);
+              const info = inspectorMap?.get(node.id);
+              const isMatched = matchedNodeId === node.id;
+              const isActive = activeNodeId === node.id;
+              const isPinnedNode = isPinned && pinnedNodeId === node.id;
+              const isVisited = visitedNodeIds?.has(node.id) ?? false;
+              const isOnPath =
+                displayOptions.showPathHighlight && hoveredPath.nodeIdSet.has(node.id);
+
+              const fillColor = isMatched
+                ? '#ec4899'
+                : isActive
+                  ? '#10b981'
+                  : isVisited
+                    ? '#d1fae5'
+                    : node.isRoot
+                      ? '#fef3c7'
+                      : '#ffffff';
+              const strokeColor = isMatched
+                ? '#be185d'
+                : isActive
+                  ? '#047857'
+                  : isOnPath
+                    ? '#f59e0b'
+                    : isVisited
+                      ? '#10b981'
+                      : node.isRoot
+                        ? '#d97706'
+                        : '#4f46e5';
+              const textColor = isMatched || isActive ? '#ffffff' : '#0f172a';
+              const nodeScale = isMatched ? 1.24 : isActive ? 1.08 : 1;
+
+              return (
+                <g
+                  key={node.id}
+                  transform={`translate(${node.x}, ${node.y})`}
+                  onMouseEnter={() => setHoveredNodeId(node.id)}
+                  onMouseLeave={() =>
+                    setHoveredNodeId((prev) => (prev === node.id ? null : prev))
+                  }
+                  onClick={(event) => {
+                    if (dragMovedRef.current) {
+                      return;
+                    }
+                    event.stopPropagation();
+                    onPinnedNodeChange?.(pinnedNodeId === node.id ? null : node.id);
+                  }}
+                  className="cursor-pointer"
+                >
+                  <title>{node.isRoot ? `ROOT: ${node.value}` : node.value}</title>
+
+                  <g
+                    className="tree-node-anim"
+                    style={{ transform: `scale(${nodeScale})` }}
+                  >
+                    {isMatched ? (
+                      <circle
+                        r={NODE_RADIUS + 8}
+                        fill="none"
+                        stroke="#ec4899"
+                        strokeWidth={3}
+                        strokeOpacity={0.55}
+                      />
+                    ) : isActive ? (
+                      <circle
+                        r={NODE_RADIUS + 6}
+                        fill="none"
+                        stroke="#10b981"
+                        strokeWidth={2.5}
+                        strokeOpacity={0.45}
+                      />
+                    ) : isPinnedNode ? (
+                      <circle
+                        r={NODE_RADIUS + 7}
+                        fill="none"
+                        stroke="#4f46e5"
+                        strokeWidth={2.5}
+                        strokeDasharray="4 3"
+                      />
+                    ) : isOnPath ? (
+                      <circle
+                        r={NODE_RADIUS + 5}
+                        fill="none"
+                        stroke="#f59e0b"
+                        strokeWidth={2}
+                        strokeOpacity={0.55}
+                      />
+                    ) : null}
+
+                    {displayOptions.showRootBadge && node.isRoot ? (
+                      <g transform={`translate(0, ${-NODE_RADIUS - 14})`}>
+                        <rect
+                          x={-24}
+                          y={-10}
+                          width={48}
+                          height={18}
+                          rx={9}
+                          fill="#f59e0b"
+                        />
+                        <text
+                          x={0}
+                          y={2}
+                          textAnchor="middle"
+                          fontSize={10}
+                          fontWeight={700}
+                          fill="#ffffff"
+                        >
+                          ROOT
+                        </text>
+                      </g>
+                    ) : null}
+
+                    <circle
+                      r={NODE_RADIUS}
+                      fill={fillColor}
+                      stroke={strokeColor}
+                      strokeWidth={isMatched || isActive || isOnPath ? 3.5 : node.isRoot ? 3 : 2.25}
+                      className="tree-node-circle"
+                    />
+
+                    <text
+                      x={0}
+                      y={0}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fontSize={displayLabel.length > 4 ? 11 : 13}
+                      fontWeight={700}
+                      fill={textColor}
+                    >
+                      {displayLabel}
+                    </text>
+
+                    {displayOptions.showDegree && info ? (
+                      <g transform={`translate(${NODE_RADIUS - 2}, ${NODE_RADIUS - 2})`}>
+                        <rect
+                          x={-11}
+                          y={-8}
+                          width={22}
+                          height={15}
+                          rx={7}
+                          fill="#334155"
+                        />
+                        <text
+                          x={0}
+                          y={0}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fontSize={9}
+                          fontWeight={700}
+                          fill="#ffffff"
+                        >
+                          d{info.degree}
+                        </text>
+                      </g>
+                    ) : null}
+
+                    {displayOptions.showDepth && info ? (
+                      <g transform={`translate(${-NODE_RADIUS + 2}, ${NODE_RADIUS - 2})`}>
+                        <rect
+                          x={-11}
+                          y={-8}
+                          width={22}
+                          height={15}
+                          rx={7}
+                          fill="#4f46e5"
+                        />
+                        <text
+                          x={0}
+                          y={0}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fontSize={9}
+                          fontWeight={700}
+                          fill="#ffffff"
+                        >
+                          L{info.level}
+                        </text>
+                      </g>
+                    ) : null}
+                  </g>
+                </g>
+              );
+            })}
+
+            {/* 外部待插入節點（沿著比對路徑平滑滑入樹中） */}
+            {incomingAnchor ? (
+              <g className="pointer-events-none">
+                <line
+                  x1={incomingAnchor.x}
+                  y1={incomingAnchor.y}
+                  x2={incomingAnchor.targetX}
+                  y2={incomingAnchor.targetY}
+                  stroke="#ec4899"
+                  strokeWidth={2}
+                  strokeDasharray="5 4"
+                />
+                <g
+                  style={{
+                    transform: `translate(${incomingAnchor.x}px, ${incomingAnchor.y}px)`,
+                    transition: 'transform var(--anim-duration, 360ms) cubic-bezier(0.22, 1, 0.36, 1)',
+                  }}
+                >
+                  <circle
+                    r={NODE_RADIUS + 5}
+                    fill="none"
+                    stroke="#ec4899"
+                    strokeWidth={2}
+                    strokeDasharray="4 3"
+                  />
+                  <circle
+                    r={NODE_RADIUS}
+                    fill="#ec4899"
+                    stroke="#be185d"
+                    strokeWidth={3}
+                  />
+                  <text
+                    x={0}
+                    y={-NODE_RADIUS - 10}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fontWeight={700}
+                    fill="#be185d"
+                  >
+                    待插入
+                  </text>
+                  <text
+                    x={0}
+                    y={0}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fontSize={13}
+                    fontWeight={700}
+                    fill="#ffffff"
+                  >
+                    {truncateLabel(incomingAnchor.value)}
+                  </text>
+                </g>
+              </g>
+            ) : null}
+          </g>
+        </svg>
+      )}
+    </div>
+  );
+}

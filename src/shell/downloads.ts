@@ -1,0 +1,72 @@
+export type PlatformId = 'pwa' | 'macos' | 'windows' | 'linux' | 'android' | 'ios';
+
+export type PlatformAvailability = 'available' | 'ci-ready' | 'planned';
+
+export interface PlatformDownloadItem {
+  readonly id: PlatformId;
+  readonly name: string;
+  readonly badge: string;
+  readonly description: string;
+  readonly actionLabel: string;
+  readonly availability: PlatformAvailability;
+  /** 相對於站台根目錄或外部 Release 下載連結（PWA 除外） */
+  readonly downloadUrl?: string;
+  readonly filename?: string;
+  readonly note?: string;
+}
+
+const RELEASE_DOWNLOAD_BASE =
+  'https://github.com/cibochien/ai-kitchen/releases/latest/download';
+
+/**
+ * 跨平台下載與安裝清單（資料驅動，未來擴充 Linux / Android APK / iOS 只需更新此表）。
+ */
+export const PLATFORM_DOWNLOADS: readonly PlatformDownloadItem[] = [
+  {
+    id: 'pwa',
+    name: '網頁一鍵安裝 (PWA)',
+    badge: '立即可用・推薦',
+    description: '全平台通用，自動跟隨線上最新版本，斷網也能離線獨立視窗執行。',
+    actionLabel: '立即安裝成 App',
+    availability: 'available',
+  },
+  {
+    id: 'macos',
+    name: 'macOS 安裝包 (.dmg)',
+    badge: 'Apple Silicon・可下載',
+    description: '使用 Rust + Tauri v2 打包的輕量原生程式，雙擊拖曳至應用程式資料夾即可離線執行。',
+    actionLabel: '下載 macOS (.dmg)',
+    availability: 'available',
+    downloadUrl: `${RELEASE_DOWNLOAD_BASE}/AI.Kitchen.Toolbox_0.1.0_aarch64.dmg`,
+    filename: 'AI-Kitchen-Toolbox-macOS.dmg',
+    note: '未簽章版本首次開啟若遇系統提示，請右鍵點選「打開」。',
+  },
+  {
+    id: 'windows',
+    name: 'Windows 安裝包 (.exe)',
+    badge: 'Windows 10/11・可下載',
+    description: '使用 Rust + Tauri v2（NSIS）打包的原生安裝精靈，雙擊即可離線執行。',
+    actionLabel: '下載 Windows (.exe)',
+    availability: 'available',
+    downloadUrl: `${RELEASE_DOWNLOAD_BASE}/AI.Kitchen.Toolbox_0.1.0_x64-setup.exe`,
+    filename: 'AI-Kitchen-Toolbox-Windows-Setup.exe',
+    note: '首次執行若出現 Windows Defender 提示，請點選「其他資訊 → 仍要執行」。',
+  },
+];
+
+export const FUTURE_PLATFORMS: ReadonlyArray<{
+  readonly id: PlatformId;
+  readonly label: string;
+  readonly format: string;
+}> = [
+  { id: 'linux', label: 'Linux', format: '.AppImage / .deb' },
+  { id: 'android', label: 'Android', format: '.apk' },
+  { id: 'ios', label: 'iOS', format: '.ipa' },
+];
+
+export function isRunningInTauriDesktop(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  return '__TAURI_INTERNALS__' in window;
+}
