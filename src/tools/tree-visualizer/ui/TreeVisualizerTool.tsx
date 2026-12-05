@@ -48,7 +48,7 @@ import { type LcrsStage, LcrsView } from './LcrsView';
 import { LinkedListView, type LinkedSubMode } from './LinkedListView';
 import { MutatePanel, type MutateTargetMode } from './MutatePanel';
 import { PlaybackBar } from './PlaybackBar';
-import { playStepTone, playUiClick } from './sound';
+import { playStepTone, playUiClick } from '../../../shell/sound';
 import { StructureDrawer } from './StructureDrawer';
 import { type PlaybackSequenceItem, TraversalPanel } from './TraversalPanel';
 import { TreeCanvas } from './TreeCanvas';

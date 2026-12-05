@@ -4,6 +4,23 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+
+### Added
+- **二號工具：圖論模擬器（Phase 8A / 8B / 8C）**：
+  - 支援 4 組教學預設圖（無向連通、有向加權、不連通、負權重邊測試）與手動新增節點、兩點連線、拖曳排版、有向箭頭與自環弧線。
+  - 實作 **BFS（Queue）**、**顯式 Stack DFS**、**Dijkstra 最短路徑（Min-Heap + 負權重防呆）** 與 **Prim / Kruskal 最小生成樹（MST + 路徑壓縮按秩合併 Union-Find 並查集 + 有向圖防呆）**。
+  - 右側同步呈現即時 Queue / Stack / Min-Heap / Union-Find 資料結構狀態、已造訪順序、MST 累計總權重與 `dist[] / prev[]` 距離表。
+- **跨工具共用播放系統收斂（Phase 8D）**：
+  - 將 Web Audio 音效引擎（`src/shell/sound.ts`）、純 reducer 單通道播放狀態機（`src/shell/useStepPlayback.ts`）與全域鍵盤快捷鍵（`src/shell/usePlaybackShortcuts.ts`）收斂至 `src/shell/`。
+  - 圖論模擬器接入空白鍵／方向鍵／`R` 快捷鍵、可靜音音效開關與 `--anim-duration` 連動 SVG 過渡動畫。
+
+### Changed
+- **側欄分類與工具命名重構**：緊扣「樹 ↔ 圖 ↔ 資料結構互動教學」主軸，側欄新增「樹與圖形資料結構 / Trees & Graphs」分類群組、統一雙語工具名稱與簡介並納入雙語一致性測試。
+
+### Fixed
+- 修正圖論模擬器頂部控制列在窄視窗下與右上角深色／語言切換浮動膠囊重疊的問題。
+
 ## [0.2.1] - 2026-12-05
 
 ### Added

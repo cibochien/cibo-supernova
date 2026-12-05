@@ -1,4 +1,5 @@
 import type { ToolDefinition } from '../shell/types';
+import { graphVisualizerTool } from './graph-visualizer';
 import { treeVisualizerTool } from './tree-visualizer';
 
 /**
@@ -6,4 +7,5 @@ import { treeVisualizerTool } from './tree-visualizer';
  */
 export const toolRegistry: readonly ToolDefinition[] = [
   treeVisualizerTool,
+  graphVisualizerTool,
 ];

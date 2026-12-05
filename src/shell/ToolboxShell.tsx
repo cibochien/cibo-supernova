@@ -104,10 +104,10 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
         </div>
 
         <nav className="flex-1 overflow-y-auto p-3" aria-label={t.navAriaLabel}>
-          <p className="mb-2 px-2 text-xs font-medium uppercase tracking-wider text-slate-400">
-            {t.mountedTools} ({tools.length})
+          <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            {t.categoryTreesAndGraphs} ({tools.length})
           </p>
-          <ul className="space-y-1">
+          <ul className="space-y-1.5">
             {tools.map((tool) => {
               const isActive = tool.id === activeTool?.id;
               const localizedTool = locale === 'en' ? TOOL_NAME_EN[tool.id] : undefined;
@@ -116,7 +116,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
                   <button
                     type="button"
                     onClick={() => setActiveToolId(tool.id)}
-                    className={`w-full rounded-lg px-3 py-2.5 text-left transition-colors ${
+                    className={`w-full rounded-xl px-3 py-2.5 text-left transition-colors ${
                       isActive
                         ? 'bg-indigo-50 text-indigo-900 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-200 dark:ring-indigo-800'
                         : 'text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
@@ -138,6 +138,15 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
                         </span>
                       ) : null}
                     </div>
+                    <p
+                      className={`mt-1 line-clamp-2 text-[11px] leading-relaxed ${
+                        isActive
+                          ? 'text-indigo-700/90 dark:text-indigo-300/90'
+                          : 'text-slate-500 dark:text-slate-400'
+                      }`}
+                    >
+                      {localizedTool?.description ?? tool.shortDescription}
+                    </p>
                   </button>
                 </li>
               );

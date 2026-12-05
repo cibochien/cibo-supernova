@@ -5,6 +5,8 @@ export interface ShellMessages {
   readonly appTitle: string;
   readonly appSubtitle: string;
   readonly mountedTools: string;
+  readonly categoryTreesAndGraphs: string;
+  readonly categoryGeneral: string;
   readonly navAriaLabel: string;
   readonly installButton: string;
   readonly installBadgeDesktop: string;
@@ -32,8 +34,10 @@ export interface ShellMessages {
 export const SHELL_MESSAGES: Record<Locale, ShellMessages> = {
   'zh-TW': {
     appTitle: '演算法視覺化工具箱',
-    appSubtitle: '積木式模組架構・隨時擴充新工具',
+    appSubtitle: '樹 ↔ 圖 ↔ 資料結構互動教學',
     mountedTools: '已掛載工具',
+    categoryTreesAndGraphs: '樹與圖形資料結構',
+    categoryGeneral: '其他工具',
     navAriaLabel: '工具選單',
     installButton: '下載與安裝中心',
     installBadgeDesktop: '桌面版已就緒',
@@ -62,8 +66,10 @@ export const SHELL_MESSAGES: Record<Locale, ShellMessages> = {
   },
   en: {
     appTitle: 'Algorithm Visualizer Toolbox',
-    appSubtitle: 'Modular architecture · Easy to extend',
+    appSubtitle: 'Trees ↔ Graphs ↔ Data Structures',
     mountedTools: 'Mounted Tools',
+    categoryTreesAndGraphs: 'Trees & Graphs',
+    categoryGeneral: 'General Tools',
     navAriaLabel: 'Tool menu',
     installButton: 'Downloads & Install',
     installBadgeDesktop: 'Desktop Ready',
@@ -95,6 +101,10 @@ export const SHELL_MESSAGES: Record<Locale, ShellMessages> = {
 export const TOOL_NAME_EN: Record<string, { readonly name: string; readonly description: string }> = {
   'tree-visualizer': {
     name: 'Tree Visualizer',
-    description: 'Binary tree builder, traversals, search, heap & LCRS conversion',
+    description: 'Binary trees, traversals, search, heaps & LCRS/linked-list views',
+  },
+  'graph-visualizer': {
+    name: 'Graph Visualizer',
+    description: 'BFS, DFS, Dijkstra & Prim/Kruskal MST with Queue, Stack, Heap & Union-Find',
   },
 };

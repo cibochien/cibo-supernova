@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getPlatformDownloads } from '../downloads';
-import { SHELL_MESSAGES } from '../i18n';
+import { SHELL_MESSAGES, TOOL_NAME_EN } from '../i18n';
 
 describe('Shell i18n 字典完整性', () => {
   it('zh-TW 與 en 具備完全一致且非空的翻譯鍵', () => {
@@ -23,6 +23,15 @@ describe('Shell i18n 字典完整性', () => {
     for (const item of enList) {
       expect(item.name.trim().length).toBeGreaterThan(0);
       expect(item.actionLabel.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it('TOOL_NAME_EN 涵蓋所有核心工具且中英翻譯非空', () => {
+    for (const toolId of ['tree-visualizer', 'graph-visualizer']) {
+      const entry = TOOL_NAME_EN[toolId];
+      expect(entry).toBeDefined();
+      expect(entry?.name.trim().length).toBeGreaterThan(0);
+      expect(entry?.description.trim().length).toBeGreaterThan(0);
     }
   });
 });

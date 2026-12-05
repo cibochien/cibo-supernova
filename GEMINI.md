@@ -5,6 +5,7 @@
 
 ## 1. 專案目標與積木式架構（保留無限擴充權）
 - 打造多合一網頁工具箱：左側為共用選單大廳，右側為各獨立小工具工作區。
+- **工具箱核心主軸**：聚焦「樹（Tree）↔ 圖（Graph）↔ 背後資料結構（Queue / Stack / Min-Heap / Union-Find）」緊密連結的教學視覺化；跨工具共用的播放控制或狀態機應收斂於 `src/shell/`，嚴守跨工具隔離。
 - **模組隔離與分層**（嚴格分層與跨工具隔離已由 `eslint.config.js` 與 `tsconfig.json` 自動把關）：
   - 共用外殼放於 `src/shell/`，統一透過 `src/tools/registry.ts` 掛載新工具。
   - 每個小工具獨立存放於 `src/tools/[tool-name]/`，內部強制分為 `logic/`（純演算法與資料解析）與 `ui/`（畫面呈現、SVG/Canvas 動畫與互動控制）。
