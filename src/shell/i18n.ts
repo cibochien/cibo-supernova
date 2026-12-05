@@ -28,7 +28,7 @@ export const SHELL_MESSAGES: Record<Locale, ShellMessages> = {
     installBadgeDesktop: '桌面版已就緒',
     installBadgeWeb: '網頁 / macOS / Windows',
     emptyWorkspace: '尚未掛載任何工具。',
-    modalTitle: '下載與安裝演算法視覺化工具箱',
+    modalTitle: '下載與安裝 Cibo Supernova',
     modalDesktopBadge: '目前已於桌面版執行',
     modalSubtitle:
       '支援免安裝 PWA 離線 App、macOS（.dmg）與 Windows（.exe）原生桌面包，架構並預留 Linux / Android / iOS 擴充。',
@@ -46,7 +46,7 @@ export const SHELL_MESSAGES: Record<Locale, ShellMessages> = {
     installBadgeDesktop: 'Desktop Ready',
     installBadgeWeb: 'Web / macOS / Windows',
     emptyWorkspace: 'No tools mounted yet.',
-    modalTitle: 'Download & Install Toolbox',
+    modalTitle: 'Download & Install Cibo Supernova',
     modalDesktopBadge: 'Running on Desktop',
     modalSubtitle:
       'Supports offline PWA install, native macOS (.dmg) and Windows (.exe) packages, with Linux / Android / iOS planned.',

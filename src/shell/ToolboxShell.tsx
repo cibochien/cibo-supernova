@@ -96,7 +96,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
       <aside className="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
         <div className="border-b border-slate-200 px-5 py-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-            AI Kitchen
+            Cibo Supernova
           </p>
           <h1 className="mt-0.5 text-lg font-bold text-slate-900">
             {t.appTitle}

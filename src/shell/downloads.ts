@@ -1,3 +1,5 @@
+import pkg from '../../package.json';
+
 export type PlatformId = 'pwa' | 'macos' | 'windows' | 'linux' | 'android' | 'ios';
 
 export type PlatformAvailability = 'available' | 'ci-ready' | 'planned';
@@ -15,10 +17,12 @@ export interface PlatformDownloadItem {
   readonly note?: string;
 }
 
-export const RELEASES_PAGE_URL = 'https://github.com/cibochien/ai-kitchen/releases';
+export const APP_VERSION = pkg.version;
+
+export const RELEASES_PAGE_URL = 'https://github.com/cibochien/cibo-supernova/releases';
 
 const RELEASE_DOWNLOAD_BASE =
-  'https://github.com/cibochien/ai-kitchen/releases/download/v0.2.0';
+  `https://github.com/cibochien/cibo-supernova/releases/download/v${APP_VERSION}`;
 
 /**
  * 跨平台下載與安裝清單（資料驅動，未來擴充 Linux / Android APK / iOS 只需更新此表）。
@@ -39,8 +43,8 @@ export const PLATFORM_DOWNLOADS: readonly PlatformDownloadItem[] = [
     description: '使用 Rust + Tauri v2 打包的輕量原生程式，雙擊拖曳至應用程式資料夾即可離線執行。',
     actionLabel: '下載 macOS (.dmg)',
     availability: 'available',
-    downloadUrl: `${RELEASE_DOWNLOAD_BASE}/AI.Kitchen.Toolbox_0.2.0_aarch64.dmg`,
-    filename: 'AI-Kitchen-Toolbox-macOS.dmg',
+    downloadUrl: `${RELEASE_DOWNLOAD_BASE}/Cibo.Supernova_${APP_VERSION}_aarch64.dmg`,
+    filename: `Cibo-Supernova-${APP_VERSION}-macOS.dmg`,
     note: '未簽章版本首次開啟若遇系統提示，請右鍵點選「打開」。',
   },
   {
@@ -50,8 +54,8 @@ export const PLATFORM_DOWNLOADS: readonly PlatformDownloadItem[] = [
     description: '使用 Rust + Tauri v2（NSIS）打包的原生安裝精靈，雙擊即可離線執行。',
     actionLabel: '下載 Windows (.exe)',
     availability: 'available',
-    downloadUrl: `${RELEASE_DOWNLOAD_BASE}/AI.Kitchen.Toolbox_0.2.0_x64-setup.exe`,
-    filename: 'AI-Kitchen-Toolbox-Windows-Setup.exe',
+    downloadUrl: `${RELEASE_DOWNLOAD_BASE}/Cibo.Supernova_${APP_VERSION}_x64-setup.exe`,
+    filename: `Cibo-Supernova-${APP_VERSION}-Windows-Setup.exe`,
     note: '首次執行若出現 Windows Defender 提示，請點選「其他資訊 → 仍要執行」。',
   },
 ];

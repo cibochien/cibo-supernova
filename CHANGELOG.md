@@ -2,6 +2,12 @@
 
 本專案記錄所有重要變更與版本發佈內容，供 GitHub Releases 直接引用。
 
+## [Unreleased]
+
+### Changed
+- **品牌與網址更名為 `Cibo Supernova`**：更新網頁標題、PWA 名稱、側欄品牌標籤、Tauri 桌面程式與安裝包名稱（`Cibo.Supernova_*`），並同步指向新 GitHub Repo（`cibochien/cibo-supernova`）。
+- **下載連結自動同步版本號**：`src/shell/downloads.ts` 改為自動讀取 `package.json` 版本號，後續升版無需再手動修改下載網址。
+
 ## [0.2.0] - 2026-12-05
 
 ### Added

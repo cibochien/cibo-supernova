@@ -58,7 +58,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v__VERSION__
-          releaseName: 'AI Kitchen Toolbox v__VERSION__'
+          releaseName: 'Cibo Supernova v__VERSION__'
           releaseBody: '支援 macOS (.dmg) 與 Windows (.exe) 原生離線安裝包。'
           releaseDraft: true
           prerelease: false
