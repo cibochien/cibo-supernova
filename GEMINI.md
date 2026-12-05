@@ -30,7 +30,8 @@
   - 大資料防呆：節點數超過 150 個時須提示並提供「跳過逐幀動畫直接渲染」選項。
 - **數值比較一致性**：凡涉及節點大小比較（如 BST 搜尋、Max/Min-Heap 判定與建堆），一律採用「純數字優先數值比較、非數字回退字典序」的規則，避免負數或多位數被字串比錯。
 - **禁止臨時補丁**：禁止使用任意 `setTimeout` 硬撐畫面同步來掩蓋狀態錯誤。
-- **Rust 確定性鐵閘**：`src-tauri/` 維持 `unwrap_used / expect_used / panic = "deny"`，凡修改 Rust 程式碼必須通過 `npm run verify:rust`（`cargo clippy --all-targets -- -D warnings && cargo test`）。
+- **Rust 確定性與雙端 CI 鐵閘**：`src-tauri/` 維持 `unwrap_used / expect_used / panic = "deny"`，凡修改 Rust 程式碼必須通過 `npm run verify:rust`（`cargo clippy --all-targets -- -D warnings && cargo test`），且 `release.yml` 須同時通過 `npm run verify` 與 `npm run verify:rust` 才允許打包。
+- **發版版本號同步**：升版發佈時須同步更新 `package.json`、`package-lock.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`src/shell/downloads.ts`（安裝包檔名）與 `CHANGELOG.md`，避免線上 Release 下載連結 404。
 - **個人資安與隱私保護**：嚴禁在程式碼、設定檔或 Git 紀錄中寫入個人真實姓名、私密信箱、本機絕對路徑或任何金鑰；Git 提交一律使用公開帳號名與 GitHub `noreply` 信箱。
 
 ## 4. 協作工作流（先規劃、小步快跑、證據驗收）

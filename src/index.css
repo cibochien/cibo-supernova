@@ -129,6 +129,10 @@ html.dark .text-indigo-600 {
   color: #a5b4fc !important;
 }
 
+html.dark .text-indigo-900 {
+  color: #f8fafc !important;
+}
+
 html.dark .text-emerald-700,
 html.dark .text-emerald-800,
 html.dark .text-emerald-900 {
@@ -136,17 +140,20 @@ html.dark .text-emerald-900 {
 }
 
 html.dark .text-sky-700,
-html.dark .text-sky-800 {
+html.dark .text-sky-800,
+html.dark .text-sky-900 {
   color: #7dd3fc !important;
 }
 
 html.dark .text-amber-700,
-html.dark .text-amber-800 {
+html.dark .text-amber-800,
+html.dark .text-amber-900 {
   color: #fcd34d !important;
 }
 
 html.dark .text-rose-700,
-html.dark .text-rose-800 {
+html.dark .text-rose-800,
+html.dark .text-rose-900 {
   color: #fda4af !important;
 }
 

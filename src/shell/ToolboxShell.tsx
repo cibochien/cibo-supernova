@@ -3,6 +3,7 @@ import {
   FUTURE_PLATFORMS,
   isRunningInTauriDesktop,
   PLATFORM_DOWNLOADS,
+  RELEASES_PAGE_URL,
   type PlatformDownloadItem,
 } from './downloads';
 import { SHELL_MESSAGES, TOOL_NAME_EN } from './i18n';
@@ -73,6 +74,8 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
     if (item.downloadUrl) {
       const anchor = document.createElement('a');
       anchor.href = item.downloadUrl;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer';
       if (item.filename) {
         anchor.download = item.filename;
       }
@@ -297,10 +300,23 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
             </div>
 
             {installTip ? (
-              <div className="mt-4 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-900">
+              <div className="mt-4 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-900 dark:border-indigo-700 dark:bg-indigo-950/90 dark:text-white">
                 {installTip}
               </div>
             ) : null}
+
+            <div className="mt-3 text-right">
+              <a
+                href={RELEASES_PAGE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[11px] font-medium text-indigo-600 underline-offset-2 hover:underline dark:text-indigo-300"
+              >
+                {locale === 'en'
+                  ? 'View all releases on GitHub ↗'
+                  : '前往 GitHub Releases 檢視所有版本 ↗'}
+              </a>
+            </div>
           </div>
         </div>
       ) : null}

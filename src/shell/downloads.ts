@@ -15,8 +15,10 @@ export interface PlatformDownloadItem {
   readonly note?: string;
 }
 
+export const RELEASES_PAGE_URL = 'https://github.com/cibochien/ai-kitchen/releases';
+
 const RELEASE_DOWNLOAD_BASE =
-  'https://github.com/cibochien/ai-kitchen/releases/latest/download';
+  'https://github.com/cibochien/ai-kitchen/releases/download/v0.2.0';
 
 /**
  * 跨平台下載與安裝清單（資料驅動，未來擴充 Linux / Android APK / iOS 只需更新此表）。
