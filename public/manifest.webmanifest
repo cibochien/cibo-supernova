@@ -1,7 +1,7 @@
 {
   "name": "Cibo Supernova 演算法視覺化工具箱",
   "short_name": "Cibo Supernova",
-  "description": "樹狀圖模擬器、走訪搜尋動畫、鏈結串列與最大最小堆積視覺化工具箱",
+  "description": "樹狀圖與圖論演算法互動教學工具箱（BFS/DFS/Dijkstra/MST、佇列、堆疊、堆積、並查集與鏈結串列視覺化）",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

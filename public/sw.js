@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ai-kitchen-toolbox-v1';
+const CACHE_NAME = 'cibo-supernova-v0.3.2';
 const PRECACHE_URLS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -22,7 +22,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') {
+  if (event.request.method !== 'GET' || !event.request.url.startsWith('http')) {
     return;
   }
   event.respondWith(

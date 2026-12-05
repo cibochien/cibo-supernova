@@ -47,21 +47,25 @@ export interface LcrsConversionResult {
 export const LCRS_PRESETS: ReadonlyArray<{
   readonly id: string;
   readonly label: string;
+  readonly labelEn: string;
   readonly text: string;
 }> = [
   {
     id: 'standard',
     label: '標準多叉樹',
+    labelEn: 'Standard N-ary',
     text: 'A: B, C, D\nB: E, F\nD: G, H, I',
   },
   {
     id: 'wide',
     label: '寬扁 5 叉樹',
+    labelEn: 'Wide 5-ary',
     text: 'Root: N1, N2, N3, N4, N5\nN2: K1, K2\nN4: M1',
   },
   {
     id: 'paren',
     label: '括號表示法',
+    labelEn: 'Nested Parens',
     text: 'A(B(E, F), C, D(G))',
   },
 ];

@@ -47,7 +47,9 @@ import { InputPanel } from './InputPanel';
 import { type LcrsStage, LcrsView } from './LcrsView';
 import { LinkedListView, type LinkedSubMode } from './LinkedListView';
 import { MutatePanel, type MutateTargetMode } from './MutatePanel';
+import { CanvasExportPill } from '../../../shell/CanvasExportPill';
 import { PlaybackBar } from '../../../shell/PlaybackBar';
+import { PlayStateOverlay } from '../../../shell/PlayStateOverlay';
 import { playStepTone, playUiClick } from '../../../shell/sound';
 import { StructureDrawer } from './StructureDrawer';
 import { type PlaybackSequenceItem, TraversalPanel } from './TraversalPanel';
@@ -120,10 +122,12 @@ export function TreeVisualizerTool() {
   const lcrsStage: LcrsStage = playback.lcrsStage;
   const playOverlay = playback.overlay;
 
-  const baseBuilt = useMemo(() => {
-    const parsed = parseTreeText(appliedText);
-    return buildBinaryTreeFromLevelOrder(parsed.tokens);
-  }, [appliedText]);
+  const parsedInput = useMemo(() => parseTreeText(appliedText), [appliedText]);
+
+  const baseBuilt = useMemo(
+    () => buildBinaryTreeFromLevelOrder(parsedInput.tokens),
+    [parsedInput.tokens],
+  );
 
   const activeMutationFrame =
     activeMode === 'mutate' && mutationResult && currentStep >= 0
@@ -188,8 +192,8 @@ export function TreeVisualizerTool() {
   const classification = useMemo(() => classifyBinaryTree(built.root), [built.root]);
   const heapAnalysis = useMemo(() => analyzeHeap(built.root), [built.root]);
   const hasMixedTypes = useMemo(
-    () => hasMixedNumericAndText(parseTreeText(appliedText).tokens),
-    [appliedText],
+    () => hasMixedNumericAndText(parsedInput.tokens),
+    [parsedInput.tokens],
   );
   const inspectorMap = useMemo(() => buildNodeInspectorMap(built.root), [built.root]);
   const flattenedList = useMemo(
@@ -593,6 +597,12 @@ export function TreeVisualizerTool() {
       if (action === 'speed-down') {
         event.preventDefault();
         setSpeedMs((prev) => adjustAnimationSpeedMs(prev, 'slower'));
+        return;
+      }
+
+      if (action === 'reset') {
+        event.preventDefault();
+        unifiedReset();
       }
     };
   });
@@ -811,94 +821,27 @@ export function TreeVisualizerTool() {
           className="relative flex min-w-0 flex-1 flex-col overflow-hidden"
         >
           {/* 右下角：全視圖一鍵匯出 SVG / PNG */}
-          <div
-            className="absolute bottom-4 right-4 z-10 flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-1 shadow-sm backdrop-blur"
-            onPointerDown={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              disabled={exportingFormat !== null}
-              onClick={() => {
-                const exportKey: ExportViewKey =
-                  viewMode === 'tree'
-                    ? 'tree'
-                    : viewMode === 'lcrs'
-                      ? 'lcrs'
-                      : linkedSubMode;
-                setExportingFormat('svg');
-                void exportCanvasFromContainer(canvasContainerRef.current, exportKey, 'svg')
-                  .then((res) => {
-                    setStatusMessage(res.message);
-                  })
-                  .finally(() => {
-                    setExportingFormat(null);
-                  });
-              }}
-              className="rounded px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {exportingFormat === 'svg'
-                ? isEn
-                  ? 'Exporting…'
-                  : '匯出中…'
-                : isEn
-                  ? 'Export SVG'
-                  : '匯出 SVG'}
-            </button>
-            <div className="h-4 w-px bg-slate-200" />
-            <button
-              type="button"
-              disabled={exportingFormat !== null}
-              onClick={() => {
-                const exportKey: ExportViewKey =
-                  viewMode === 'tree'
-                    ? 'tree'
-                    : viewMode === 'lcrs'
-                      ? 'lcrs'
-                      : linkedSubMode;
-                setExportingFormat('png');
-                void exportCanvasFromContainer(canvasContainerRef.current, exportKey, 'png')
-                  .then((res) => {
-                    setStatusMessage(res.message);
-                  })
-                  .finally(() => {
-                    setExportingFormat(null);
-                  });
-              }}
-              className="rounded px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {exportingFormat === 'png'
-                ? isEn
-                  ? 'Exporting…'
-                  : '匯出中…'
-                : isEn
-                  ? 'Export PNG'
-                  : '匯出 PNG'}
-            </button>
-          </div>
-          {playOverlay ? (
-            <div
-              key={playOverlay.seq}
-              className="animate-yt-badge pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
-            >
-              <div
-                className={`flex h-20 w-20 items-center justify-center rounded-full shadow-lg ${
-                  playOverlay.kind === 'pause'
-                    ? 'bg-rose-600/85 text-white'
-                    : 'bg-slate-900/75 text-white'
-                }`}
-              >
-                {playOverlay.kind === 'play' ? (
-                  <svg viewBox="0 0 24 24" className="ml-1 h-9 w-9 fill-current" aria-hidden="true">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                ) : (
-                  <svg viewBox="0 0 24 24" className="h-9 w-9 fill-current" aria-hidden="true">
-                    <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
-                  </svg>
-                )}
-              </div>
-            </div>
-          ) : null}
+          <CanvasExportPill
+            exportingFormat={exportingFormat}
+            disabled={viewMode !== 'lcrs' && built.nodeCount === 0}
+            onExport={(format) => {
+              const exportKey: ExportViewKey =
+                viewMode === 'tree'
+                  ? 'tree'
+                  : viewMode === 'lcrs'
+                    ? 'lcrs'
+                    : linkedSubMode;
+              setExportingFormat(format);
+              void exportCanvasFromContainer(canvasContainerRef.current, exportKey, format)
+                .then((res) => {
+                  setStatusMessage(res.message);
+                })
+                .finally(() => {
+                  setExportingFormat(null);
+                });
+            }}
+          />
+          <PlayStateOverlay overlay={playOverlay} />
 
           {isLargeTree && !allowLargeRender ? (
             <div className="flex flex-1 items-center justify-center bg-slate-50 p-8">

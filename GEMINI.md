@@ -32,8 +32,9 @@
 - **數值比較一致性**：凡涉及節點大小比較（如 BST 搜尋、Max/Min-Heap 判定與建堆），一律採用「純數字優先數值比較、非數字回退字典序」的規則，避免負數或多位數被字串比錯。
 - **禁止臨時補丁**：禁止使用任意 `setTimeout` 硬撐畫面同步來掩蓋狀態錯誤。
 - **Rust 確定性與雙端 CI 鐵閘**：`src-tauri/` 維持 `unwrap_used / expect_used / panic = "deny"`，凡修改 Rust 程式碼必須通過 `npm run verify:rust`（`cargo clippy --all-targets -- -D warnings && cargo test`），且 `release.yml` 須同時通過 `npm run verify` 與 `npm run verify:rust` 才允許打包。
-- **發版版本號同步**：升版發佈時須同步更新 `package.json`、`package-lock.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 與 `CHANGELOG.md`；下載連結與側欄工具版本徽章一律引用 `APP_VERSION` 自動同步。
-- **深色模式對比與跨網域下載**：凡在 `src/index.css` 覆寫 `bg-*-50/100` 為深色底時，須同步覆寫對應的 `text-*-900` 為淺色字；跨網域下載連結須加上 `target="_blank"` 避免劫持當前分頁。
+- **發版版本號同步**：升版發佈時須同步更新 `package.json`、`package-lock.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock` 與 `CHANGELOG.md`；下載連結與側欄工具版本徽章一律引用 `APP_VERSION` 自動同步。
+- **獨立 SVG / PNG 匯出顯式色彩**：支援匯出獨立 `.svg` / `.png` 的畫布，SVG 內部圖元一律使用顯式 `fill` / `stroke` / `fontSize` 屬性，禁止僅靠外部 Tailwind class（避免離線匯出圖片退回全黑）。
+- **深色模式對比與跨網域下載**：凡在 `src/index.css` 覆寫 `bg-*-50/100` 為深色底時，須同步覆寫對應的 `text-*-900` 為淺色字，且避免未覆寫的透明度後綴（如 `/70`）造成「淺底白字」；跨網域下載連結須加上 `target="_blank"` 避免劫持當前分頁。
 - **頂部工具列浮動膠囊避讓**：各小工具頂部主頁籤列右側應預留 `pr-36`，避免窄視窗下與外殼右上角深色／語言切換浮動膠囊重疊。
 - **雙語詞典與下載清單一致**：新增任何工具或外殼 UI 時，中英文文案須同步補齊並由單元測試驗證鍵值一致性，避免切換語系後殘留未翻譯字樣。
 - **個人資安與隱私保護**：嚴禁在程式碼、設定檔或 Git 紀錄中寫入個人真實姓名、私密信箱、本機絕對路徑或任何金鑰；Git 提交一律使用公開帳號名與 GitHub `noreply` 信箱。

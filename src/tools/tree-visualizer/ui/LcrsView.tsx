@@ -1,5 +1,7 @@
-import type { PointerEvent, WheelEvent } from 'react';
+import type { PointerEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CanvasZoomBar } from '../../../shell/CanvasZoomBar';
+import { usePreferences } from '../../../shell/preferences';
 import {
   convertGeneralTreeToLcrs,
   LCRS_PRESETS,
@@ -17,28 +19,38 @@ interface LcrsViewProps {
 
 const STAGES: ReadonlyArray<{
   readonly stage: LcrsStage;
-  readonly title: string;
-  readonly description: string;
+  readonly titleZh: string;
+  readonly titleEn: string;
+  readonly descZh: string;
+  readonly descEn: string;
 }> = [
   {
     stage: 0,
-    title: '1. 原始一般樹',
-    description: '每個父節點可以有任意多個子節點（多叉樹）。',
+    titleZh: '1. 原始一般樹',
+    titleEn: '1. General Tree',
+    descZh: '每個父節點可以有任意多個子節點（多叉樹）。',
+    descEn: 'Each parent node can have any number of children (multi-way tree).',
   },
   {
     stage: 1,
-    title: '2. 加兄弟連線',
-    description: '將同一個父節點底下「相鄰的兄弟節點」用橘線串接起來（未來的右指標）。',
+    titleZh: '2. 加兄弟連線',
+    titleEn: '2. Link Siblings',
+    descZh: '將同一個父節點底下「相鄰的兄弟節點」用橘線串接起來（未來的右指標）。',
+    descEn: 'Connect adjacent siblings under the same parent with orange links (future right pointers).',
   },
   {
     stage: 2,
-    title: '3. 去多餘父子線',
-    description: '每個父節點只保留指向「長子（第一個小孩）」的藍線，其餘父子連線移除。',
+    titleZh: '3. 去多餘父子線',
+    titleEn: '3. Prune Parent Links',
+    descZh: '每個父節點只保留指向「長子（第一個小孩）」的藍線，其餘父子連線移除。',
+    descEn: 'Keep only the blue link to the leftmost child; remove extra parent-to-child links.',
   },
   {
     stage: 3,
-    title: '4. 旋轉為二元樹',
-    description: '順時針旋轉 45° 整理為標準二元樹：左指標＝長子，右指標＝下一個兄弟。',
+    titleZh: '4. 旋轉為二元樹',
+    titleEn: '4. Rotate Binary Tree',
+    descZh: '順時針旋轉 45° 整理為標準二元樹：左指標＝長子，右指標＝下一個兄弟。',
+    descEn: 'Rotate 45° into a standard binary tree: Left = First Child, Right = Next Sibling.',
   },
 ];
 
@@ -50,6 +62,8 @@ export function LcrsView({
   onStopPlaying,
   onApplyBinaryTokens,
 }: LcrsViewProps) {
+  const { locale } = usePreferences();
+  const isEn = locale === 'en';
   const [rawText, setRawText] = useState<string>(LCRS_PRESETS[0]!.text);
   const [appliedText, setAppliedText] = useState<string>(LCRS_PRESETS[0]!.text);
 
@@ -95,9 +109,24 @@ export function LcrsView({
     fitToView();
   }, [fitToView]);
 
-  const handleWheel = (event: WheelEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    const factor = event.deltaY < 0 ? 1.1 : 0.9;
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) {
+      return;
+    }
+    const handleWheel = (event: globalThis.WheelEvent) => {
+      event.preventDefault();
+      const factor = event.deltaY < 0 ? 1.1 : 0.9;
+      setViewport((prev) => ({
+        ...prev,
+        scale: Math.min(2.5, Math.max(0.25, prev.scale * factor)),
+      }));
+    };
+    container.addEventListener('wheel', handleWheel, { passive: false });
+    return () => container.removeEventListener('wheel', handleWheel);
+  }, []);
+
+  const zoomBy = (factor: number) => {
     setViewport((prev) => ({
       ...prev,
       scale: Math.min(2.5, Math.max(0.25, prev.scale * factor)),
@@ -146,7 +175,11 @@ export function LcrsView({
       <div className="border-b border-slate-200 bg-white px-4 py-2.5 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-bold text-slate-800">一般樹轉二元樹（左子右兄弟 LCRS）</span>
+            <span className="font-bold text-slate-800">
+              {isEn
+                ? 'General Tree → Binary Tree (Left-Child Right-Sibling LCRS)'
+                : '一般樹轉二元樹（左子右兄弟 LCRS）'}
+            </span>
             {LCRS_PRESETS.map((preset) => (
               <button
                 key={preset.id}
@@ -159,7 +192,7 @@ export function LcrsView({
                 }}
                 className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"
               >
-                {preset.label}
+                {isEn ? preset.labelEn : preset.label}
               </button>
             ))}
           </div>
@@ -169,10 +202,14 @@ export function LcrsView({
               type="button"
               disabled={result.nodeCount === 0}
               onClick={() => onApplyBinaryTokens(result.levelOrderTokens)}
-              title="將轉換後的二元樹以精簡層序套用到主樹狀圖進行走訪與搜尋"
+              title={
+                isEn
+                  ? 'Apply converted binary tree to main visualizer'
+                  : '將轉換後的二元樹以精簡層序套用到主樹狀圖進行走訪與搜尋'
+              }
               className="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              套用到主樹狀圖
+              {isEn ? 'Apply to Main Tree' : '套用到主樹狀圖'}
             </button>
           </div>
         </div>
@@ -184,7 +221,11 @@ export function LcrsView({
               rows={2}
               value={rawText}
               onChange={(event) => setRawText(event.target.value)}
-              placeholder="A: B, C, D&#10;B: E, F 或 A(B(E,F), C, D)"
+              placeholder={
+                isEn
+                  ? 'A: B, C, D\nB: E, F or A(B(E,F), C, D)'
+                  : 'A: B, C, D\nB: E, F 或 A(B(E,F), C, D)'
+              }
               className="w-60 resize-none rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[11px] text-slate-800 focus:border-indigo-400 focus:bg-white focus:outline-none"
             />
             <button
@@ -196,7 +237,7 @@ export function LcrsView({
               }}
               className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-2 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
             >
-              建立一般樹
+              {isEn ? 'Build Tree' : '建立一般樹'}
             </button>
           </div>
 
@@ -218,12 +259,14 @@ export function LcrsView({
                         : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
                     }`}
                   >
-                    {item.title}
+                    {isEn ? item.titleEn : item.titleZh}
                   </button>
                 );
               })}
             </div>
-            <p className="text-[11px] text-slate-600">{activeStageInfo.description}</p>
+            <p className="text-[11px] text-slate-600">
+              {isEn ? activeStageInfo.descEn : activeStageInfo.descZh}
+            </p>
           </div>
         </div>
       </div>
@@ -231,7 +274,6 @@ export function LcrsView({
       {/* SVG 轉換畫布 */}
       <div
         ref={containerRef}
-        onWheel={handleWheel}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -240,37 +282,33 @@ export function LcrsView({
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
-        <div
-          className="absolute right-4 top-4 z-10 flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-1 shadow-sm"
-          onPointerDown={(event) => event.stopPropagation()}
-        >
-          <button
-            type="button"
-            onClick={fitToView}
-            className="rounded px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50"
-          >
-            置中適應
-          </button>
-        </div>
+        <CanvasZoomBar
+          scale={viewport.scale}
+          onZoomOut={() => zoomBy(0.85)}
+          onZoomIn={() => zoomBy(1.15)}
+          onFitToView={fitToView}
+        />
 
-        <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
+        <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex max-w-[calc(100%-16rem)] flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-0.5 w-4 bg-indigo-600" />
-            左指標（長子）
+            {isEn ? 'Left (First Child)' : '左指標（長子）'}
           </span>
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-0.5 w-4 bg-amber-500" />
-            右指標（兄弟）
+            {isEn ? 'Right (Next Sibling)' : '右指標（兄弟）'}
           </span>
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-slate-400" />
-            一般父子線（步驟 3 移除）
+            {isEn ? 'Parent Links (Removed in Step 3)' : '一般父子線（步驟 3 移除）'}
           </span>
         </div>
 
         {result.nodeCount === 0 ? (
           <div className="flex h-full items-center justify-center text-sm text-slate-500">
-            請在上方輸入一般樹資料或點選範例。
+            {isEn
+              ? 'Enter general tree text above or select a preset.'
+              : '請在上方輸入一般樹資料或點選範例。'}
           </div>
         ) : (
           <svg

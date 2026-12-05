@@ -1,10 +1,13 @@
 import type { PointerEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CanvasZoomBar } from '../../../shell/CanvasZoomBar';
+import { usePreferences } from '../../../shell/preferences';
 import { getPathToNode } from '../logic/inspector';
 import { resolveInspectedNodeId } from '../logic/shortcuts';
 import type {
   CanvasDisplayOptions,
   NodeInspectorInfo,
+  PositionedNode,
   TreeLayoutResult,
 } from '../logic/types';
 
@@ -56,12 +59,23 @@ export function TreeCanvas({
   pinnedNodeId = null,
   onPinnedNodeChange,
 }: TreeCanvasProps) {
+  const { locale } = usePreferences();
+  const isEn = locale === 'en';
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [viewport, setViewport] = useState<Viewport>({ x: 0, y: 0, scale: 1 });
   const [isDragging, setIsDragging] = useState(false);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const dragOriginRef = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
   const dragMovedRef = useRef<boolean>(false);
+
+  // 單趟 O(N) 建立節點座標索引表，讓待插入錨點查詢降為 O(1)
+  const nodeMap = useMemo(() => {
+    const map = new Map<string, PositionedNode>();
+    for (const node of layout.nodes) {
+      map.set(node.id, node);
+    }
+    return map;
+  }, [layout.nodes]);
 
   const inspectedNodeId = resolveInspectedNodeId(pinnedNodeId, hoveredNodeId, inspectorMap);
   const isPinned = Boolean(pinnedNodeId && inspectedNodeId === pinnedNodeId);
@@ -79,9 +93,8 @@ export function TreeCanvas({
       return null;
     }
     const target =
-      (incomingNode.nearNodeId
-        ? layout.nodes.find((n) => n.id === incomingNode.nearNodeId)
-        : null) ?? layout.nodes[0];
+      (incomingNode.nearNodeId ? (nodeMap.get(incomingNode.nearNodeId) ?? null) : null) ??
+      layout.nodes[0];
     if (!target) {
       return null;
     }
@@ -92,7 +105,7 @@ export function TreeCanvas({
       targetY: target.y,
       value: incomingNode.value,
     };
-  }, [incomingNode, layout.nodes]);
+  }, [incomingNode, layout.nodes, nodeMap]);
 
   const fitToView = useCallback(() => {
     const container = containerRef.current;
@@ -206,31 +219,39 @@ export function TreeCanvas({
           onClick={(event) => event.stopPropagation()}
           className={`${
             isPinned ? 'pointer-events-auto border-indigo-400 ring-2 ring-indigo-200/70' : 'pointer-events-none border-indigo-200'
-          } absolute left-4 top-4 z-10 max-w-xs rounded-xl border bg-white/95 p-3 text-xs shadow-md backdrop-blur`}
+          } absolute left-4 top-4 z-10 max-w-[min(19rem,calc(100%-15.5rem))] rounded-xl border bg-white/95 p-3 text-xs shadow-md backdrop-blur`}
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
-              <span className="font-bold text-slate-900">節點：{hoveredInfo.value}</span>
+              <span className="font-bold text-slate-900">
+                {isEn ? `Node: ${hoveredInfo.value}` : `節點：${hoveredInfo.value}`}
+              </span>
               {isPinned ? (
                 <span className="rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                  已鎖定
+                  {isEn ? 'Pinned' : '已鎖定'}
                 </span>
               ) : null}
             </div>
             <div className="flex items-center gap-1">
               <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
                 {hoveredInfo.isRoot
-                  ? '根節點 (Root)'
+                  ? isEn
+                    ? 'Root'
+                    : '根節點 (Root)'
                   : hoveredInfo.isLeaf
-                    ? '葉節點 (Leaf)'
-                    : '內部節點'}
+                    ? isEn
+                      ? 'Leaf'
+                      : '葉節點 (Leaf)'
+                    : isEn
+                      ? 'Internal'
+                      : '內部節點'}
               </span>
               {isPinned ? (
                 <button
                   type="button"
                   onClick={() => onPinnedNodeChange?.(null)}
-                  aria-label="解除鎖定節點定義卡"
-                  title="解除鎖定（或按 Esc）"
+                  aria-label={isEn ? 'Unpin node card' : '解除鎖定節點定義卡'}
+                  title={isEn ? 'Unpin (or press Esc)' : '解除鎖定（或按 Esc）'}
                   className="ml-0.5 rounded px-1.5 py-0.5 text-[11px] font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-800"
                 >
                   ✕
@@ -240,34 +261,58 @@ export function TreeCanvas({
           </div>
           <p className="mt-1 text-[11px] text-slate-500">
             {hoveredInfo.isRoot
-              ? '根節點：整棵樹最頂端的起點，沒有父節點。'
+              ? isEn
+                ? 'Root: Topmost starting node with no parent.'
+                : '根節點：整棵樹最頂端的起點，沒有父節點。'
               : hoveredInfo.isLeaf
-                ? '葉節點：末端節點，沒有任何子節點（階度為 0）。'
-                : '內部節點：同時有父節點，也至少有一個子節點。'}
+                ? isEn
+                  ? 'Leaf: Terminal node with 0 children (degree 0).'
+                  : '葉節點：末端節點，沒有任何子節點（階度為 0）。'
+                : isEn
+                  ? 'Internal: Has both a parent and at least one child.'
+                  : '內部節點：同時有父節點，也至少有一個子節點。'}
           </p>
           <div className="mt-2 space-y-1 border-t border-slate-100 pt-2 text-[11px] text-slate-700">
             <div>
-              <span className="font-semibold text-slate-500">父節點 (Parent)：</span>
-              {hoveredInfo.parentValue ?? '無（此為根節點）'}
+              <span className="font-semibold text-slate-500">
+                {isEn ? 'Parent: ' : '父節點 (Parent)：'}
+              </span>
+              {hoveredInfo.parentValue ?? (isEn ? 'None (Root)' : '無（此為根節點）')}
             </div>
             <div>
-              <span className="font-semibold text-slate-500">子節點 (Child)：</span>
-              左 {hoveredInfo.leftChildValue ?? '無'} ／ 右 {hoveredInfo.rightChildValue ?? '無'}
+              <span className="font-semibold text-slate-500">
+                {isEn ? 'Children: ' : '子節點 (Child)：'}
+              </span>
+              {isEn
+                ? `L ${hoveredInfo.leftChildValue ?? 'none'} / R ${hoveredInfo.rightChildValue ?? 'none'}`
+                : `左 ${hoveredInfo.leftChildValue ?? '無'} ／ 右 ${hoveredInfo.rightChildValue ?? '無'}`}
             </div>
             <div>
-              <span className="font-semibold text-slate-500">兄弟節點 (Sibling)：</span>
-              {hoveredInfo.siblingValue ?? '無'}
+              <span className="font-semibold text-slate-500">
+                {isEn ? 'Sibling: ' : '兄弟節點 (Sibling)：'}
+              </span>
+              {hoveredInfo.siblingValue ?? (isEn ? 'None' : '無')}
             </div>
             <div>
-              <span className="font-semibold text-slate-500">階度 (Degree)：</span>
-              {hoveredInfo.degree}（共 {hoveredInfo.degree} 個子節點）
+              <span className="font-semibold text-slate-500">
+                {isEn ? 'Degree: ' : '階度 (Degree)：'}
+              </span>
+              {isEn
+                ? `${hoveredInfo.degree} (${hoveredInfo.degree} child${hoveredInfo.degree === 1 ? '' : 'ren'})`
+                : `${hoveredInfo.degree}（共 ${hoveredInfo.degree} 個子節點）`}
             </div>
             <div>
-              <span className="font-semibold text-slate-500">深度 / 層數：</span>
-              深度 {hoveredInfo.depth} ／ 第 {hoveredInfo.level} 層
+              <span className="font-semibold text-slate-500">
+                {isEn ? 'Depth / Level: ' : '深度 / 層數：'}
+              </span>
+              {isEn
+                ? `Depth ${hoveredInfo.depth} / Level ${hoveredInfo.level}`
+                : `深度 ${hoveredInfo.depth} ／ 第 ${hoveredInfo.level} 層`}
             </div>
             <div>
-              <span className="font-semibold text-slate-500">根到此路徑 (Path)：</span>
+              <span className="font-semibold text-slate-500">
+                {isEn ? 'Root Path: ' : '根到此路徑 (Path)：'}
+              </span>
               <span className="font-mono font-semibold text-amber-700">
                 {hoveredPath.values.join(' → ')}
               </span>
@@ -275,79 +320,63 @@ export function TreeCanvas({
           </div>
           <p className="mt-2 border-t border-slate-100 pt-1.5 text-[10px] text-slate-400">
             {isPinned
-              ? '點擊畫布空白處、同節點或按 Esc 解除鎖定'
-              : '點擊節點可鎖定此定義卡（適合觸控）'}
+              ? isEn
+                ? 'Click canvas, same node, or press Esc to unpin'
+                : '點擊畫布空白處、同節點或按 Esc 解除鎖定'
+              : isEn
+                ? 'Click node to pin this card'
+                : '點擊節點可鎖定此定義卡（適合觸控）'}
           </p>
         </div>
       ) : null}
 
       {/* 畫布縮放控制列 */}
-      <div
-        className="absolute right-4 top-4 z-10 flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-1 shadow-sm backdrop-blur"
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <button
-          type="button"
-          onClick={() => zoomBy(0.85)}
-          aria-label="縮小"
-          className="rounded px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-        >
-          −
-        </button>
-        <span className="min-w-[44px] text-center text-xs font-medium text-slate-600">
-          {Math.round(viewport.scale * 100)}%
-        </span>
-        <button
-          type="button"
-          onClick={() => zoomBy(1.15)}
-          aria-label="放大"
-          className="rounded px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-        >
-          +
-        </button>
-        <div className="mx-1 h-4 w-px bg-slate-200" />
-        <button
-          type="button"
-          onClick={fitToView}
-          className="rounded px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50"
-        >
-          置中適應
-        </button>
-      </div>
+      <CanvasZoomBar
+        scale={viewport.scale}
+        onZoomOut={() => zoomBy(0.85)}
+        onZoomIn={() => zoomBy(1.15)}
+        onFitToView={fitToView}
+      />
 
       {/* 圖例 */}
-      <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex max-w-[calc(100%-13.5rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
+      <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex max-w-[calc(100%-16rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-3 w-3 rounded-full border-2 border-amber-500 bg-amber-100" />
-          根節點 (ROOT)
+          {isEn ? 'Root' : '根節點 (ROOT)'}
         </span>
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-3 w-3 rounded-full border-2 border-indigo-600 bg-white" />
-          一般節點
+          {isEn ? 'Node' : '一般節點'}
         </span>
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-3 w-3 rounded-full border-2 border-emerald-600 bg-emerald-500" />
-          走訪中
+          {isEn ? 'Active' : '走訪中'}
         </span>
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-3 w-3 rounded-full border-2 border-emerald-500 bg-emerald-100" />
-          已走訪
+          {isEn ? 'Visited' : '已走訪'}
         </span>
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-3 w-3 rounded-full border-2 border-pink-700 bg-pink-500" />
-          搜尋命中
+          {isEn ? 'Matched' : '搜尋命中'}
         </span>
         <span className="text-slate-400">
-          拖曳平移・滾輪縮放・點擊節點鎖定・Space 播放/暫停・←/→ 單步・↑/↓ 調速
+          {isEn
+            ? 'Drag to pan · Scroll to zoom · Click node to pin · Space Play/Pause · ←/→ Step · ↑/↓ Speed · R Reset'
+            : '拖曳平移・滾輪縮放・點擊節點鎖定・Space 播放/暫停・←/→ 單步・↑/↓ 調速・R 重設'}
         </span>
       </div>
 
       {layout.nodeCount === 0 ? (
         <div className="flex h-full w-full items-center justify-center p-8 text-center">
           <div className="rounded-xl border border-dashed border-slate-300 bg-white px-8 py-6">
-            <p className="text-sm font-semibold text-slate-700">目前為空樹</p>
+            <p className="text-sm font-semibold text-slate-700">
+              {isEn ? 'Tree is currently empty' : '目前為空樹'}
+            </p>
             <p className="mt-1 text-xs text-slate-500">
-              請在上方輸入層序資料、點擊「隨機產生」，或匯入 .txt 檔案。
+              {isEn
+                ? 'Enter level-order values above, click "Generate", or import a .txt/.csv/.json file.'
+                : '請在上方輸入層序資料、點擊「隨機產生」，或匯入 .txt/.csv/.json 檔案。'}
             </p>
           </div>
         </div>
@@ -607,7 +636,7 @@ export function TreeCanvas({
                     fontWeight={700}
                     fill="#be185d"
                   >
-                    待插入
+                    {isEn ? 'Incoming' : '待插入'}
                   </text>
                   <text
                     x={0}

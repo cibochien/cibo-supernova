@@ -16,40 +16,71 @@ interface HeapEntry {
 }
 
 /**
- * 輕量二元 Min-Heap，供 Dijkstra 優先佇列使用。
- * push / pop 時間複雜度：O(log N)；空間複雜度：O(N)。
+ * 索引式二元最小堆積（Indexed Binary Min-Heap，支援 O(log V) 原地 decreaseKey）。
+ * 將堆積空間複雜度由 O(E) 嚴格收斂至 O(V)，且快照直接呈現真實二元堆積陣列（O(V)，免除每步 O(E log E) 重排）。
  */
-class MinHeap {
+class IndexedMinHeap {
   private readonly items: HeapEntry[] = [];
+  private readonly pos = new Map<string, number>();
 
   get size(): number {
     return this.items.length;
   }
 
-  push(entry: HeapEntry): void {
+  upsert(entry: HeapEntry): void {
+    const existingIdx = this.pos.get(entry.nodeId);
+    if (existingIdx !== undefined) {
+      const current = this.items[existingIdx];
+      if (current && entry.priority < current.priority) {
+        this.items[existingIdx] = entry;
+        this.siftUp(existingIdx);
+      }
+      return;
+    }
+    const idx = this.items.length;
     this.items.push(entry);
-    this.siftUp(this.items.length - 1);
+    this.pos.set(entry.nodeId, idx);
+    this.siftUp(idx);
   }
 
   pop(): HeapEntry | undefined {
     if (this.items.length === 0) return undefined;
     const top = this.items[0];
+    if (top) {
+      this.pos.delete(top.nodeId);
+    }
     const last = this.items.pop();
     if (this.items.length > 0 && last) {
       this.items[0] = last;
+      this.pos.set(last.nodeId, 0);
       this.siftDown(0);
     }
     return top;
   }
 
   snapshot(labelMap: ReadonlyMap<string, string>): GraphStructureItem[] {
-    return [...this.items]
-      .sort((a, b) => a.priority - b.priority || a.nodeId.localeCompare(b.nodeId))
-      .map((item) => ({
-        nodeId: item.nodeId,
-        label: labelMap.get(item.nodeId) ?? item.nodeId,
-        priority: item.priority,
-      }));
+    return this.items.map((item) => ({
+      nodeId: item.nodeId,
+      label: labelMap.get(item.nodeId) ?? item.nodeId,
+      priority: item.priority,
+    }));
+  }
+
+  private swap(i: number, j: number): void {
+    const a = this.items[i];
+    const b = this.items[j];
+    if (!a || !b) return;
+    this.items[i] = b;
+    this.items[j] = a;
+    this.pos.set(b.nodeId, i);
+    this.pos.set(a.nodeId, j);
+  }
+
+  private isHigherPriority(a: HeapEntry, b: HeapEntry): boolean {
+    if (a.priority !== b.priority) {
+      return a.priority < b.priority;
+    }
+    return a.nodeId < b.nodeId;
   }
 
   private siftUp(index: number): void {
@@ -58,9 +89,8 @@ class MinHeap {
       const parent = (idx - 1) >> 1;
       const parentItem = this.items[parent];
       const currentItem = this.items[idx];
-      if (!parentItem || !currentItem || parentItem.priority <= currentItem.priority) break;
-      this.items[parent] = currentItem;
-      this.items[idx] = parentItem;
+      if (!parentItem || !currentItem || !this.isHigherPriority(currentItem, parentItem)) break;
+      this.swap(parent, idx);
       idx = parent;
     }
   }
@@ -77,19 +107,15 @@ class MinHeap {
       let smallestItem = this.items[smallest];
       if (!smallestItem) break;
 
-      if (leftItem && leftItem.priority < smallestItem.priority) {
+      if (leftItem && this.isHigherPriority(leftItem, smallestItem)) {
         smallest = left;
         smallestItem = leftItem;
       }
-      if (rightItem && rightItem.priority < smallestItem.priority) {
+      if (rightItem && this.isHigherPriority(rightItem, smallestItem)) {
         smallest = right;
-        smallestItem = rightItem;
       }
       if (smallest === idx) break;
-      const currentItem = this.items[idx];
-      if (!currentItem) break;
-      this.items[idx] = smallestItem;
-      this.items[smallest] = currentItem;
+      this.swap(idx, smallest);
       idx = smallest;
     }
   }
@@ -372,8 +398,8 @@ function runDijkstra(graph: GraphModel, startNodeId: string): GraphStep[] {
   const settled = new Set<string>();
   const visitedOrder: string[] = [];
   const bestEdgeToNode = new Map<string, string>();
-  const heap = new MinHeap();
-  heap.push({ nodeId: startNodeId, priority: 0 });
+  const heap = new IndexedMinHeap();
+  heap.upsert({ nodeId: startNodeId, priority: 0 });
 
   const getTreeEdgeIds = (): string[] => Array.from(bestEdgeToNode.values());
 
@@ -436,7 +462,7 @@ function runDijkstra(graph: GraphModel, startNodeId: string): GraphStep[] {
         distances[neighbor.to] = candidate;
         predecessors[neighbor.to] = entry.nodeId;
         bestEdgeToNode.set(neighbor.to, neighbor.edgeId);
-        heap.push({ nodeId: neighbor.to, priority: candidate });
+        heap.upsert({ nodeId: neighbor.to, priority: candidate });
 
         recorder.push({
           currentNodeId: entry.nodeId,
@@ -560,10 +586,10 @@ function runPrim(graph: GraphModel, startNodeId: string): GraphStep[] {
   const visitedOrder: string[] = [];
   const treeEdgeIds: string[] = [];
   const bestEdgeToNode = new Map<string, string>();
-  const heap = new MinHeap();
+  const heap = new IndexedMinHeap();
   let totalWeight = 0;
 
-  heap.push({ nodeId: startNodeId, priority: 0 });
+  heap.upsert({ nodeId: startNodeId, priority: 0 });
 
   recorder.push({
     currentNodeId: startNodeId,
@@ -630,7 +656,7 @@ function runPrim(graph: GraphModel, startNodeId: string): GraphStep[] {
         distances[neighbor.to] = neighbor.weight;
         predecessors[neighbor.to] = entry.nodeId;
         bestEdgeToNode.set(neighbor.to, neighbor.edgeId);
-        heap.push({ nodeId: neighbor.to, priority: neighbor.weight });
+        heap.upsert({ nodeId: neighbor.to, priority: neighbor.weight });
 
         recorder.push({
           currentNodeId: entry.nodeId,
@@ -704,7 +730,11 @@ function runKruskal(graph: GraphModel, startNodeId: string): GraphStep[] {
     messageParams: { edges: sortedEdges.length },
   });
 
+  const targetEdgeCount = Math.max(0, graph.nodes.length - 1);
   for (const edge of sortedEdges) {
+    if (targetEdgeCount > 0 && treeEdgeIds.length >= targetEdgeCount) {
+      break;
+    }
     if (dsu.union(edge.from, edge.to)) {
       treeEdgeIds.push(edge.id);
       totalWeight += edge.effectiveWeight;

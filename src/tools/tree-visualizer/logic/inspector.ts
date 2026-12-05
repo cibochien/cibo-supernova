@@ -48,6 +48,49 @@ export const TREE_GLOSSARY: readonly GlossaryTerm[] = [
   },
 ];
 
+export const TREE_GLOSSARY_EN: readonly GlossaryTerm[] = [
+  {
+    key: 'root',
+    title: 'Root Node',
+    summary: 'The topmost starting node of the tree with no parent (depth 0, level 1).',
+  },
+  {
+    key: 'parent',
+    title: 'Parent Node',
+    summary: 'The node directly connected one edge above a given node.',
+  },
+  {
+    key: 'child',
+    title: 'Child Node',
+    summary: 'A left or right node directly connected one edge below a parent node.',
+  },
+  {
+    key: 'leaf',
+    title: 'Leaf Node',
+    summary: 'A terminal node with no children (degree 0).',
+  },
+  {
+    key: 'sibling',
+    title: 'Sibling Node',
+    summary: 'Another child node that shares the exact same parent.',
+  },
+  {
+    key: 'degree',
+    title: 'Degree',
+    summary: 'The number of children a node has (0, 1, or 2 in a binary tree).',
+  },
+  {
+    key: 'depth',
+    title: 'Depth / Level',
+    summary: 'Edges from the root to the node (root has depth 0, level 1).',
+  },
+  {
+    key: 'path',
+    title: 'Path',
+    summary: 'The sequence of nodes traversed from the root down to the target node.',
+  },
+];
+
 /**
  * 迭代預計算所有節點的關係與屬性（父、子、兄弟、階度、深度）。
  * 時間複雜度：O(N)

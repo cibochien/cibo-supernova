@@ -15,9 +15,10 @@ describe('Shell i18n 字典完整性', () => {
     }
   });
 
-  it('下載清單在 zh-TW 與 en 具備相同平台 ID 且下載網址一致', () => {
+  it('下載清單在 zh-TW 與 en 具備相同 5 大平台 ID（含 Android APK 與 Linux）且下載網址一致', () => {
     const zhList = getPlatformDownloads('zh-TW');
     const enList = getPlatformDownloads('en');
+    expect(zhList.map((i) => i.id)).toEqual(['pwa', 'macos', 'windows', 'android', 'linux']);
     expect(enList.map((i) => i.id)).toEqual(zhList.map((i) => i.id));
     expect(enList.map((i) => i.downloadUrl)).toEqual(zhList.map((i) => i.downloadUrl));
     for (const item of enList) {

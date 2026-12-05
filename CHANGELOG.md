@@ -4,6 +4,24 @@
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-05
+
+### Added
+- **跨工具畫布互動與結構全面統一（Phase 8E）**：
+  - 抽離共用 `CanvasZoomBar`（縮小 `−` / `100%` / 放大 `+` / `置中適應`）、`CanvasExportPill`（左灰 SVG ｜ 右靛藍 PNG ＋ 防連點匯出狀態）與 `PlayStateOverlay`（播放／暫停中央動態徽章）。
+  - 圖論模擬器補齊**空白處拖曳平移（Pan）、滾輪縮放（Zoom）、一鍵置中適應**、反向視埠座標換算（縮放平移後拖曳與新增節點依然精準跟手）、左下角浮動圓角圖例與**右側貼邊可收合資料結構抽屜（`▶ / ◀`）**。
+  - **跨平台下載中心與 CI 打包擴充（含 Android `.apk` 與 Linux `.AppImage`）**：下載中心升級為 5 大平台卡片（PWA、macOS `.dmg`、Windows `.exe`、Android `.apk`、Linux `.AppImage`），並於 `release.yml` 啟用 Linux 打包與獨立離線 Android `.apk` 自動編譯掛載管線。
+
+### Changed
+- **演算法與渲染複雜度再壓低**：
+  - 將圖論 `MinHeap` 升級為支援 `O(log V)` 原地 `decreaseKey` 的 **`IndexedMinHeap`**，空間複雜度由 `O(E)` 嚴格收斂至 `O(V)`，並移除每步 `O(E log E)` 快照重排（降至 `O(V)`）；Kruskal 收齊 `V - 1` 條邊即提前終止。
+  - 解耦圖論「拓撲結構」與「節點座標雜湊表」，拖曳節點（120Hz）時僅 `O(1)` 更新座標，演算法重算次數降為 `0`。
+  - 消除樹狀圖重複呼叫 `parseTreeText` 與待插入錨點 `O(N)` 線性查找（改為 `O(1)` `Map` 索引）。
+
+### Fixed
+- 修正圖論匯出按鈕顏色不一致與裁切問題（支援 `[data-export-content="true"]` 全視圖自動計算包圍盒匯出）。
+- 修復 `LinkedListView` 與 `LcrsView` 滾輪縮放的 passive event listener 警告，補齊樹狀圖 `R` 鍵重置快捷鍵與全區英文模式（`EN`）殘留中文字串，並移除 `public/downloads` 舊版 3MB 殘留檔。
+
 ## [0.3.1] - 2026-12-05
 
 ### Added

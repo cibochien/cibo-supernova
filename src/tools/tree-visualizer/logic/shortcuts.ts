@@ -4,6 +4,7 @@ export type PlaybackShortcutAction =
   | 'step-next'
   | 'speed-up'
   | 'speed-down'
+  | 'reset'
   | 'clear-pin';
 
 export interface ShortcutEventLike {
@@ -52,6 +53,9 @@ export function resolvePlaybackShortcut(
   }
   if (event.key === 'ArrowDown') {
     return 'speed-down';
+  }
+  if (event.key === 'r' || event.key === 'R') {
+    return 'reset';
   }
   if (event.key === 'Escape') {
     return 'clear-pin';

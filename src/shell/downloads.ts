@@ -1,7 +1,7 @@
 import pkg from '../../package.json';
 import type { Locale } from './i18n';
 
-export type PlatformId = 'pwa' | 'macos' | 'windows' | 'linux' | 'android' | 'ios';
+export type PlatformId = 'pwa' | 'macos' | 'windows' | 'android' | 'linux' | 'ios';
 
 export type PlatformAvailability = 'available' | 'ci-ready' | 'planned';
 
@@ -26,7 +26,7 @@ const RELEASE_DOWNLOAD_BASE =
   `https://github.com/cibochien/cibo-supernova/releases/download/v${APP_VERSION}`;
 
 /**
- * 跨平台下載與安裝清單（資料驅動，未來擴充 Linux / Android APK / iOS 只需更新此表）。
+ * 跨平台下載與安裝清單（資料驅動，涵蓋 PWA、macOS、Windows、Android APK 與 Linux AppImage）。
  */
 export function getPlatformDownloads(locale: Locale): readonly PlatformDownloadItem[] {
   if (locale === 'en') {
@@ -34,9 +34,9 @@ export function getPlatformDownloads(locale: Locale): readonly PlatformDownloadI
       {
         id: 'pwa',
         name: 'Web App Install (PWA)',
-        badge: 'Ready · Recommended',
+        badge: 'All Devices · Recommended',
         description:
-          'Works across all platforms, always stays up to date, and runs offline in its own window.',
+          'Instant zero-download install on Desktop, Android Chrome, and iOS Safari. Auto-updates and works offline.',
         actionLabel: 'Install as App',
         availability: 'available',
       },
@@ -45,7 +45,7 @@ export function getPlatformDownloads(locale: Locale): readonly PlatformDownloadI
         name: 'macOS Installer (.dmg)',
         badge: 'Apple Silicon · Ready',
         description:
-          'Lightweight native app built with Rust + Tauri v2. Drag to Applications to run offline.',
+          'Lightweight native desktop app built with Rust + Tauri v2. Drag to Applications to run offline.',
         actionLabel: 'Download macOS (.dmg)',
         availability: 'available',
         downloadUrl: `${RELEASE_DOWNLOAD_BASE}/Cibo.Supernova_${APP_VERSION}_aarch64.dmg`,
@@ -64,6 +64,30 @@ export function getPlatformDownloads(locale: Locale): readonly PlatformDownloadI
         filename: `Cibo-Supernova-${APP_VERSION}-Windows-Setup.exe`,
         note: 'If Windows Defender prompts on first launch, click "More info → Run anyway".',
       },
+      {
+        id: 'android',
+        name: 'Android Package (.apk)',
+        badge: 'Android 7.0+ · Offline APK',
+        description:
+          'Self-contained offline Android APK for phones and tablets (or use Chrome "Install as App" above).',
+        actionLabel: 'Download Android (.apk)',
+        availability: 'available',
+        downloadUrl: `${RELEASE_DOWNLOAD_BASE}/Cibo.Supernova_${APP_VERSION}_android.apk`,
+        filename: `Cibo-Supernova-${APP_VERSION}-Android.apk`,
+        note: 'If prompted by Android Play Protect / unknown sources, allow install to open offline.',
+      },
+      {
+        id: 'linux',
+        name: 'Linux Bundle (.AppImage)',
+        badge: 'x86_64 · Portable',
+        description:
+          'Portable Linux AppImage built with Rust + Tauri v2 for Ubuntu, Debian, Fedora, and Arch.',
+        actionLabel: 'Download Linux (.AppImage)',
+        availability: 'available',
+        downloadUrl: `${RELEASE_DOWNLOAD_BASE}/Cibo.Supernova_${APP_VERSION}_amd64.AppImage`,
+        filename: `Cibo-Supernova-${APP_VERSION}-Linux.AppImage`,
+        note: 'Run `chmod +x` on the downloaded .AppImage file before launching.',
+      },
     ];
   }
 
@@ -71,8 +95,8 @@ export function getPlatformDownloads(locale: Locale): readonly PlatformDownloadI
     {
       id: 'pwa',
       name: '網頁一鍵安裝 (PWA)',
-      badge: '立即可用・推薦',
-      description: '全平台通用，自動跟隨線上最新版本，斷網也能離線獨立視窗執行。',
+      badge: '全平台通用・最推薦',
+      description: '支援電腦、Android 手機與 iPad/iPhone 免下載安裝，自動同步最新版且斷網可離線執行。',
       actionLabel: '立即安裝成 App',
       availability: 'available',
     },
@@ -98,6 +122,28 @@ export function getPlatformDownloads(locale: Locale): readonly PlatformDownloadI
       filename: `Cibo-Supernova-${APP_VERSION}-Windows-Setup.exe`,
       note: '首次執行若出現 Windows Defender 提示，請點選「其他資訊 → 仍要執行」。',
     },
+    {
+      id: 'android',
+      name: 'Android 安裝包 (.apk)',
+      badge: 'Android 7.0+・離線 APK',
+      description: '內嵌完整前端引擎的獨立離線 Android 安裝包，適合手機與平板直接安裝學習。',
+      actionLabel: '下載 Android (.apk)',
+      availability: 'available',
+      downloadUrl: `${RELEASE_DOWNLOAD_BASE}/Cibo.Supernova_${APP_VERSION}_android.apk`,
+      filename: `Cibo-Supernova-${APP_VERSION}-Android.apk`,
+      note: '首次安裝自簽章 APK 若遇系統詢問，請允許「安裝未知應用程式」或「仍要安裝」。',
+    },
+    {
+      id: 'linux',
+      name: 'Linux 免安裝包 (.AppImage)',
+      badge: 'x86_64・可攜式',
+      description: '使用 Rust + Tauri v2 打包的 Linux 單檔執行包，支援 Ubuntu / Debian / Fedora。',
+      actionLabel: '下載 Linux (.AppImage)',
+      availability: 'available',
+      downloadUrl: `${RELEASE_DOWNLOAD_BASE}/Cibo.Supernova_${APP_VERSION}_amd64.AppImage`,
+      filename: `Cibo-Supernova-${APP_VERSION}-Linux.AppImage`,
+      note: '下載後請先執行 `chmod +x` 賦予執行權限即可直接啟動。',
+    },
   ];
 }
 
@@ -108,9 +154,7 @@ export const FUTURE_PLATFORMS: ReadonlyArray<{
   readonly label: string;
   readonly format: string;
 }> = [
-  { id: 'linux', label: 'Linux', format: '.AppImage / .deb' },
-  { id: 'android', label: 'Android', format: '.apk' },
-  { id: 'ios', label: 'iOS', format: '.ipa' },
+  { id: 'ios', label: 'iOS / iPadOS', format: 'Safari 分享 → 加入主畫面（離線可用） / .ipa 規劃中' },
 ];
 
 export function isRunningInTauriDesktop(): boolean {

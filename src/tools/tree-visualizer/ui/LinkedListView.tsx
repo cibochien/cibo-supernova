@@ -1,5 +1,7 @@
-import type { PointerEvent, WheelEvent } from 'react';
+import type { PointerEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CanvasZoomBar } from '../../../shell/CanvasZoomBar';
+import { usePreferences } from '../../../shell/preferences';
 import type { LinkedListAnimationFrame } from '../logic/linkedList';
 import type {
   FlattenedListNode,
@@ -54,6 +56,8 @@ export function LinkedListView({
   activeNodeId,
   visitedNodeIds,
 }: LinkedListViewProps) {
+  const { locale } = usePreferences();
+  const isEn = locale === 'en';
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [viewport, setViewport] = useState<Viewport>({ x: 0, y: 0, scale: 1 });
   const [isDragging, setIsDragging] = useState(false);
@@ -108,14 +112,22 @@ export function LinkedListView({
     fitToView();
   }, [fitToView]);
 
-  const handleWheel = (event: WheelEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    const factor = event.deltaY < 0 ? 1.1 : 0.9;
-    setViewport((prev) => ({
-      ...prev,
-      scale: Math.min(MAX_SCALE, Math.max(MIN_SCALE, prev.scale * factor)),
-    }));
-  };
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) {
+      return;
+    }
+    const handleWheel = (event: globalThis.WheelEvent) => {
+      event.preventDefault();
+      const factor = event.deltaY < 0 ? 1.1 : 0.9;
+      setViewport((prev) => ({
+        ...prev,
+        scale: Math.min(MAX_SCALE, Math.max(MIN_SCALE, prev.scale * factor)),
+      }));
+    };
+    container.addEventListener('wheel', handleWheel, { passive: false });
+    return () => container.removeEventListener('wheel', handleWheel);
+  }, []);
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) {
@@ -163,7 +175,6 @@ export function LinkedListView({
   return (
     <div
       ref={containerRef}
-      onWheel={handleWheel}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -173,52 +184,36 @@ export function LinkedListView({
       }`}
     >
       {/* 右上角：縮放控制 */}
-      <div
-        className="absolute right-4 top-4 z-10 flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-1 shadow-sm backdrop-blur"
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <button
-          type="button"
-          onClick={() => zoomBy(0.85)}
-          aria-label="縮小"
-          className="rounded px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-        >
-          −
-        </button>
-        <span className="min-w-[44px] text-center text-xs font-medium text-slate-600">
-          {Math.round(viewport.scale * 100)}%
-        </span>
-        <button
-          type="button"
-          onClick={() => zoomBy(1.15)}
-          aria-label="放大"
-          className="rounded px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-        >
-          +
-        </button>
-        <div className="mx-1 h-4 w-px bg-slate-200" />
-        <button
-          type="button"
-          onClick={fitToView}
-          className="rounded px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50"
-        >
-          置中適應
-        </button>
-      </div>
+      <CanvasZoomBar
+        scale={viewport.scale}
+        onZoomOut={() => zoomBy(0.85)}
+        onZoomIn={() => zoomBy(1.15)}
+        onFitToView={fitToView}
+      />
 
       {/* 左下角圖例 */}
-      <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
-        <span className="font-mono font-semibold text-indigo-700">●──▶ 指標指向子節點</span>
-        <span className="font-mono font-semibold text-slate-500">╱ 代表 NULL（空指標）</span>
-        <span className="text-slate-400">拖曳平移・滾輪縮放</span>
+      <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex max-w-[calc(100%-16rem)] flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
+        <span className="font-mono font-semibold text-indigo-700">
+          {isEn ? '●──▶ Pointer to child/next' : '●──▶ 指標指向子節點'}
+        </span>
+        <span className="font-mono font-semibold text-slate-500">
+          {isEn ? '╱ = NULL pointer' : '╱ 代表 NULL（空指標）'}
+        </span>
+        <span className="text-slate-400">
+          {isEn ? 'Drag to pan · Scroll to zoom' : '拖曳平移・滾輪縮放'}
+        </span>
       </div>
 
       {pointerLayout.nodeCount === 0 ? (
         <div className="flex h-full w-full items-center justify-center p-8 text-center">
           <div className="rounded-xl border border-dashed border-slate-300 bg-white px-8 py-6">
-            <p className="text-sm font-semibold text-slate-700">目前為空樹（ROOT → NULL）</p>
+            <p className="text-sm font-semibold text-slate-700">
+              {isEn ? 'Tree is empty (ROOT → NULL)' : '目前為空樹（ROOT → NULL）'}
+            </p>
             <p className="mt-1 text-xs text-slate-500">
-              請在「建立樹」輸入節點資料或點擊「隨機產生」。
+              {isEn
+                ? 'Enter node values or click "Generate" in Build Tree.'
+                : '請在「建立樹」輸入節點資料或點擊「隨機產生」。'}
             </p>
           </div>
         </div>

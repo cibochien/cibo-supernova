@@ -219,7 +219,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
           }}
         >
           <div
-            className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
+            className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
@@ -241,7 +241,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
               <button
                 type="button"
                 onClick={() => setInstallModalOpen(false)}
-                className="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100"
+                className="shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100"
               >
                 {t.modalClose}
               </button>

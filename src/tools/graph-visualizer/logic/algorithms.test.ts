@@ -150,6 +150,21 @@ describe('graph-visualizer algorithms', () => {
     // 最小生成樹邊：B-C(1), A-C(2), D-E(2), C-D(3), E-F(3) => 總權重 11
     expect(primLast.mstTotalWeight).toBe(11);
     expect(kruskalLast.mstTotalWeight).toBe(11);
+    // Kruskal 收齊 V-1 (5) 條邊後即應提前結束，不再多跑最重的剩餘邊
+    expect(kruskal.value.length).toBeLessThan(preset.graph.edges.length + 2);
+  });
+
+  it('IndexedMinHeap 原地更新優先權時，堆積內不應出現重複節點（空間嚴格 O(V)）', () => {
+    const preset = GRAPH_PRESETS['directed-weighted'];
+    const result = generateGraphSteps(preset.graph, 'dijkstra', preset.defaultStartNodeId);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    for (const step of result.value) {
+      const ids = step.structureItems.map((item) => item.nodeId);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(ids.length).toBeLessThanOrEqual(preset.graph.nodes.length);
+    }
   });
 
   it('有向圖執行 Prim / Kruskal 應回傳 DIRECTED_GRAPH_NOT_SUPPORTED_FOR_MST 錯誤', () => {

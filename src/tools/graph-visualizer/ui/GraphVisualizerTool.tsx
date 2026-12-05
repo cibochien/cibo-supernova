@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react';
 import { PlaybackBar } from '../../../shell/PlaybackBar';
+import { PlayStateOverlay } from '../../../shell/PlayStateOverlay';
+import type { PlayOverlayBadge } from '../../../shell/PlayStateOverlay';
 import { adjustAnimationSpeedMs, computeMotionDurationMs } from '../../../shell/playbackSpeed';
 import { usePreferences } from '../../../shell/preferences';
 import { playStepTone, playUiClick } from '../../../shell/sound';
@@ -13,6 +15,7 @@ import { GRAPH_PRESETS } from '../logic/presets';
 import type {
   GraphAlgoError,
   GraphAlgorithmId,
+  GraphEdge,
   GraphModel,
   GraphPresetId,
 } from '../logic/types';
@@ -21,6 +24,35 @@ import type { GraphEditMode } from './GraphCanvas';
 import { GraphStructurePanel } from './GraphStructurePanel';
 
 type ControlTab = 'simulate' | 'edit';
+
+interface GraphTopology {
+  readonly directed: boolean;
+  readonly weighted: boolean;
+  readonly nodes: readonly { readonly id: string; readonly label: string }[];
+  readonly edges: readonly GraphEdge[];
+}
+
+type NodePositions = Readonly<Record<string, { readonly x: number; readonly y: number }>>;
+
+function splitPresetGraph(model: GraphModel): {
+  readonly topology: GraphTopology;
+  readonly positions: NodePositions;
+} {
+  const positions: Record<string, { x: number; y: number }> = {};
+  const nodes = model.nodes.map((n) => {
+    positions[n.id] = { x: n.x, y: n.y };
+    return { id: n.id, label: n.label };
+  });
+  return {
+    topology: {
+      directed: model.directed,
+      weighted: model.weighted,
+      nodes,
+      edges: model.edges,
+    },
+    positions,
+  };
+}
 
 function nextNodeLabel(existingIds: readonly string[]): string {
   const used = new Set(existingIds);
@@ -35,20 +67,34 @@ function nextNodeLabel(existingIds: readonly string[]): string {
 
 export function GraphVisualizerTool() {
   const { locale } = usePreferences();
+  const isEn = locale === 'en';
   const dict = getGraphDictionary(locale);
+
+  const initialSplit = useMemo(
+    () => splitPresetGraph(GRAPH_PRESETS['undirected-connected'].graph),
+    [],
+  );
 
   const [activeTab, setActiveTab] = useState<ControlTab>('simulate');
   const [presetId, setPresetId] = useState<GraphPresetId>('undirected-connected');
-  const [graph, setGraph] = useState<GraphModel>(() => GRAPH_PRESETS['undirected-connected'].graph);
+  // 將「拓撲結構」與「節點畫布座標」分離：拖曳節點（120Hz）時僅 O(1) 更新座標，完全不重算演算法步驟
+  const [topology, setTopology] = useState<GraphTopology>(initialSplit.topology);
+  const [positions, setPositions] = useState<NodePositions>(initialSplit.positions);
+  const [fitTrigger, setFitTrigger] = useState<number>(0);
+
   const [algorithm, setAlgorithm] = useState<GraphAlgorithmId>('bfs');
   const [startNodeId, setStartNodeId] = useState<string>(
     GRAPH_PRESETS['undirected-connected'].defaultStartNodeId,
   );
 
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(true);
   const [speedMs, setSpeedMs] = useState<number>(550);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
-  const [soundVolume, setSoundVolume] = useState<number>(0.7);
+  const [soundVolume, setSoundVolume] = useState<number>(0.75);
   const [showGlossary, setShowGlossary] = useState<boolean>(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [playOverlay, setPlayOverlay] = useState<PlayOverlayBadge | null>(null);
+  const overlaySeqRef = useRef<number>(0);
   const lastSoundStepRef = useRef<string>('');
 
   const [editMode, setEditMode] = useState<GraphEditMode>('drag');
@@ -57,13 +103,43 @@ export function GraphVisualizerTool() {
   const [newEdgeWeight, setNewEdgeWeight] = useState<number>(3);
 
   const effectiveStartId = useMemo(() => {
-    if (graph.nodes.some((n) => n.id === startNodeId)) return startNodeId;
-    return graph.nodes[0]?.id ?? '';
-  }, [graph.nodes, startNodeId]);
+    if (topology.nodes.some((n) => n.id === startNodeId)) return startNodeId;
+    return topology.nodes[0]?.id ?? '';
+  }, [topology.nodes, startNodeId]);
+
+  // 演算法僅依賴拓撲結構（不依賴 positions），拖曳節點時重算次數為 0
+  const topologyModel: GraphModel = useMemo(
+    () => ({
+      directed: topology.directed,
+      weighted: topology.weighted,
+      nodes: topology.nodes.map((n) => ({ id: n.id, label: n.label, x: 0, y: 0 })),
+      edges: topology.edges,
+    }),
+    [topology],
+  );
 
   const algoResult = useMemo(
-    () => generateGraphSteps(graph, algorithm, effectiveStartId),
-    [graph, algorithm, effectiveStartId],
+    () => generateGraphSteps(topologyModel, algorithm, effectiveStartId),
+    [topologyModel, algorithm, effectiveStartId],
+  );
+
+  // 合成供畫布渲染的模型（O(V) 輕量合成）
+  const renderedGraph: GraphModel = useMemo(
+    () => ({
+      directed: topology.directed,
+      weighted: topology.weighted,
+      nodes: topology.nodes.map((n) => {
+        const pt = positions[n.id];
+        return {
+          id: n.id,
+          label: n.label,
+          x: pt?.x ?? 400,
+          y: pt?.y ?? 210,
+        };
+      }),
+      edges: topology.edges,
+    }),
+    [topology, positions],
   );
 
   const steps = algoResult.ok ? algoResult.value : [];
@@ -71,6 +147,17 @@ export function GraphVisualizerTool() {
   const clampedStepIndex = playback.stepIndex;
   const isPlaying = playback.isPlaying;
   const currentStep = steps[clampedStepIndex] ?? null;
+
+  const triggerPlayOverlay = (kind: 'play' | 'pause') => {
+    overlaySeqRef.current += 1;
+    setPlayOverlay({ kind, seq: overlaySeqRef.current });
+  };
+
+  const handleTogglePlayWithOverlay = () => {
+    if (steps.length <= 1) return;
+    triggerPlayOverlay(isPlaying ? 'pause' : 'play');
+    playback.toggle();
+  };
 
   useEffect(() => {
     if (!soundEnabled || !currentStep || clampedStepIndex === 0) {
@@ -94,8 +181,11 @@ export function GraphVisualizerTool() {
   }, [soundEnabled, soundVolume, currentStep, clampedStepIndex, algorithm]);
 
   usePlaybackShortcuts({
-    enabled: activeTab === 'simulate' && algoResult.ok && steps.length > 1,
-    onTogglePlay: playback.toggle,
+    enabled: algoResult.ok && steps.length > 1,
+    onTogglePlay: () => {
+      if (soundEnabled) playUiClick(soundVolume);
+      handleTogglePlayWithOverlay();
+    },
     onNext: playback.next,
     onPrev: playback.prev,
     onReset: () => {
@@ -113,29 +203,34 @@ export function GraphVisualizerTool() {
 
   const handlePresetChange = (nextPresetId: GraphPresetId) => {
     const preset = GRAPH_PRESETS[nextPresetId];
+    const split = splitPresetGraph(preset.graph);
     setPresetId(nextPresetId);
-    setGraph(preset.graph);
+    setTopology(split.topology);
+    setPositions(split.positions);
     setStartNodeId(preset.defaultStartNodeId);
     setSelectedNodeId(null);
     setEdgeSourceNodeId(null);
+    setStatusMessage(null);
+    setFitTrigger((n) => n + 1);
     stopAndResetPlayback();
   };
 
+  // O(1) 單鍵更新座標雜湊表，完全不觸發演算法重算
   const handleMoveNode = (nodeId: string, x: number, y: number) => {
-    setGraph((prev) => ({
+    setPositions((prev) => ({
       ...prev,
-      nodes: prev.nodes.map((node) => (node.id === nodeId ? { ...node, x, y } : node)),
+      [nodeId]: { x, y },
     }));
   };
 
   const handleCanvasAddNode = (x: number, y: number) => {
-    setGraph((prev) => {
-      const label = nextNodeLabel(prev.nodes.map((n) => n.id));
-      return {
-        ...prev,
-        nodes: [...prev.nodes, { id: label, label, x, y }],
-      };
-    });
+    const label = nextNodeLabel(topology.nodes.map((n) => n.id));
+    setPositions((prev) => ({ ...prev, [label]: { x, y } }));
+    setTopology((prev) => ({
+      ...prev,
+      nodes: [...prev.nodes, { id: label, label }],
+    }));
+    setSelectedNodeId(label);
     stopAndResetPlayback();
   };
 
@@ -148,11 +243,16 @@ export function GraphVisualizerTool() {
       }
       const source = edgeSourceNodeId;
       const edgeId = `e-${source}-${nodeId}-${Date.now()}`;
-      setGraph((prev) => ({
+      setTopology((prev) => ({
         ...prev,
         edges: [
           ...prev.edges,
-          { id: edgeId, from: source, to: nodeId, weight: Number.isFinite(newEdgeWeight) ? newEdgeWeight : 1 },
+          {
+            id: edgeId,
+            from: source,
+            to: nodeId,
+            weight: Number.isFinite(newEdgeWeight) ? newEdgeWeight : 1,
+          },
         ],
       }));
       setEdgeSourceNodeId(null);
@@ -170,18 +270,24 @@ export function GraphVisualizerTool() {
 
   const handleDeleteSelectedNode = () => {
     if (!selectedNodeId) return;
-    setGraph((prev) => ({
+    setTopology((prev) => ({
       ...prev,
       nodes: prev.nodes.filter((n) => n.id !== selectedNodeId),
       edges: prev.edges.filter((e) => e.from !== selectedNodeId && e.to !== selectedNodeId),
     }));
+    setPositions((prev) => {
+      const copy = { ...prev };
+      delete copy[selectedNodeId];
+      return copy;
+    });
     setSelectedNodeId(null);
     setEdgeSourceNodeId(null);
     stopAndResetPlayback();
   };
 
   const handleClearGraph = () => {
-    setGraph((prev) => ({ ...prev, nodes: [], edges: [] }));
+    setTopology((prev) => ({ ...prev, nodes: [], edges: [] }));
+    setPositions({});
     setSelectedNodeId(null);
     setEdgeSourceNodeId(null);
     stopAndResetPlayback();
@@ -207,14 +313,16 @@ export function GraphVisualizerTool() {
     if (!soundEnabled) return;
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const btn = target.closest('button');
-    if (!btn || btn.disabled || btn.dataset.skipUiClick === 'true') return;
+    const interactive = target.closest('button, input[type="checkbox"]');
+    if (!interactive) return;
+    if (interactive.getAttribute('data-skip-ui-click') === 'true') return;
+    if (interactive instanceof HTMLButtonElement && interactive.disabled) return;
     playUiClick(soundVolume);
   };
 
   return (
     <div
-      className="flex h-full flex-col overflow-hidden bg-slate-50"
+      className="flex h-full flex-col overflow-hidden"
       style={{ '--anim-duration': `${animDurationMs}ms` } as CSSProperties}
       onClickCapture={handleWorkspaceClickCapture}
     >
@@ -240,6 +348,9 @@ export function GraphVisualizerTool() {
             type="button"
             onClick={() => {
               setActiveTab('edit');
+              if (isPlaying) {
+                triggerPlayOverlay('pause');
+              }
               playback.pause();
             }}
             className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
@@ -254,23 +365,26 @@ export function GraphVisualizerTool() {
 
         <div className="flex items-center gap-2 text-xs">
           <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow-sm ring-1 ring-slate-300">
-            {locale === 'en'
-              ? `Nodes ${graph.nodes.length} · Edges ${graph.edges.length}`
-              : `節點 ${graph.nodes.length}・邊數 ${graph.edges.length}`}
+            {isEn
+              ? `Nodes ${topology.nodes.length} · Edges ${topology.edges.length}`
+              : `節點 ${topology.nodes.length}・邊數 ${topology.edges.length}`}
           </span>
           {isPlaying ? (
             <button
               type="button"
-              onClick={playback.pause}
+              onClick={() => {
+                triggerPlayOverlay('pause');
+                playback.pause();
+              }}
               className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-rose-700"
             >
-              {locale === 'en' ? '⏸ Playing · Pause' : '⏸ 動畫播放中・點此暫停'}
+              {isEn ? '⏸ Playing · Pause' : '⏸ 動畫播放中・點此暫停'}
             </button>
           ) : null}
         </div>
       </div>
 
-      {/* 依頁籤顯示對應單一滿版控制面板 */}
+      {/* 依頁籤顯示對應單一滿版控制面板（標題與高度統一對齊樹狀圖） */}
       {activeTab === 'simulate' ? (
         <div className="border-b border-slate-200 bg-white px-5 py-3">
           <h2 className="mb-2 text-base font-bold text-slate-900">{dict.toolName}</h2>
@@ -316,10 +430,10 @@ export function GraphVisualizerTool() {
                     setStartNodeId(e.target.value);
                     stopAndResetPlayback();
                   }}
-                  disabled={graph.nodes.length === 0}
+                  disabled={topology.nodes.length === 0}
                   className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800"
                 >
-                  {graph.nodes.map((node) => (
+                  {topology.nodes.map((node) => (
                     <option key={node.id} value={node.id}>
                       {node.label}
                     </option>
@@ -327,26 +441,28 @@ export function GraphVisualizerTool() {
                 </select>
               </label>
 
-              <label className="flex cursor-pointer items-center gap-1.5 text-slate-700">
+              <label className="flex cursor-pointer items-center gap-1.5 select-none text-slate-700">
                 <input
                   type="checkbox"
-                  checked={graph.directed}
+                  checked={topology.directed}
                   onChange={(e) => {
-                    setGraph((prev) => ({ ...prev, directed: e.target.checked }));
+                    setTopology((prev) => ({ ...prev, directed: e.target.checked }));
                     stopAndResetPlayback();
                   }}
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
                 />
                 <span>{dict.directedLabel}</span>
               </label>
 
-              <label className="flex cursor-pointer items-center gap-1.5 text-slate-700">
+              <label className="flex cursor-pointer items-center gap-1.5 select-none text-slate-700">
                 <input
                   type="checkbox"
-                  checked={graph.weighted}
+                  checked={topology.weighted}
                   onChange={(e) => {
-                    setGraph((prev) => ({ ...prev, weighted: e.target.checked }));
+                    setTopology((prev) => ({ ...prev, weighted: e.target.checked }));
                     stopAndResetPlayback();
                   }}
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
                 />
                 <span>{dict.weightedLabel}</span>
               </label>
@@ -358,12 +474,12 @@ export function GraphVisualizerTool() {
               className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
             >
               {showGlossary
-                ? locale === 'en'
-                  ? 'Hide Concept Card'
-                  : '收合名詞白話卡'
-                : locale === 'en'
-                  ? '📖 Concept & Complexity'
-                  : '📖 演算法名詞與複雜度'}
+                ? isEn
+                  ? 'Hide Concept Card ▲'
+                  : '收合名詞白話卡 ▲'
+                : isEn
+                  ? '📖 Concept & Complexity ▼'
+                  : '📖 演算法名詞與複雜度 ▼'}
             </button>
           </div>
 
@@ -381,9 +497,15 @@ export function GraphVisualizerTool() {
               <p className="mt-1 leading-relaxed text-slate-700">{glossaryEntry.summary}</p>
             </div>
           )}
+
+          {statusMessage ? (
+            <p className="mt-2 text-xs font-medium text-indigo-700">{statusMessage}</p>
+          ) : null}
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2 text-xs">
+        <div className="border-b border-slate-200 bg-white px-5 py-3 text-xs">
+          <h2 className="mb-2 text-base font-bold text-slate-900">{dict.toolName}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
@@ -399,9 +521,9 @@ export function GraphVisualizerTool() {
                     setEditMode(mode);
                     setEdgeSourceNodeId(null);
                   }}
-                  className={`rounded-lg px-2.5 py-1.5 font-semibold ${
+                  className={`rounded-lg px-2.5 py-1.5 font-semibold transition ${
                     editMode === mode
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-indigo-600 text-white shadow-sm'
                       : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                   }`}
                 >
@@ -420,6 +542,8 @@ export function GraphVisualizerTool() {
                   />
                 </label>
               )}
+
+              <span className="ml-1 text-slate-500">{dict.editModeHint}</span>
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -427,20 +551,25 @@ export function GraphVisualizerTool() {
                 type="button"
                 disabled={!selectedNodeId}
                 onClick={handleDeleteSelectedNode}
-                className="rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-1.5 font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-40"
+                className="rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-1.5 font-semibold text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {dict.deleteSelectedNode}
               </button>
               <button
                 type="button"
                 onClick={handleClearGraph}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
               >
                 {dict.clearGraph}
               </button>
             </div>
           </div>
-        )}
+
+          {statusMessage ? (
+            <p className="mt-2 text-xs font-medium text-indigo-700">{statusMessage}</p>
+          ) : null}
+        </div>
+      )}
 
       {/* 滿版共用播放控制列（對齊樹狀圖模擬器） */}
       <PlaybackBar
@@ -459,7 +588,7 @@ export function GraphVisualizerTool() {
         onSoundVolumeChange={setSoundVolume}
         onTogglePlay={() => {
           if (soundEnabled) playUiClick(soundVolume);
-          playback.toggle();
+          handleTogglePlayWithOverlay();
         }}
         onStepPrev={() => {
           if (soundEnabled) playUiClick(soundVolume);
@@ -478,61 +607,50 @@ export function GraphVisualizerTool() {
           playback.seek(steps.length - 1);
         }}
         extraAction={{
-          label: locale === 'en' ? 'Reset Graph' : '重設圖形',
+          label: isEn ? 'Reset Graph' : '重設圖形',
           onClick: () => handlePresetChange(presetId),
         }}
       />
 
       {/* 錯誤或編輯提示條 */}
       {!algoResult.ok && (
-        <div className="mx-3 mt-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-800">
+        <div className="border-b border-rose-200 bg-rose-50 px-4 py-1.5 text-xs font-semibold text-rose-800">
           {formatError(algoResult.error)}
         </div>
       )}
       {activeTab === 'edit' && edgeSourceNodeId && (
-        <div className="mx-3 mt-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-xs font-medium text-emerald-800">
+        <div className="border-b border-emerald-200 bg-emerald-50 px-4 py-1.5 text-xs font-medium text-emerald-800">
           {dict.selectEdgeTargetHint} ({edgeSourceNodeId})
         </div>
       )}
 
-      {/* 主工作區：左側 SVG 畫布 ＋ 右側資料結構教學面板 */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 lg:grid-cols-12">
-        <div className="flex flex-col gap-2 lg:col-span-8">
+      {/* 中央滿版畫布區 ＋ 右側常駐可收合資料結構抽屜（與樹狀圖 100% 同構） */}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+          <PlayStateOverlay overlay={playOverlay} />
           <GraphCanvas
-            graph={graph}
+            graph={renderedGraph}
+            dict={dict}
             step={currentStep}
             startNodeId={effectiveStartId}
             editMode={activeTab === 'edit' ? editMode : 'drag'}
             selectedNodeId={selectedNodeId}
             edgeSourceNodeId={edgeSourceNodeId}
+            fitTrigger={fitTrigger}
             onMoveNode={handleMoveNode}
             onSelectNode={handleSelectNode}
             onCanvasAddNode={handleCanvasAddNode}
+            onStatusMessage={setStatusMessage}
           />
-          {/* 圖例 */}
-          <div className="flex flex-wrap items-center gap-4 px-1 text-[11px] text-slate-600">
-            <span className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full border-2 border-indigo-500 bg-indigo-50" />
-              {dict.legendStart}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full border-2 border-amber-600 bg-amber-400" />
-              {dict.legendCurrent}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full border-2 border-emerald-700 bg-emerald-500" />
-              {dict.legendVisited}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-1 w-4 rounded bg-emerald-500" />
-              {dict.legendTreeEdge}
-            </span>
-          </div>
         </div>
 
-        <div className="lg:col-span-4">
-          <GraphStructurePanel graph={graph} step={currentStep} dict={dict} />
-        </div>
+        <GraphStructurePanel
+          open={drawerOpen}
+          onToggleOpen={() => setDrawerOpen((prev) => !prev)}
+          nodes={topology.nodes}
+          step={currentStep}
+          dict={dict}
+        />
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { usePreferences } from '../../../shell/preferences';
-import { TREE_GLOSSARY } from '../logic/inspector';
+import { TREE_GLOSSARY, TREE_GLOSSARY_EN } from '../logic/inspector';
 import type { CanvasDisplayOptions } from '../logic/types';
 
 interface DisplayOptionsBarProps {
@@ -94,7 +94,7 @@ export function DisplayOptionsBar({ options, onChange }: DisplayOptionsBarProps)
 
       {showGlossary ? (
         <div className="mt-2 grid grid-cols-1 gap-1.5 border-t border-slate-200 pt-2 sm:grid-cols-2 lg:grid-cols-4">
-          {TREE_GLOSSARY.map((term) => (
+          {(isEn ? TREE_GLOSSARY_EN : TREE_GLOSSARY).map((term) => (
             <div
               key={term.key}
               className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5"
