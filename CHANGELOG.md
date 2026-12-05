@@ -4,9 +4,19 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-05
+
+### Added
+- **完整中英雙語支援（Phase 7A）**：補齊下載中心卡片與提示、一號工具（樹狀圖模擬器）所有頁籤、播放列、走訪搜尋、增刪、結構抽屜、樹型診斷與堆積視圖的英文翻譯，並新增下載清單雙語一致性測試。
+- **輕量 `Result<T, E>` 與單一播放狀態機（Phase 7B）**：新增 `src/shell/result.ts`、`parseTreeTextSafe`，並將 `TreeVisualizerTool.tsx` 三組播放狀態與計時器收斂為單一互斥狀態機（`playbackMachine.ts` + `usePlaybackMachine.ts`）。
+
 ### Changed
 - **品牌與網址更名為 `Cibo Supernova`**：更新網頁標題、PWA 名稱、側欄品牌標籤、Tauri 桌面程式與安裝包名稱（`Cibo.Supernova_*`），並同步指向新 GitHub Repo（`cibochien/cibo-supernova`）。
-- **下載連結自動同步版本號**：`src/shell/downloads.ts` 改為自動讀取 `package.json` 版本號，後續升版無需再手動修改下載網址。
+- **下載連結與工具徽章自動同步版本號**：`src/shell/downloads.ts` 與 `src/tools/tree-visualizer/index.ts` 改為自動讀取 `package.json` 版本號（`v0.2.1`）。
+
+### Fixed
+- 修正走訪／搜尋／操作步驟序列在 `overflow-x-auto` 下上緣外框被裁切的問題（改用 `py-1`）。
+- 補齊深色模式 `bg-pink-50/100`、`text-pink-700/800/900` 與 `bg-emerald-50/60` 高對比覆寫。
 
 ## [0.2.0] - 2026-12-05
 

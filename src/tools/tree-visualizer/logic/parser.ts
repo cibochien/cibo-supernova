@@ -1,4 +1,7 @@
+import { err, ok, type Result } from '../../../shell/result';
 import type { LevelOrderToken, ParseResult } from './types';
+
+export type TreeParseError = 'EMPTY_INPUT' | 'ROOT_IS_NULL';
 
 const NULL_KEYWORDS = new Set(['null', 'none', 'nil', 'undefined', '-']);
 
@@ -90,6 +93,21 @@ export function parseTreeText(rawText: string): ParseResult {
   }
 
   return { tokens, nonNullCount };
+}
+
+/**
+ * 型別安全版解析器：以 Result<ParseResult, TreeParseError> 明確區分空輸入與根節點為 null。
+ * 時間複雜度：O(L)，空間複雜度：O(N)
+ */
+export function parseTreeTextSafe(rawText: string): Result<ParseResult, TreeParseError> {
+  const parsed = parseTreeText(rawText);
+  if (parsed.tokens.length === 0) {
+    return err('EMPTY_INPUT');
+  }
+  if (parsed.tokens[0] === null) {
+    return err('ROOT_IS_NULL');
+  }
+  return ok(parsed);
 }
 
 /**

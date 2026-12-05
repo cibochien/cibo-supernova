@@ -5,18 +5,28 @@ export interface ShellMessages {
   readonly appTitle: string;
   readonly appSubtitle: string;
   readonly mountedTools: string;
+  readonly navAriaLabel: string;
   readonly installButton: string;
   readonly installBadgeDesktop: string;
   readonly installBadgeWeb: string;
   readonly emptyWorkspace: string;
+  readonly modalAriaLabel: string;
   readonly modalTitle: string;
   readonly modalDesktopBadge: string;
   readonly modalSubtitle: string;
   readonly modalClose: string;
   readonly modalFutureLabel: string;
+  readonly modalReleasesLink: string;
+  readonly pwaAcceptedTip: string;
+  readonly pwaManualTip: string;
+  readonly ciReadyFallbackTip: string;
+  readonly downloadStartedPrefix: string;
   readonly themeToDark: string;
   readonly themeToLight: string;
+  readonly themeToDarkTitle: string;
+  readonly themeToLightTitle: string;
   readonly langToggleLabel: string;
+  readonly langToggleTitle: string;
 }
 
 export const SHELL_MESSAGES: Record<Locale, ShellMessages> = {
@@ -24,37 +34,61 @@ export const SHELL_MESSAGES: Record<Locale, ShellMessages> = {
     appTitle: '演算法視覺化工具箱',
     appSubtitle: '積木式模組架構・隨時擴充新工具',
     mountedTools: '已掛載工具',
+    navAriaLabel: '工具選單',
     installButton: '下載與安裝中心',
     installBadgeDesktop: '桌面版已就緒',
     installBadgeWeb: '網頁 / macOS / Windows',
     emptyWorkspace: '尚未掛載任何工具。',
+    modalAriaLabel: '下載與安裝 Cibo Supernova',
     modalTitle: '下載與安裝 Cibo Supernova',
     modalDesktopBadge: '目前已於桌面版執行',
     modalSubtitle:
       '支援免安裝 PWA 離線 App、macOS（.dmg）與 Windows（.exe）原生桌面包，架構並預留 Linux / Android / iOS 擴充。',
     modalClose: '✕ 關閉',
-    modalFutureLabel: '未來擴充支援：',
+    modalFutureLabel: '未來擴充支援（Tauri v2）：',
+    modalReleasesLink: '前往 GitHub Releases 檢視所有版本 ↗',
+    pwaAcceptedTip: '已開始安裝至您的裝置！',
+    pwaManualTip:
+      'Chrome / Edge 請點網址列右側「安裝」圖示；macOS Safari 請點選上方選單「檔案 → 加入 Dock」即可變成獨立程式。',
+    ciReadyFallbackTip:
+      '此平台已透過 GitHub Actions 跨平台管線就緒，推送版本標籤後即可自動產出安裝檔。',
+    downloadStartedPrefix: '已開始下載',
     themeToDark: '深色',
     themeToLight: '淺色',
+    themeToDarkTitle: '切換深色模式（黑化）',
+    themeToLightTitle: '切換淺色模式',
     langToggleLabel: 'EN',
+    langToggleTitle: '切換繁體中文 / English',
   },
   en: {
     appTitle: 'Algorithm Visualizer Toolbox',
     appSubtitle: 'Modular architecture · Easy to extend',
     mountedTools: 'Mounted Tools',
+    navAriaLabel: 'Tool menu',
     installButton: 'Downloads & Install',
     installBadgeDesktop: 'Desktop Ready',
     installBadgeWeb: 'Web / macOS / Windows',
     emptyWorkspace: 'No tools mounted yet.',
+    modalAriaLabel: 'Download and install Cibo Supernova',
     modalTitle: 'Download & Install Cibo Supernova',
     modalDesktopBadge: 'Running on Desktop',
     modalSubtitle:
       'Supports offline PWA install, native macOS (.dmg) and Windows (.exe) packages, with Linux / Android / iOS planned.',
     modalClose: '✕ Close',
-    modalFutureLabel: 'Planned platforms:',
+    modalFutureLabel: 'Planned platforms (Tauri v2):',
+    modalReleasesLink: 'View all releases on GitHub ↗',
+    pwaAcceptedTip: 'Installation started on your device!',
+    pwaManualTip:
+      'In Chrome / Edge, click the Install icon in the address bar; in macOS Safari, use File → Add to Dock.',
+    ciReadyFallbackTip:
+      'This platform is ready in GitHub Actions and will build automatically on the next release tag.',
+    downloadStartedPrefix: 'Started downloading',
     themeToDark: 'Dark',
     themeToLight: 'Light',
+    themeToDarkTitle: 'Switch to dark mode',
+    themeToLightTitle: 'Switch to light mode',
     langToggleLabel: '中文',
+    langToggleTitle: 'Switch Traditional Chinese / English',
   },
 };
 

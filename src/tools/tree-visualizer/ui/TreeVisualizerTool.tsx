@@ -52,6 +52,7 @@ import { playStepTone, playUiClick } from './sound';
 import { StructureDrawer } from './StructureDrawer';
 import { type PlaybackSequenceItem, TraversalPanel } from './TraversalPanel';
 import { TreeCanvas } from './TreeCanvas';
+import { usePlaybackMachine, usePlaybackTimer } from './usePlaybackMachine';
 
 const INITIAL_TREE_TEXT = '10, 5, 15, 3, 7, 12, 20';
 const LARGE_TREE_THRESHOLD = 150;
@@ -90,21 +91,10 @@ export function TreeVisualizerTool() {
   const [searchMode, setSearchMode] = useState<SearchMode>('bst');
   const [mutationResult, setMutationResult] = useState<TreeMutationResult | null>(null);
 
-  // 單向鏈結串列專屬動畫狀態
+  // 單向鏈結串列專屬動畫資料
   const [customFlatValues, setCustomFlatValues] = useState<readonly string[] | null>(null);
   const [listAnim, setListAnim] = useState<LinkedListMutationResult | null>(null);
-  const [listStep, setListStep] = useState<number>(-1);
-  const [listPlaying, setListPlaying] = useState<boolean>(false);
 
-  // 一般樹轉二元樹 (LCRS) 4 步驟動畫狀態
-  const [lcrsStage, setLcrsStage] = useState<LcrsStage>(0);
-  const [lcrsPlaying, setLcrsPlaying] = useState<boolean>(false);
-
-  const [currentStep, setCurrentStep] = useState<number>(-1);
-  const [isPlaying, setIsPlaying] = useState<boolean>(false);
-  const [playOverlay, setPlayOverlay] = useState<{ kind: 'play' | 'pause'; seq: number } | null>(
-    null,
-  );
   const [speedMs, setSpeedMs] = useState<number>(550);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [soundVolume, setSoundVolume] = useState<number>(0.75);
@@ -118,6 +108,17 @@ export function TreeVisualizerTool() {
     showPathHighlight: true,
     showHoverDefinitions: true,
   });
+
+  // 單一播放狀態機（統一管理 tree / list / lcrs 三個通道與計時器）
+  const {
+    state: playback,
+    dispatch: dispatchPlayback,
+    isChannelPlaying,
+  } = usePlaybackMachine();
+  const currentStep = playback.treeStep;
+  const listStep = playback.listStep;
+  const lcrsStage: LcrsStage = playback.lcrsStage;
+  const playOverlay = playback.overlay;
 
   const baseBuilt = useMemo(() => {
     const parsed = parseTreeText(appliedText);
@@ -285,71 +286,17 @@ export function TreeVisualizerTool() {
     playStepTone(activeListFrame.tone, activeListFrame.stepIndex, soundVolume);
   }, [activeListFrame, soundEnabled, soundVolume]);
 
-  // 樹動畫計時器（透過 setTimeout 推進單步並於末幀停止，避免同步 setState 與 updater 副作用）
-  useEffect(() => {
-    if (!isPlaying || activeSteps.length === 0) {
-      return;
-    }
-    const maxStep = activeSteps.length - 1;
-    const timerId = window.setTimeout(() => {
-      if (currentStep >= maxStep) {
-        setIsPlaying(false);
-        return;
-      }
-      const nextStep = currentStep + 1;
-      setCurrentStep(nextStep);
-      if (nextStep >= maxStep) {
-        setIsPlaying(false);
-      }
-    }, speedMs);
-    return () => window.clearTimeout(timerId);
-  }, [isPlaying, currentStep, speedMs, activeSteps.length]);
-
-  // 單向鏈結串列動畫計時器
-  useEffect(() => {
-    if (!listPlaying || !listAnim || listAnim.frames.length === 0) {
-      return;
-    }
-    const maxStep = listAnim.frames.length - 1;
-    const timerId = window.setTimeout(() => {
-      if (listStep >= maxStep) {
-        setListPlaying(false);
-        return;
-      }
-      const nextStep = listStep + 1;
-      setListStep(nextStep);
-      if (nextStep >= maxStep) {
-        setListPlaying(false);
-      }
-    }, speedMs);
-    return () => window.clearTimeout(timerId);
-  }, [listAnim, listPlaying, listStep, speedMs]);
-
-  // LCRS 4 步驟動畫計時器（與全域速度連動）
-  useEffect(() => {
-    if (!lcrsPlaying) {
-      return;
-    }
-    const timerId = window.setTimeout(() => {
-      if (lcrsStage >= 3) {
-        setLcrsPlaying(false);
-        return;
-      }
-      const nextStage = (lcrsStage + 1) as LcrsStage;
-      setLcrsStage(nextStage);
-      if (nextStage >= 3) {
-        setLcrsPlaying(false);
-      }
-    }, Math.max(450, Math.round(speedMs * 1.4)));
-    return () => window.clearTimeout(timerId);
-  }, [lcrsPlaying, lcrsStage, speedMs]);
+  // 單一播放計時器（集中驅動 tree / list / lcrs）
+  usePlaybackTimer({
+    state: playback,
+    dispatch: dispatchPlayback,
+    speedMs,
+    treeTotalSteps: activeSteps.length,
+    listTotalSteps: listAnim?.frames.length ?? 0,
+  });
 
   const resetPlayback = () => {
-    setIsPlaying(false);
-    setCurrentStep(-1);
-    setListPlaying(false);
-    setListStep(-1);
-    setLcrsPlaying(false);
+    dispatchPlayback({ type: 'RESET_ALL' });
     setPinnedNodeId(null);
   };
 
@@ -358,7 +305,7 @@ export function TreeVisualizerTool() {
     setAllowLargeRender(false);
     setCustomFlatValues(null);
     resetPlayback();
-    setStatusMessage('已更新樹狀圖。');
+    setStatusMessage(isEn ? 'Tree updated.' : '已更新樹狀圖。');
   };
 
   const handleGenerateRandom = (nodeCount: number, shape: RandomTreeShape) => {
@@ -369,7 +316,11 @@ export function TreeVisualizerTool() {
     setAllowLargeRender(false);
     setCustomFlatValues(null);
     resetPlayback();
-    setStatusMessage(`已隨機產生 ${nodeCount} 個節點（${shape}）。`);
+    setStatusMessage(
+      isEn
+        ? `Generated ${nodeCount} random nodes (${shape}).`
+        : `已隨機產生 ${nodeCount} 個節點（${shape}）。`,
+    );
   };
 
   const handleFileLoaded = (text: string, fileName: string) => {
@@ -378,7 +329,7 @@ export function TreeVisualizerTool() {
     setAllowLargeRender(false);
     setCustomFlatValues(null);
     resetPlayback();
-    setStatusMessage(`已匯入檔案：${fileName}`);
+    setStatusMessage(isEn ? `Imported file: ${fileName}` : `已匯入檔案：${fileName}`);
   };
 
   const startTreeMutation = (result: TreeMutationResult, message: string) => {
@@ -387,9 +338,11 @@ export function TreeVisualizerTool() {
     }
     setMutationResult(result);
     setActiveMode('mutate');
-    setCurrentStep(0);
-    setIsPlaying(true);
-    setPlayOverlay((prev) => ({ kind: 'play', seq: (prev?.seq ?? 0) + 1 }));
+    dispatchPlayback({
+      type: 'PLAY_FROM_START',
+      channel: 'tree',
+      totalSteps: result.frames.length,
+    });
     if (result.changed) {
       const formatted = formatLevelOrderTokens(result.finalTokens);
       setInputText(formatted);
@@ -421,10 +374,12 @@ export function TreeVisualizerTool() {
     setViewMode('linked-list');
     setLinkedSubMode('singly-flattened');
     setListAnim(res);
-    setListStep(0);
-    setListPlaying(true);
     setCustomFlatValues(res.finalValues);
-    setPlayOverlay((prev) => ({ kind: 'play', seq: (prev?.seq ?? 0) + 1 }));
+    dispatchPlayback({
+      type: 'PLAY_FROM_START',
+      channel: 'list',
+      totalSteps: res.frames.length,
+    });
   };
 
   const handleListDelete = (value: string) => {
@@ -436,12 +391,14 @@ export function TreeVisualizerTool() {
     setViewMode('linked-list');
     setLinkedSubMode('singly-flattened');
     setListAnim(res);
-    setListStep(0);
-    setListPlaying(true);
     if (res.changed) {
       setCustomFlatValues(res.finalValues);
     }
-    setPlayOverlay((prev) => ({ kind: 'play', seq: (prev?.seq ?? 0) + 1 }));
+    dispatchPlayback({
+      type: 'PLAY_FROM_START',
+      channel: 'list',
+      totalSteps: res.frames.length,
+    });
   };
 
   const handleOrderChange = (nextOrder: TraversalOrder) => {
@@ -457,49 +414,23 @@ export function TreeVisualizerTool() {
     }
     setActiveMode('search');
     setAppliedSearchQuery(trimmed);
-    setCurrentStep(0);
-    setIsPlaying(true);
-    setPlayOverlay((prev) => ({ kind: 'play', seq: (prev?.seq ?? 0) + 1 }));
-  };
-
-  const handleTogglePlay = () => {
-    if (activeSteps.length === 0) {
-      return;
-    }
-    if (isPlaying) {
-      setIsPlaying(false);
-      setPlayOverlay((prev) => ({ kind: 'pause', seq: (prev?.seq ?? 0) + 1 }));
-      return;
-    }
-    if (currentStep >= activeSteps.length - 1 || currentStep < 0) {
-      setCurrentStep(0);
-    }
-    setIsPlaying(true);
-    setPlayOverlay((prev) => ({ kind: 'play', seq: (prev?.seq ?? 0) + 1 }));
-  };
-
-  const handleStepPrev = () => {
-    setIsPlaying(false);
-    setCurrentStep((prev) => Math.max(-1, prev - 1));
-  };
-
-  const handleStepNext = () => {
-    setIsPlaying(false);
-    setCurrentStep((prev) => Math.min(activeSteps.length - 1, prev + 1));
-  };
-
-  const handleSkipToEnd = () => {
-    setIsPlaying(false);
-    if (activeSteps.length > 0) {
-      setCurrentStep(activeSteps.length - 1);
-    }
+    const previewSteps = computeSearchSteps(built.root, trimmed, searchMode).steps.length;
+    dispatchPlayback({
+      type: 'PLAY_FROM_START',
+      channel: 'tree',
+      totalSteps: Math.max(1, previewSteps),
+    });
   };
 
   const searchOutcomeText =
     activeMode === 'search' && appliedSearchQuery
       ? searchResult.found
-        ? `✓ 已找到「${searchResult.target}」（共檢查 ${searchResult.steps.length} 步）`
-        : `✕ 找不到「${searchResult.target}」（共檢查 ${searchResult.steps.length} 步）`
+        ? isEn
+          ? `✓ Found "${searchResult.target}" (${searchResult.steps.length} steps)`
+          : `✓ 已找到「${searchResult.target}」（共檢查 ${searchResult.steps.length} 步）`
+        : isEn
+          ? `✕ "${searchResult.target}" not found (${searchResult.steps.length} steps)`
+          : `✕ 找不到「${searchResult.target}」（共檢查 ${searchResult.steps.length} 步）`
       : null;
 
   const handleWorkspaceClickCapture = (event: MouseEvent<HTMLDivElement>) => {
@@ -530,13 +461,9 @@ export function TreeVisualizerTool() {
     listAnim !== null &&
     listAnim.frames.length > 0;
 
-  const anyPlaying = isPlaying || listPlaying || lcrsPlaying;
-
-  const unifiedIsPlaying = isLcrsActive
-    ? lcrsPlaying
-    : isListModeActive
-      ? listPlaying
-      : isPlaying;
+  const activeChannel = isLcrsActive ? 'lcrs' : isListModeActive ? 'list' : 'tree';
+  const anyPlaying = playback.status === 'playing';
+  const unifiedIsPlaying = isChannelPlaying(activeChannel);
   const unifiedCurrentIndex = isLcrsActive
     ? lcrsStage
     : isListModeActive
@@ -548,94 +475,59 @@ export function TreeVisualizerTool() {
       ? listAnim.frames.length
       : activeSteps.length;
   const unifiedContextLabel = isLcrsActive
-    ? 'LCRS 轉換動畫'
+    ? isEn
+      ? 'LCRS Conversion'
+      : 'LCRS 轉換動畫'
     : isListModeActive
-      ? '單向鏈結串列動畫'
+      ? isEn
+        ? 'Singly Linked List'
+        : '單向鏈結串列動畫'
       : activeMode === 'search'
-        ? '節點搜尋動畫'
+        ? isEn
+          ? 'Node Search'
+          : '節點搜尋動畫'
         : activeMode === 'mutate'
-          ? '增刪調整動畫'
-          : '樹走訪動畫';
+          ? isEn
+            ? 'Insert / Delete'
+            : '增刪調整動畫'
+          : isEn
+            ? 'Tree Traversal'
+            : '樹走訪動畫';
 
   const unifiedTogglePlay = () => {
-    if (isLcrsActive) {
-      if (lcrsPlaying) {
-        setLcrsPlaying(false);
-        setPlayOverlay((prev) => ({ kind: 'pause', seq: (prev?.seq ?? 0) + 1 }));
-      } else {
-        if (lcrsStage >= 3) {
-          setLcrsStage(0);
-        }
-        setLcrsPlaying(true);
-        setPlayOverlay((prev) => ({ kind: 'play', seq: (prev?.seq ?? 0) + 1 }));
-      }
-      return;
-    }
-    if (isListModeActive && listAnim) {
-      if (listPlaying) {
-        setListPlaying(false);
-        setPlayOverlay((prev) => ({ kind: 'pause', seq: (prev?.seq ?? 0) + 1 }));
-      } else {
-        if (listStep >= listAnim.frames.length - 1 || listStep < 0) {
-          setListStep(0);
-        }
-        setListPlaying(true);
-        setPlayOverlay((prev) => ({ kind: 'play', seq: (prev?.seq ?? 0) + 1 }));
-      }
-      return;
-    }
-    handleTogglePlay();
+    dispatchPlayback({
+      type: 'TOGGLE_PLAY',
+      channel: activeChannel,
+      totalSteps: unifiedTotalSteps,
+    });
   };
 
   const unifiedStepPrev = () => {
-    if (isLcrsActive) {
-      setLcrsPlaying(false);
-      setLcrsStage((prev) => Math.max(0, prev - 1) as LcrsStage);
-      return;
-    }
-    if (isListModeActive) {
-      setListPlaying(false);
-      setListStep((prev) => Math.max(-1, prev - 1));
-      return;
-    }
-    handleStepPrev();
+    dispatchPlayback({ type: 'STEP_PREV', channel: activeChannel });
   };
 
   const unifiedStepNext = () => {
-    if (isLcrsActive) {
-      setLcrsPlaying(false);
-      setLcrsStage((prev) => Math.min(3, prev + 1) as LcrsStage);
-      return;
-    }
-    if (isListModeActive && listAnim) {
-      setListPlaying(false);
-      setListStep((prev) => Math.min(listAnim.frames.length - 1, prev + 1));
-      return;
-    }
-    handleStepNext();
+    dispatchPlayback({
+      type: 'STEP_NEXT',
+      channel: activeChannel,
+      totalSteps: unifiedTotalSteps,
+    });
   };
 
   const unifiedReset = () => {
     if (isLcrsActive) {
-      setLcrsPlaying(false);
-      setLcrsStage(0);
+      dispatchPlayback({ type: 'RESET_CHANNEL', channel: 'lcrs' });
       return;
     }
     resetPlayback();
   };
 
   const unifiedSkipToEnd = () => {
-    if (isLcrsActive) {
-      setLcrsPlaying(false);
-      setLcrsStage(3);
-      return;
-    }
-    if (isListModeActive && listAnim) {
-      setListPlaying(false);
-      setListStep(listAnim.frames.length - 1);
-      return;
-    }
-    handleSkipToEnd();
+    dispatchPlayback({
+      type: 'SKIP_TO_END',
+      channel: activeChannel,
+      totalSteps: unifiedTotalSteps,
+    });
   };
 
   // 全域鍵盤快捷鍵：以 ref 保存最新回呼，只在掛載時綁定一次，且彈窗開啟時忽略背景快捷鍵
@@ -758,12 +650,7 @@ export function TreeVisualizerTool() {
           {anyPlaying ? (
             <button
               type="button"
-              onClick={() => {
-                setIsPlaying(false);
-                setListPlaying(false);
-                setLcrsPlaying(false);
-                setPlayOverlay((prev) => ({ kind: 'pause', seq: (prev?.seq ?? 0) + 1 }));
-              }}
+              onClick={() => dispatchPlayback({ type: 'PAUSE', showOverlay: true })}
               className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-rose-700"
             >
               {isEn ? '⏸ Playing · Pause' : '⏸ 動畫播放中・點此暫停'}
@@ -822,31 +709,37 @@ export function TreeVisualizerTool() {
           onBstInsert={(val) =>
             startTreeMutation(
               computeBstInsertAnimation(baseBuilt.root, val),
-              `已執行 BST 插入「${val}」。`,
+              isEn ? `BST insert "${val}" executed.` : `已執行 BST 插入「${val}」。`,
             )
           }
           onBstDelete={(val) =>
             startTreeMutation(
               computeBstDeleteAnimation(baseBuilt.root, val),
-              `已執行 BST 刪除「${val}」。`,
+              isEn ? `BST delete "${val}" executed.` : `已執行 BST 刪除「${val}」。`,
             )
           }
           onHeapPush={(val, kind) =>
             startTreeMutation(
               computeHeapPushAnimation(baseBuilt.root, val, kind),
-              `已執行${kind === 'max' ? '最大' : '最小'}堆積插入「${val}」。`,
+              isEn
+                ? `${kind === 'max' ? 'Max' : 'Min'}-Heap push "${val}" executed.`
+                : `已執行${kind === 'max' ? '最大' : '最小'}堆積插入「${val}」。`,
             )
           }
           onHeapPop={(kind) =>
             startTreeMutation(
               computeHeapPopAnimation(baseBuilt.root, kind),
-              `已執行${kind === 'max' ? '最大' : '最小'}堆積刪除頂端。`,
+              isEn
+                ? `${kind === 'max' ? 'Max' : 'Min'}-Heap pop executed.`
+                : `已執行${kind === 'max' ? '最大' : '最小'}堆積刪除頂端。`,
             )
           }
           onConvertHeap={(kind) =>
             startTreeMutation(
               computeBuildHeapAnimation(baseBuilt.root, kind),
-              `正在播放轉為${kind === 'max' ? '最大' : '最小'}堆積動畫。`,
+              isEn
+                ? `Animating build ${kind === 'max' ? 'Max' : 'Min'}-Heap.`
+                : `正在播放轉為${kind === 'max' ? '最大' : '最小'}堆積動畫。`,
             )
           }
           onListInsert={handleListInsert}
@@ -855,8 +748,7 @@ export function TreeVisualizerTool() {
           onResetCustomList={() => {
             setCustomFlatValues(null);
             setListAnim(null);
-            setListStep(-1);
-            setListPlaying(false);
+            dispatchPlayback({ type: 'RESET_CHANNEL', channel: 'list' });
           }}
         />
       ) : null}
@@ -866,7 +758,9 @@ export function TreeVisualizerTool() {
           <DisplayOptionsBar options={displayOptions} onChange={setDisplayOptions} />
           <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-1.5 text-xs">
             <span className="text-slate-600">
-              滑鼠移到樹上任意節點，即可檢視父／子／兄弟、階度、路徑與白話定義。
+              {isEn
+                ? 'Hover any node to inspect parent/children/siblings, degree, path, and plain-language definitions.'
+                : '滑鼠移到樹上任意節點，即可檢視父／子／兄弟、階度、路徑與白話定義。'}
             </span>
             <button
               type="button"
@@ -877,7 +771,13 @@ export function TreeVisualizerTool() {
                   : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
               }`}
             >
-              {showClassifier ? '隱藏下方樹型診斷' : '顯示下方樹型診斷'}
+              {showClassifier
+                ? isEn
+                  ? 'Hide Tree Classifier'
+                  : '隱藏下方樹型診斷'
+                : isEn
+                  ? 'Show Tree Classifier'
+                  : '顯示下方樹型診斷'}
             </button>
           </div>
         </div>
@@ -891,7 +791,7 @@ export function TreeVisualizerTool() {
         totalSteps={unifiedTotalSteps}
         canStepPrev={isLcrsActive ? lcrsStage > 0 : unifiedCurrentIndex > -1}
         canStepNext={unifiedCurrentIndex < unifiedTotalSteps - 1}
-        canReset={isLcrsActive ? lcrsStage > 0 || lcrsPlaying : unifiedCurrentIndex !== -1 || unifiedIsPlaying}
+        canReset={isLcrsActive ? lcrsStage > 0 || unifiedIsPlaying : unifiedCurrentIndex !== -1 || unifiedIsPlaying}
         isLargeTree={!isLcrsActive && isLargeTree}
         speedMs={speedMs}
         onSpeedChange={setSpeedMs}
@@ -938,7 +838,13 @@ export function TreeVisualizerTool() {
               }}
               className="rounded px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {exportingFormat === 'svg' ? '匯出中…' : '匯出 SVG'}
+              {exportingFormat === 'svg'
+                ? isEn
+                  ? 'Exporting…'
+                  : '匯出中…'
+                : isEn
+                  ? 'Export SVG'
+                  : '匯出 SVG'}
             </button>
             <div className="h-4 w-px bg-slate-200" />
             <button
@@ -962,7 +868,13 @@ export function TreeVisualizerTool() {
               }}
               className="rounded px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {exportingFormat === 'png' ? '匯出中…' : '匯出 PNG'}
+              {exportingFormat === 'png'
+                ? isEn
+                  ? 'Exporting…'
+                  : '匯出中…'
+                : isEn
+                  ? 'Export PNG'
+                  : '匯出 PNG'}
             </button>
           </div>
           {playOverlay ? (
@@ -994,25 +906,29 @@ export function TreeVisualizerTool() {
             <div className="flex flex-1 items-center justify-center bg-slate-50 p-8">
               <div className="max-w-md rounded-xl border border-amber-300 bg-amber-50 p-6 text-center shadow-sm">
                 <h3 className="text-sm font-bold text-amber-900">
-                  大資料量防呆提示（共 {built.nodeCount} 個節點）
+                  {isEn
+                    ? `Large Tree Guard (${built.nodeCount} nodes)`
+                    : `大資料量防呆提示（共 ${built.nodeCount} 個節點）`}
                 </h3>
                 <p className="mt-2 text-xs leading-relaxed text-amber-800">
-                  節點數已超過 {LARGE_TREE_THRESHOLD} 個。為避免瀏覽器卡頓，您可以選擇跳過逐幀動畫、以 O(N) 排版直接靜態渲染整棵樹。
+                  {isEn
+                    ? `Node count exceeds ${LARGE_TREE_THRESHOLD}. To keep the browser responsive, you can skip frame-by-frame animation and render statically with O(N) layout.`
+                    : `節點數已超過 ${LARGE_TREE_THRESHOLD} 個。為避免瀏覽器卡頓，您可以選擇跳過逐幀動畫、以 O(N) 排版直接靜態渲染整棵樹。`}
                 </p>
                 <button
                   type="button"
                   onClick={() => setAllowLargeRender(true)}
                   className="mt-4 rounded-lg bg-amber-600 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-700"
                 >
-                  跳過動畫，直接渲染
+                  {isEn ? 'Skip Animation & Render' : '跳過動畫，直接渲染'}
                 </button>
               </div>
             </div>
           ) : viewMode === 'lcrs' ? (
             <LcrsView
               stage={lcrsStage}
-              onStageChange={setLcrsStage}
-              onStopPlaying={() => setLcrsPlaying(false)}
+              onStageChange={(stage) => dispatchPlayback({ type: 'SET_LCRS_STAGE', stage })}
+              onStopPlaying={() => dispatchPlayback({ type: 'PAUSE' })}
               onApplyBinaryTokens={(tokens) => {
                 const formatted = formatLevelOrderTokens(tokens);
                 setInputText(formatted);
@@ -1021,7 +937,11 @@ export function TreeVisualizerTool() {
                 setCustomFlatValues(null);
                 resetPlayback();
                 setViewMode('tree');
-                setStatusMessage('已將 LCRS 轉換後的二元樹套用到主樹狀圖。');
+                setStatusMessage(
+                  isEn
+                    ? 'Applied LCRS binary tree to main visualizer.'
+                    : '已將 LCRS 轉換後的二元樹套用到主樹狀圖。',
+                );
               }}
             />
           ) : viewMode === 'tree' ? (

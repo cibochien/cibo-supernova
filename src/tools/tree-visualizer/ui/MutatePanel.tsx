@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePreferences } from '../../../shell/preferences';
 import type { HeapKind } from '../logic/types';
 
 export type MutateTargetMode = 'bst' | 'max-heap' | 'min-heap' | 'linked-list';
@@ -20,11 +21,11 @@ interface MutatePanelProps {
   readonly onResetCustomList: () => void;
 }
 
-const TARGET_OPTIONS: ReadonlyArray<{ id: MutateTargetMode; label: string }> = [
-  { id: 'bst', label: 'BST 二元搜尋樹' },
-  { id: 'max-heap', label: '最大堆積' },
-  { id: 'min-heap', label: '最小堆積' },
-  { id: 'linked-list', label: '單向鏈結串列' },
+const TARGET_OPTIONS: ReadonlyArray<{ id: MutateTargetMode; labelZh: string; labelEn: string }> = [
+  { id: 'bst', labelZh: 'BST 二元搜尋樹', labelEn: 'BST' },
+  { id: 'max-heap', labelZh: '最大堆積', labelEn: 'Max-Heap' },
+  { id: 'min-heap', labelZh: '最小堆積', labelEn: 'Min-Heap' },
+  { id: 'linked-list', labelZh: '單向鏈結串列', labelEn: 'Singly List' },
 ];
 
 export function MutatePanel({
@@ -43,6 +44,8 @@ export function MutatePanel({
   hasCustomList,
   onResetCustomList,
 }: MutatePanelProps) {
+  const { locale } = usePreferences();
+  const isEn = locale === 'en';
   const [valueInput, setValueInput] = useState<string>('');
   const [posInput, setPosInput] = useState<string>('');
 
@@ -99,7 +102,7 @@ export function MutatePanel({
                   : 'text-slate-600 hover:bg-slate-200/70'
               }`}
             >
-              {opt.label}
+              {isEn ? opt.labelEn : opt.labelZh}
             </button>
           ))}
         </div>
@@ -116,7 +119,7 @@ export function MutatePanel({
             type="text"
             value={valueInput}
             onChange={(event) => setValueInput(event.target.value)}
-            placeholder="輸入節點值..."
+            placeholder={isEn ? 'Node value...' : '輸入節點值...'}
             className="w-28 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-800 focus:border-indigo-400 focus:bg-white focus:outline-none"
           />
 
@@ -126,7 +129,7 @@ export function MutatePanel({
               min={0}
               value={posInput}
               onChange={(event) => setPosInput(event.target.value)}
-              placeholder="索引(預設尾)"
+              placeholder={isEn ? 'Index (tail)' : '索引(預設尾)'}
               className="w-24 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-800 focus:border-indigo-400 focus:bg-white focus:outline-none"
             />
           ) : null}
@@ -136,7 +139,13 @@ export function MutatePanel({
             disabled={valueInput.trim().length === 0}
             className="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {isHeap ? '+ 插入上浮 (Push)' : '+ 插入節點'}
+            {isHeap
+              ? isEn
+                ? '+ Push (Sift Up)'
+                : '+ 插入上浮 (Push)'
+              : isEn
+                ? '+ Insert'
+                : '+ 插入節點'}
           </button>
 
           <button
@@ -145,7 +154,13 @@ export function MutatePanel({
             onClick={handleDelete}
             className="rounded-lg bg-rose-600 px-3 py-1 text-xs font-semibold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {isHeap ? '− 刪除頂端下沉 (Pop)' : '− 刪除節點'}
+            {isHeap
+              ? isEn
+                ? '− Pop Root (Sift Down)'
+                : '− 刪除頂端下沉 (Pop)'
+              : isEn
+                ? '− Delete'
+                : '− 刪除節點'}
           </button>
         </form>
 
@@ -157,7 +172,13 @@ export function MutatePanel({
             onClick={() => onConvertHeap(heapKind)}
             className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {heapKind === 'max' ? '整樹轉最大堆積動畫' : '整樹轉最小堆積動畫'}
+            {heapKind === 'max'
+              ? isEn
+                ? 'Animate Build Max-Heap'
+                : '整樹轉最大堆積動畫'
+              : isEn
+                ? 'Animate Build Min-Heap'
+                : '整樹轉最小堆積動畫'}
           </button>
         ) : null}
 
@@ -167,7 +188,7 @@ export function MutatePanel({
             onClick={onResetCustomList}
             className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100"
           >
-            重設回樹狀串列
+            {isEn ? 'Reset to Tree List' : '重設回樹狀串列'}
           </button>
         ) : null}
       </div>
@@ -182,7 +203,9 @@ export function MutatePanel({
           ) : null}
           {hasMixedTypes && targetMode !== 'linked-list' ? (
             <span className="rounded-md bg-amber-50 px-2.5 py-1 text-[11px] text-amber-800 ring-1 ring-amber-200">
-              提示：目前同時混用數字與文字，比大小採「純數字優先、文字字典序」。
+              {isEn
+                ? 'Note: Mixed numbers & text use numeric comparison first, then lexicographical order.'
+                : '提示：目前同時混用數字與文字，比大小採「純數字優先、文字字典序」。'}
             </span>
           ) : null}
         </div>

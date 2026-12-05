@@ -60,7 +60,7 @@ export function PlaybackBar({
           data-skip-ui-click="true"
           disabled={!hasSteps}
           onClick={onTogglePlay}
-          title="空白鍵 Space"
+          title={isEn ? 'Spacebar' : '空白鍵 Space'}
           className={`rounded-lg px-3 py-1 text-xs font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${
             isPlaying ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'
           }`}
@@ -93,7 +93,7 @@ export function PlaybackBar({
           onClick={onReset}
           className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          重設
+          {isEn ? 'Reset' : '重設'}
         </button>
         <button
           type="button"
@@ -105,7 +105,13 @@ export function PlaybackBar({
               : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
           }`}
         >
-          {isLargeTree ? '跳過動畫看結果' : '跳至結尾'}
+          {isLargeTree
+            ? isEn
+              ? 'Skip to Result'
+              : '跳過動畫看結果'
+            : isEn
+              ? 'Skip to End'
+              : '跳至結尾'}
         </button>
       </div>
 
@@ -120,30 +126,36 @@ export function PlaybackBar({
               : 'border-slate-200 bg-white text-slate-500'
           }`}
         >
-          {soundEnabled ? '🔊 音效開' : '🔇 靜音'}
+          {soundEnabled ? (isEn ? '🔊 Sound On' : '🔊 音效開') : isEn ? '🔇 Muted' : '🔇 靜音'}
         </button>
         {soundEnabled ? (
           <input
             type="range"
-            aria-label="音效音量"
+            aria-label={isEn ? 'Sound volume' : '音效音量'}
             min={0.1}
             max={1}
             step={0.1}
             value={soundVolume}
             onChange={(event) => onSoundVolumeChange(Number(event.target.value))}
             className="w-14 accent-emerald-600"
-            title={`音量 ${Math.round(soundVolume * 100)}%`}
+            title={isEn ? `Volume ${Math.round(soundVolume * 100)}%` : `音量 ${Math.round(soundVolume * 100)}%`}
           />
         ) : null}
 
         <div
           className="flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-0.5"
-          title="播放中可隨時拖曳或按 ↑ / ↓ 動態調整動畫速度與動作快慢"
+          title={
+            isEn
+              ? 'Drag or press ↑ / ↓ anytime to adjust animation speed'
+              : '播放中可隨時拖曳或按 ↑ / ↓ 動態調整動畫速度與動作快慢'
+          }
         >
-          <span className="text-[11px] font-semibold text-slate-500">動畫速度</span>
+          <span className="text-[11px] font-semibold text-slate-500">
+            {isEn ? 'Speed' : '動畫速度'}
+          </span>
           <input
             type="range"
-            aria-label="動態調整動畫速度"
+            aria-label={isEn ? 'Adjust animation speed' : '動態調整動畫速度'}
             min={MIN_SPEED_MS}
             max={MAX_SPEED_MS}
             step={20}

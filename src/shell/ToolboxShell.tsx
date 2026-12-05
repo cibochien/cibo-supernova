@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
   FUTURE_PLATFORMS,
+  getPlatformDownloads,
   isRunningInTauriDesktop,
-  PLATFORM_DOWNLOADS,
   RELEASES_PAGE_URL,
   type PlatformDownloadItem,
 } from './downloads';
@@ -45,19 +45,18 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
       const choice = await installPrompt.userChoice;
       if (choice.outcome === 'accepted') {
         setInstallPrompt(null);
-        setInstallTip('已開始安裝至您的裝置！');
+        setInstallTip(t.pwaAcceptedTip);
       }
       return;
     }
-    setInstallTip(
-      'Chrome / Edge 請點網址列右側「安裝」圖示；macOS Safari 請點選上方選單「檔案 → 加入 Dock」即可變成獨立程式。',
-    );
+    setInstallTip(t.pwaManualTip);
   };
 
   const activeTool = tools.find((tool) => tool.id === activeToolId) ?? tools[0];
   const ActiveComponent = activeTool?.component;
 
   const isDesktopApp = isRunningInTauriDesktop();
+  const platformDownloads = getPlatformDownloads(locale);
 
   async function handlePlatformAction(item: PlatformDownloadItem) {
     if (item.id === 'pwa') {
@@ -65,10 +64,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
       return;
     }
     if (item.availability === 'ci-ready') {
-      setInstallTip(
-        item.note ??
-          '此平台已透過 GitHub Actions 跨平台管線就緒，推送版本標籤後即可自動產出安裝檔。',
-      );
+      setInstallTip(item.note ?? t.ciReadyFallbackTip);
       return;
     }
     if (item.downloadUrl) {
@@ -82,10 +78,11 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
+      const targetName = item.filename ?? item.name;
       setInstallTip(
         item.note
-          ? `已開始下載 ${item.filename ?? item.name}。${item.note}`
-          : `已開始下載 ${item.filename ?? item.name}。`,
+          ? `${t.downloadStartedPrefix} ${targetName}. ${item.note}`
+          : `${t.downloadStartedPrefix} ${targetName}.`,
       );
     }
   }
@@ -106,7 +103,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
           </p>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-3" aria-label="工具選單">
+        <nav className="flex-1 overflow-y-auto p-3" aria-label={t.navAriaLabel}>
           <p className="mb-2 px-2 text-xs font-medium uppercase tracking-wider text-slate-400">
             {t.mountedTools} ({tools.length})
           </p>
@@ -168,7 +165,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? t.themeToLight : t.themeToDark}
-            title={theme === 'dark' ? '切換淺色模式' : '切換深色模式（黑化）'}
+            title={theme === 'dark' ? t.themeToLightTitle : t.themeToDarkTitle}
             className="rounded-full px-2 py-0.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:hover:bg-slate-700"
           >
             {theme === 'dark' ? `☀️ ${t.themeToLight}` : `🌙 ${t.themeToDark}`}
@@ -178,7 +175,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
             type="button"
             onClick={toggleLocale}
             aria-label="Switch language"
-            title="切換繁體中文 / English"
+            title={t.langToggleTitle}
             className="rounded-full px-2 py-0.5 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-slate-700"
           >
             🌐 {t.langToggleLabel}
@@ -199,7 +196,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="下載與安裝演算法視覺化工具箱"
+          aria-label={t.modalAriaLabel}
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
           onClick={() => setInstallModalOpen(false)}
           onKeyDown={(event) => {
@@ -238,7 +235,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {PLATFORM_DOWNLOADS.map((item) => {
+              {platformDownloads.map((item) => {
                 const isPrimary = item.id === 'pwa';
                 const isAvailable = item.availability === 'available';
                 return (
@@ -288,7 +285,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
             </div>
 
             <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
-              <span className="font-semibold text-slate-700">未來擴充支援（Tauri v2）：</span>
+              <span className="font-semibold text-slate-700">{t.modalFutureLabel}</span>
               {FUTURE_PLATFORMS.map((fp) => (
                 <span
                   key={fp.id}
@@ -312,9 +309,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
                 rel="noopener noreferrer"
                 className="text-[11px] font-medium text-indigo-600 underline-offset-2 hover:underline dark:text-indigo-300"
               >
-                {locale === 'en'
-                  ? 'View all releases on GitHub ↗'
-                  : '前往 GitHub Releases 檢視所有版本 ↗'}
+                {t.modalReleasesLink}
               </a>
             </div>
           </div>

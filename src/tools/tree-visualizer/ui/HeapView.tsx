@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePreferences } from '../../../shell/preferences';
 import type { HeapAnalysisResult } from '../logic/types';
 
 interface HeapViewProps {
@@ -7,6 +8,8 @@ interface HeapViewProps {
 }
 
 export function HeapView({ analysis, hasMixedTypes }: HeapViewProps) {
+  const { locale } = usePreferences();
+  const isEn = locale === 'en';
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const hoveredItem =
     hoveredIndex !== null ? (analysis.arrayItems[hoveredIndex] ?? null) : null;
@@ -22,7 +25,7 @@ export function HeapView({ analysis, hasMixedTypes }: HeapViewProps) {
               : 'border-slate-200 bg-white text-slate-700'
           }`}
         >
-          <span className="font-bold">最大堆積 (Max-Heap)</span>
+          <span className="font-bold">{isEn ? 'Max-Heap' : '最大堆積 (Max-Heap)'}</span>
           <span
             className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
               analysis.isMaxHeap
@@ -30,7 +33,7 @@ export function HeapView({ analysis, hasMixedTypes }: HeapViewProps) {
                 : 'bg-slate-200 text-slate-600'
             }`}
           >
-            {analysis.isMaxHeap ? '符合' : '不符合'}
+            {analysis.isMaxHeap ? (isEn ? 'Valid' : '符合') : isEn ? 'No' : '不符合'}
           </span>
           <span className="text-[11px] text-slate-500">· {analysis.maxHeapReason}</span>
         </div>
@@ -42,7 +45,7 @@ export function HeapView({ analysis, hasMixedTypes }: HeapViewProps) {
               : 'border-slate-200 bg-white text-slate-700'
           }`}
         >
-          <span className="font-bold">最小堆積 (Min-Heap)</span>
+          <span className="font-bold">{isEn ? 'Min-Heap' : '最小堆積 (Min-Heap)'}</span>
           <span
             className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
               analysis.isMinHeap
@@ -50,14 +53,16 @@ export function HeapView({ analysis, hasMixedTypes }: HeapViewProps) {
                 : 'bg-slate-200 text-slate-600'
             }`}
           >
-            {analysis.isMinHeap ? '符合' : '不符合'}
+            {analysis.isMinHeap ? (isEn ? 'Valid' : '符合') : isEn ? 'No' : '不符合'}
           </span>
           <span className="text-[11px] text-slate-500">· {analysis.minHeapReason}</span>
         </div>
 
         {hasMixedTypes ? (
           <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] text-amber-800 ring-1 ring-amber-200">
-            混用數字與文字（採數值優先＋字典序）
+            {isEn
+              ? 'Mixed numbers & text (numeric first, then lexicographical)'
+              : '混用數字與文字（採數值優先＋字典序）'}
           </span>
         ) : null}
       </div>
@@ -67,15 +72,17 @@ export function HeapView({ analysis, hasMixedTypes }: HeapViewProps) {
         <div className="mt-2 rounded-lg border border-slate-200 bg-white p-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
             <span className="font-bold text-slate-700">
-              堆積陣列對應（0-based，懸停查看父／子索引）：
+              {isEn
+                ? 'Heap Array Mapping (0-based, hover for parent/children):'
+                : '堆積陣列對應（0-based，懸停查看父／子索引）：'}
             </span>
             {hoveredItem ? (
               <span className="font-mono font-semibold text-indigo-700">
-                i = {hoveredItem.index}（值 {hoveredItem.value}）｜ parent ={' '}
-                {hoveredItem.parentIndex !== null ? `[${hoveredItem.parentIndex}]` : '無'} ｜ left ={' '}
-                {hoveredItem.leftChildIndex !== null ? `[${hoveredItem.leftChildIndex}]` : '無'} ｜
+                i = {hoveredItem.index} ({isEn ? 'val' : '值'} {hoveredItem.value}) | parent ={' '}
+                {hoveredItem.parentIndex !== null ? `[${hoveredItem.parentIndex}]` : isEn ? 'none' : '無'} | left ={' '}
+                {hoveredItem.leftChildIndex !== null ? `[${hoveredItem.leftChildIndex}]` : isEn ? 'none' : '無'} |
                 right ={' '}
-                {hoveredItem.rightChildIndex !== null ? `[${hoveredItem.rightChildIndex}]` : '無'}
+                {hoveredItem.rightChildIndex !== null ? `[${hoveredItem.rightChildIndex}]` : isEn ? 'none' : '無'}
               </span>
             ) : (
               <span className="font-mono text-slate-400">
@@ -95,16 +102,16 @@ export function HeapView({ analysis, hasMixedTypes }: HeapViewProps) {
               let roleTag: string | null = null;
               if (isSelf) {
                 cellStyle = 'border-indigo-600 bg-indigo-600 text-white shadow-sm';
-                roleTag = '目前';
+                roleTag = isEn ? 'Self' : '目前';
               } else if (isParent) {
                 cellStyle = 'border-amber-500 bg-amber-100 text-amber-900';
-                roleTag = '父';
+                roleTag = isEn ? 'Parent' : '父';
               } else if (isLeft) {
                 cellStyle = 'border-emerald-500 bg-emerald-100 text-emerald-900';
-                roleTag = '左子';
+                roleTag = isEn ? 'Left' : '左子';
               } else if (isRight) {
                 cellStyle = 'border-sky-500 bg-sky-100 text-sky-900';
-                roleTag = '右子';
+                roleTag = isEn ? 'Right' : '右子';
               }
 
               return (
