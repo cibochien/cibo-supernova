@@ -34,7 +34,7 @@ export interface ShellMessages {
 export const SHELL_MESSAGES: Record<Locale, ShellMessages> = {
   'zh-TW': {
     appTitle: '演算法視覺化工具箱',
-    appSubtitle: '樹 ↔ 圖 ↔ 資料結構互動教學',
+    appSubtitle: '資料結構互動教學',
     mountedTools: '已掛載工具',
     categoryTreesAndGraphs: '樹與圖形資料結構',
     categoryGeneral: '其他工具',
@@ -66,7 +66,7 @@ export const SHELL_MESSAGES: Record<Locale, ShellMessages> = {
   },
   en: {
     appTitle: 'Algorithm Visualizer Toolbox',
-    appSubtitle: 'Trees ↔ Graphs ↔ Data Structures',
+    appSubtitle: 'Interactive Data Structures',
     mountedTools: 'Mounted Tools',
     categoryTreesAndGraphs: 'Trees & Graphs',
     categoryGeneral: 'General Tools',

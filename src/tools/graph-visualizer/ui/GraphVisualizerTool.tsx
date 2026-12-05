@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react';
+import { PlaybackBar } from '../../../shell/PlaybackBar';
+import { adjustAnimationSpeedMs, computeMotionDurationMs } from '../../../shell/playbackSpeed';
 import { usePreferences } from '../../../shell/preferences';
 import { playStepTone, playUiClick } from '../../../shell/sound';
 import { usePlaybackShortcuts } from '../../../shell/usePlaybackShortcuts';
 import { useStepPlayback } from '../../../shell/useStepPlayback';
 import { generateGraphSteps } from '../logic/algorithms';
+import { GRAPH_GLOSSARY } from '../logic/glossary';
 import { getGraphDictionary } from '../logic/i18n';
 import { GRAPH_PRESETS } from '../logic/presets';
 import type {
@@ -18,13 +21,6 @@ import type { GraphEditMode } from './GraphCanvas';
 import { GraphStructurePanel } from './GraphStructurePanel';
 
 type ControlTab = 'simulate' | 'edit';
-
-const SPEED_OPTIONS = [
-  { label: '0.5x', ms: 1200 },
-  { label: '1x', ms: 700 },
-  { label: '1.5x', ms: 420 },
-  { label: '2x', ms: 240 },
-] as const;
 
 function nextNodeLabel(existingIds: readonly string[]): string {
   const used = new Set(existingIds);
@@ -49,8 +45,10 @@ export function GraphVisualizerTool() {
     GRAPH_PRESETS['undirected-connected'].defaultStartNodeId,
   );
 
-  const [speedMs, setSpeedMs] = useState<number>(700);
+  const [speedMs, setSpeedMs] = useState<number>(550);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [soundVolume, setSoundVolume] = useState<number>(0.7);
+  const [showGlossary, setShowGlossary] = useState<boolean>(false);
   const lastSoundStepRef = useRef<string>('');
 
   const [editMode, setEditMode] = useState<GraphEditMode>('drag');
@@ -84,23 +82,28 @@ export function GraphVisualizerTool() {
     }
     lastSoundStepRef.current = signature;
     if (currentStep.messageKey === 'stepDone') {
-      playStepTone('found', clampedStepIndex);
+      playStepTone('found', clampedStepIndex, soundVolume);
     } else if (
       currentStep.messageKey === 'stepMstPickEdge' ||
       currentStep.messageKey === 'stepRelax'
     ) {
-      playStepTone('swap', clampedStepIndex);
+      playStepTone('swap', clampedStepIndex, soundVolume);
     } else {
-      playStepTone('step', clampedStepIndex);
+      playStepTone('step', clampedStepIndex, soundVolume);
     }
-  }, [soundEnabled, currentStep, clampedStepIndex, algorithm]);
+  }, [soundEnabled, soundVolume, currentStep, clampedStepIndex, algorithm]);
 
   usePlaybackShortcuts({
     enabled: activeTab === 'simulate' && algoResult.ok && steps.length > 1,
     onTogglePlay: playback.toggle,
     onNext: playback.next,
     onPrev: playback.prev,
-    onReset: playback.reset,
+    onReset: () => {
+      lastSoundStepRef.current = '';
+      playback.reset();
+    },
+    onSpeedFaster: () => setSpeedMs((prev) => adjustAnimationSpeedMs(prev, 'faster')),
+    onSpeedSlower: () => setSpeedMs((prev) => adjustAnimationSpeedMs(prev, 'slower')),
   });
 
   const stopAndResetPlayback = () => {
@@ -197,93 +200,96 @@ export function GraphVisualizerTool() {
     }
   };
 
-  const animDurationMs = Math.max(120, Math.round(speedMs * 0.45));
+  const animDurationMs = computeMotionDurationMs(speedMs);
+  const glossaryEntry = GRAPH_GLOSSARY[locale][algorithm];
+
+  const handleWorkspaceClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (!soundEnabled) return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const btn = target.closest('button');
+    if (!btn || btn.disabled || btn.dataset.skipUiClick === 'true') return;
+    playUiClick(soundVolume);
+  };
 
   return (
     <div
-      className="mx-auto flex h-full max-w-7xl flex-col gap-3 p-4"
+      className="flex h-full flex-col overflow-hidden bg-slate-50"
       style={{ '--anim-duration': `${animDurationMs}ms` } as CSSProperties}
+      onClickCapture={handleWorkspaceClickCapture}
     >
-      {/* 頂部主頁籤與精簡控制列 */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5 pr-36">
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('simulate');
-                setEditMode('drag');
-                setEdgeSourceNodeId(null);
-              }}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                activeTab === 'simulate'
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              {dict.tabSimulate}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('edit');
-                playback.pause();
-              }}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                activeTab === 'edit'
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              {dict.tabEdit}
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-700">
-            <label className="flex items-center gap-1.5 font-medium">
-              <span>{dict.presetLabel}</span>
-              <select
-                value={presetId}
-                onChange={(e) => handlePresetChange(e.target.value as GraphPresetId)}
-                className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800"
-              >
-                <option value="undirected-connected">{dict.presetUndirected}</option>
-                <option value="directed-weighted">{dict.presetDirectedWeighted}</option>
-                <option value="disconnected">{dict.presetDisconnected}</option>
-                <option value="negative-weight">{dict.presetNegativeWeight}</option>
-              </select>
-            </label>
-
-            <label className="flex cursor-pointer items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={graph.directed}
-                onChange={(e) => {
-                  setGraph((prev) => ({ ...prev, directed: e.target.checked }));
-                  stopAndResetPlayback();
-                }}
-              />
-              <span>{dict.directedLabel}</span>
-            </label>
-
-            <label className="flex cursor-pointer items-center gap-1.5">
-              <input
-                type="checkbox"
-                checked={graph.weighted}
-                onChange={(e) => {
-                  setGraph((prev) => ({ ...prev, weighted: e.target.checked }));
-                  stopAndResetPlayback();
-                }}
-              />
-              <span>{dict.weightedLabel}</span>
-            </label>
-          </div>
+      {/* 頂部主頁籤列（完全對齊樹狀圖模擬器結構） */}
+      <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-slate-100/90 px-4 py-2 pr-44">
+        <div className="flex items-center gap-1 rounded-lg bg-slate-200/80 p-0.5 dark:bg-slate-800">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('simulate');
+              setEditMode('drag');
+              setEdgeSourceNodeId(null);
+            }}
+            className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
+              activeTab === 'simulate'
+                ? 'bg-white text-indigo-900 shadow-sm dark:bg-slate-700 dark:text-indigo-100'
+                : 'text-slate-900 hover:bg-white/75 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-700/80 dark:hover:text-white'
+            }`}
+          >
+            {dict.tabSimulate}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('edit');
+              playback.pause();
+            }}
+            className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
+              activeTab === 'edit'
+                ? 'bg-white text-indigo-900 shadow-sm dark:bg-slate-700 dark:text-indigo-100'
+                : 'text-slate-900 hover:bg-white/75 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-700/80 dark:hover:text-white'
+            }`}
+          >
+            {dict.tabEdit}
+          </button>
         </div>
 
-        {/* 頁籤內容列 */}
-        {activeTab === 'simulate' ? (
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="flex items-center gap-2 text-xs">
+          <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow-sm ring-1 ring-slate-300">
+            {locale === 'en'
+              ? `Nodes ${graph.nodes.length} · Edges ${graph.edges.length}`
+              : `節點 ${graph.nodes.length}・邊數 ${graph.edges.length}`}
+          </span>
+          {isPlaying ? (
+            <button
+              type="button"
+              onClick={playback.pause}
+              className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-rose-700"
+            >
+              {locale === 'en' ? '⏸ Playing · Pause' : '⏸ 動畫播放中・點此暫停'}
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      {/* 依頁籤顯示對應單一滿版控制面板 */}
+      {activeTab === 'simulate' ? (
+        <div className="border-b border-slate-200 bg-white px-5 py-3">
+          <h2 className="mb-2 text-base font-bold text-slate-900">{dict.toolName}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <label className="flex items-center gap-1.5 font-medium text-slate-700">
+                <span>{dict.presetLabel}</span>
+                <select
+                  value={presetId}
+                  onChange={(e) => handlePresetChange(e.target.value as GraphPresetId)}
+                  className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800"
+                >
+                  <option value="undirected-connected">{dict.presetUndirected}</option>
+                  <option value="directed-weighted">{dict.presetDirectedWeighted}</option>
+                  <option value="disconnected">{dict.presetDisconnected}</option>
+                  <option value="negative-weight">{dict.presetNegativeWeight}</option>
+                </select>
+              </label>
+
               <label className="flex items-center gap-1.5 font-medium text-slate-700">
                 <span>{dict.algorithmLabel}</span>
                 <select
@@ -320,86 +326,64 @@ export function GraphVisualizerTool() {
                   ))}
                 </select>
               </label>
+
+              <label className="flex cursor-pointer items-center gap-1.5 text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={graph.directed}
+                  onChange={(e) => {
+                    setGraph((prev) => ({ ...prev, directed: e.target.checked }));
+                    stopAndResetPlayback();
+                  }}
+                />
+                <span>{dict.directedLabel}</span>
+              </label>
+
+              <label className="flex cursor-pointer items-center gap-1.5 text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={graph.weighted}
+                  onChange={(e) => {
+                    setGraph((prev) => ({ ...prev, weighted: e.target.checked }));
+                    stopAndResetPlayback();
+                  }}
+                />
+                <span>{dict.weightedLabel}</span>
+              </label>
             </div>
 
-            {/* 播放控制 */}
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              <button
-                type="button"
-                disabled={!algoResult.ok || steps.length <= 1}
-                onClick={() => {
-                  if (soundEnabled) playUiClick();
-                  playback.toggle();
-                }}
-                className="rounded-lg bg-indigo-600 px-3 py-1.5 font-semibold text-white hover:bg-indigo-700 disabled:opacity-40"
-              >
-                {isPlaying ? dict.pause : dict.play}
-              </button>
-              <button
-                type="button"
-                disabled={!algoResult.ok || clampedStepIndex <= 0}
-                onClick={() => {
-                  if (soundEnabled) playUiClick();
-                  playback.prev();
-                }}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-              >
-                {dict.prevStep}
-              </button>
-              <button
-                type="button"
-                disabled={!algoResult.ok || clampedStepIndex >= steps.length - 1}
-                onClick={() => {
-                  if (soundEnabled) playUiClick();
-                  playback.next();
-                }}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-              >
-                {dict.nextStep}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (soundEnabled) playUiClick();
-                  stopAndResetPlayback();
-                }}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
-              >
-                {dict.reset}
-              </button>
-              <button
-                type="button"
-                onClick={() => setSoundEnabled((prev) => !prev)}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
-              >
-                {soundEnabled ? dict.soundOn : dict.soundMuted}
-              </button>
-              <label className="ml-1 flex items-center gap-1 text-slate-600">
-                <span>{dict.speedLabel}</span>
-                <select
-                  value={speedMs}
-                  onChange={(e) => setSpeedMs(Number(e.target.value))}
-                  className="rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-xs text-slate-800"
-                >
-                  {SPEED_OPTIONS.map((opt) => (
-                    <option key={opt.label} value={opt.ms}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {algoResult.ok && (
-                <span className="ml-1 rounded-md bg-slate-100 px-2 py-1 font-mono text-[11px] font-semibold text-slate-700">
-                  {dict.stepCounter} {clampedStepIndex + 1}/{steps.length}
-                </span>
-              )}
-              <span className="hidden text-[11px] text-slate-500 xl:inline">
-                {dict.shortcutsHint}
-              </span>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowGlossary((prev) => !prev)}
+              className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+            >
+              {showGlossary
+                ? locale === 'en'
+                  ? 'Hide Concept Card'
+                  : '收合名詞白話卡'
+                : locale === 'en'
+                  ? '📖 Concept & Complexity'
+                  : '📖 演算法名詞與複雜度'}
+            </button>
           </div>
-        ) : (
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+
+          {showGlossary && (
+            <div className="mt-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-slate-700">
+              <div className="flex flex-wrap items-center gap-2 font-semibold text-indigo-900">
+                <span>{glossaryEntry.title}</span>
+                <span className="rounded bg-white px-2 py-0.5 text-[11px] text-indigo-700 ring-1 ring-indigo-200">
+                  {glossaryEntry.structure}
+                </span>
+                <span className="rounded bg-white px-2 py-0.5 font-mono text-[11px] text-slate-600 ring-1 ring-slate-200">
+                  {glossaryEntry.complexity}
+                </span>
+              </div>
+              <p className="mt-1 leading-relaxed text-slate-700">{glossaryEntry.summary}</p>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
@@ -457,22 +441,62 @@ export function GraphVisualizerTool() {
             </div>
           </div>
         )}
-      </div>
+
+      {/* 滿版共用播放控制列（對齊樹狀圖模擬器） */}
+      <PlaybackBar
+        contextLabel={glossaryEntry.title}
+        isPlaying={isPlaying}
+        currentIndex={algoResult.ok ? clampedStepIndex : -1}
+        totalSteps={steps.length}
+        canStepPrev={algoResult.ok && clampedStepIndex > 0}
+        canStepNext={algoResult.ok && clampedStepIndex < steps.length - 1}
+        canReset={algoResult.ok && (clampedStepIndex > 0 || isPlaying)}
+        speedMs={speedMs}
+        onSpeedChange={setSpeedMs}
+        soundEnabled={soundEnabled}
+        onToggleSound={() => setSoundEnabled((prev) => !prev)}
+        soundVolume={soundVolume}
+        onSoundVolumeChange={setSoundVolume}
+        onTogglePlay={() => {
+          if (soundEnabled) playUiClick(soundVolume);
+          playback.toggle();
+        }}
+        onStepPrev={() => {
+          if (soundEnabled) playUiClick(soundVolume);
+          playback.prev();
+        }}
+        onStepNext={() => {
+          if (soundEnabled) playUiClick(soundVolume);
+          playback.next();
+        }}
+        onReset={() => {
+          if (soundEnabled) playUiClick(soundVolume);
+          stopAndResetPlayback();
+        }}
+        onSkipToEnd={() => {
+          if (soundEnabled) playUiClick(soundVolume);
+          playback.seek(steps.length - 1);
+        }}
+        extraAction={{
+          label: locale === 'en' ? 'Reset Graph' : '重設圖形',
+          onClick: () => handlePresetChange(presetId),
+        }}
+      />
 
       {/* 錯誤或編輯提示條 */}
       {!algoResult.ok && (
-        <div className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-800">
+        <div className="mx-3 mt-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-800">
           {formatError(algoResult.error)}
         </div>
       )}
       {activeTab === 'edit' && edgeSourceNodeId && (
-        <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-xs font-medium text-emerald-800">
+        <div className="mx-3 mt-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-xs font-medium text-emerald-800">
           {dict.selectEdgeTargetHint} ({edgeSourceNodeId})
         </div>
       )}
 
       {/* 主工作區：左側 SVG 畫布 ＋ 右側資料結構教學面板 */}
-      <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-12">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 lg:grid-cols-12">
         <div className="flex flex-col gap-2 lg:col-span-8">
           <GraphCanvas
             graph={graph}

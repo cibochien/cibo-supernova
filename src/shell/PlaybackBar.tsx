@@ -1,7 +1,7 @@
-import { usePreferences } from '../../../shell/preferences';
-import { formatSpeedMultiplier, MAX_SPEED_MS, MIN_SPEED_MS } from '../logic/shortcuts';
+import { usePreferences } from './preferences';
+import { formatSpeedMultiplier, MAX_SPEED_MS, MIN_SPEED_MS } from './playbackSpeed';
 
-interface PlaybackBarProps {
+export interface PlaybackBarProps {
   readonly contextLabel: string;
   readonly isPlaying: boolean;
   readonly currentIndex: number;
@@ -21,8 +21,16 @@ interface PlaybackBarProps {
   readonly onStepNext: () => void;
   readonly onReset: () => void;
   readonly onSkipToEnd: () => void;
+  readonly extraAction?: {
+    readonly label: string;
+    readonly onClick: () => void;
+  };
 }
 
+/**
+ * 跨工具共用播放控制列（樹狀圖模擬器與圖論模擬器統一使用）。
+ * 提供一致的播放／暫停鍵動畫、單步、重設、跳至結尾、連續音量拉條與連續速度拉條。
+ */
 export function PlaybackBar({
   contextLabel,
   isPlaying,
@@ -43,6 +51,7 @@ export function PlaybackBar({
   onStepNext,
   onReset,
   onSkipToEnd,
+  extraAction,
 }: PlaybackBarProps) {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
@@ -61,8 +70,10 @@ export function PlaybackBar({
           disabled={!hasSteps}
           onClick={onTogglePlay}
           title={isEn ? 'Spacebar' : '空白鍵 Space'}
-          className={`rounded-lg px-3 py-1 text-xs font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${
-            isPlaying ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'
+          className={`rounded-lg px-3 py-1 text-xs font-semibold text-white transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
+            isPlaying
+              ? 'bg-rose-600 shadow-sm hover:bg-rose-700'
+              : 'bg-emerald-600 shadow-sm hover:bg-emerald-700'
           }`}
         >
           {isPlaying ? (isEn ? '⏸ Pause' : '⏸ 暫停') : isEn ? '▶ Play' : '▶ 播放'}
@@ -73,7 +84,7 @@ export function PlaybackBar({
           disabled={!hasSteps || !canStepPrev}
           onClick={onStepPrev}
           title={isEn ? 'Left Arrow ←' : '左方向鍵 ←'}
-          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-slate-700"
         >
           {isEn ? 'Prev' : '上一步'}
         </button>
@@ -83,7 +94,7 @@ export function PlaybackBar({
           disabled={!hasSteps || !canStepNext}
           onClick={onStepNext}
           title={isEn ? 'Right Arrow →' : '右方向鍵 →'}
-          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-slate-700"
         >
           {isEn ? 'Next' : '下一步'}
         </button>
@@ -91,7 +102,7 @@ export function PlaybackBar({
           type="button"
           disabled={!hasSteps || !canReset}
           onClick={onReset}
-          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-slate-700"
         >
           {isEn ? 'Reset' : '重設'}
         </button>
@@ -99,10 +110,10 @@ export function PlaybackBar({
           type="button"
           disabled={!hasSteps || !canStepNext}
           onClick={onSkipToEnd}
-          className={`rounded-lg px-2.5 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${
+          className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
             isLargeTree
               ? 'bg-amber-600 text-white hover:bg-amber-700'
-              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
+              : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700'
           }`}
         >
           {isLargeTree
@@ -113,17 +124,26 @@ export function PlaybackBar({
               ? 'Skip to End'
               : '跳至結尾'}
         </button>
+        {extraAction ? (
+          <button
+            type="button"
+            onClick={extraAction.onClick}
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:hover:bg-slate-700"
+          >
+            {extraAction.label}
+          </button>
+        ) : null}
       </div>
 
-      {/* 音效與動態速度（同時連動步驟間隔與 CSS 動作時長） */}
+      {/* 音效音量拉條與動態速度拉條（同時連動步驟間隔與 CSS 動作時長） */}
       <div className="ml-auto flex items-center gap-1.5 text-slate-600">
         <button
           type="button"
           onClick={onToggleSound}
-          className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${
+          className={`rounded-md border px-2 py-0.5 text-xs font-semibold transition ${
             soundEnabled
               ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-              : 'border-slate-200 bg-white text-slate-500'
+              : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700'
           }`}
         >
           {soundEnabled ? (isEn ? '🔊 Sound On' : '🔊 音效開') : isEn ? '🔇 Muted' : '🔇 靜音'}
@@ -138,7 +158,11 @@ export function PlaybackBar({
             value={soundVolume}
             onChange={(event) => onSoundVolumeChange(Number(event.target.value))}
             className="w-14 accent-emerald-600"
-            title={isEn ? `Volume ${Math.round(soundVolume * 100)}%` : `音量 ${Math.round(soundVolume * 100)}%`}
+            title={
+              isEn
+                ? `Volume ${Math.round(soundVolume * 100)}%`
+                : `音量 ${Math.round(soundVolume * 100)}%`
+            }
           />
         ) : null}
 

@@ -6,6 +6,8 @@ interface UsePlaybackShortcutsOptions {
   readonly onNext: () => void;
   readonly onPrev: () => void;
   readonly onReset: () => void;
+  readonly onSpeedFaster?: () => void;
+  readonly onSpeedSlower?: () => void;
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -22,7 +24,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 /**
- * 共用播放全域快捷鍵 Hook（Space 播放/暫停、ArrowLeft/Right 單步、R 重置）。
+ * 共用播放全域快捷鍵 Hook（Space 播放/暫停、ArrowLeft/Right 單步、ArrowUp/Down 調速、R 重置）。
  * 自動過濾表單輸入、修飾鍵與開啟中的對話框，避免誤觸。
  */
 export function usePlaybackShortcuts({
@@ -31,6 +33,8 @@ export function usePlaybackShortcuts({
   onNext,
   onPrev,
   onReset,
+  onSpeedFaster,
+  onSpeedSlower,
 }: UsePlaybackShortcutsOptions): void {
   useEffect(() => {
     if (!enabled) {
@@ -56,6 +60,12 @@ export function usePlaybackShortcuts({
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
         onPrev();
+      } else if (event.key === 'ArrowUp' && onSpeedFaster) {
+        event.preventDefault();
+        onSpeedFaster();
+      } else if (event.key === 'ArrowDown' && onSpeedSlower) {
+        event.preventDefault();
+        onSpeedSlower();
       } else if (event.key === 'r' || event.key === 'R') {
         event.preventDefault();
         onReset();
@@ -64,5 +74,5 @@ export function usePlaybackShortcuts({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [enabled, onTogglePlay, onNext, onPrev, onReset]);
+  }, [enabled, onTogglePlay, onNext, onPrev, onReset, onSpeedFaster, onSpeedSlower]);
 }

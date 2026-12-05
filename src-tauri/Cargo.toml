@@ -1,6 +1,6 @@
 [package]
 name = "ai-kitchen-toolbox"
-version = "0.3.0"
+version = "0.3.1"
 description = "積木式演算法與視覺化網頁工具箱"
 authors = ["ai-kitchen"]
 edition = "2021"

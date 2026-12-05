@@ -47,7 +47,7 @@ import { InputPanel } from './InputPanel';
 import { type LcrsStage, LcrsView } from './LcrsView';
 import { LinkedListView, type LinkedSubMode } from './LinkedListView';
 import { MutatePanel, type MutateTargetMode } from './MutatePanel';
-import { PlaybackBar } from './PlaybackBar';
+import { PlaybackBar } from '../../../shell/PlaybackBar';
 import { playStepTone, playUiClick } from '../../../shell/sound';
 import { StructureDrawer } from './StructureDrawer';
 import { type PlaybackSequenceItem, TraversalPanel } from './TraversalPanel';
@@ -617,8 +617,8 @@ export function TreeVisualizerTool() {
       onClickCapture={handleWorkspaceClickCapture}
     >
       {/* 頂部 4 大精簡動作頁籤列 */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-100/90 px-4 py-2">
-        <div className="flex items-center gap-1 rounded-lg bg-slate-200/70 p-0.5">
+      <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-slate-100/90 px-4 py-2 pr-44">
+        <div className="flex items-center gap-1 rounded-lg bg-slate-200/80 p-0.5 dark:bg-slate-800">
           {TOOL_TABS.map((tab) => {
             const isCurrent = activeTab === tab.id;
             return (
@@ -628,8 +628,8 @@ export function TreeVisualizerTool() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
                   isCurrent
-                    ? 'bg-white text-indigo-700 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-indigo-900 shadow-sm dark:bg-slate-700 dark:text-indigo-100'
+                    : 'text-slate-900 hover:bg-white/75 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-700/80 dark:hover:text-white'
                 }`}
               >
                 {isEn
@@ -647,6 +647,11 @@ export function TreeVisualizerTool() {
         </div>
 
         <div className="flex items-center gap-2 text-xs">
+          <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow-sm ring-1 ring-slate-300">
+            {isEn
+              ? `Nodes ${built.nodeCount} · Height ${built.height}`
+              : `節點 ${built.nodeCount}・樹高 ${built.height}`}
+          </span>
           {anyPlaying ? (
             <button
               type="button"
@@ -656,11 +661,6 @@ export function TreeVisualizerTool() {
               {isEn ? '⏸ Playing · Pause' : '⏸ 動畫播放中・點此暫停'}
             </button>
           ) : null}
-          <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
-            {isEn
-              ? `Nodes ${built.nodeCount} · Height ${built.height}`
-              : `節點 ${built.nodeCount}・樹高 ${built.height}`}
-          </span>
         </div>
       </div>
 
@@ -672,8 +672,6 @@ export function TreeVisualizerTool() {
           onApplyText={handleApplyText}
           onGenerateRandom={handleGenerateRandom}
           onFileLoaded={handleFileLoaded}
-          nodeCount={built.nodeCount}
-          treeHeight={built.height}
           statusMessage={statusMessage}
         />
       ) : null}

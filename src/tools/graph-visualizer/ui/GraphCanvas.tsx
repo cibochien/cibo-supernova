@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
+import { exportSimpleSvg } from '../../../shell/exportSimpleSvg';
+import { usePreferences } from '../../../shell/preferences';
 import type { GraphModel, GraphNode, GraphStep } from '../logic/types';
 
 export type GraphEditMode = 'drag' | 'add-node' | 'add-edge';
@@ -32,6 +34,8 @@ export function GraphCanvas({
   onSelectNode,
   onCanvasAddNode,
 }: GraphCanvasProps) {
+  const { locale } = usePreferences();
+  const isEn = locale === 'en';
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [draggingNodeId, setDraggingNodeId] = useState<string | null>(null);
   const dragOriginRef = useRef<{
@@ -115,11 +119,31 @@ export function GraphCanvas({
   };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-inner">
+    <div className="relative flex-1 overflow-hidden rounded-xl border border-slate-200 bg-slate-50/80 shadow-inner">
+      <div className="absolute bottom-3 right-3 z-10 flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() =>
+            void exportSimpleSvg(svgRef.current, 'svg', 'graph-visualizer', VIEWBOX_WIDTH, VIEWBOX_HEIGHT)
+          }
+          className="rounded-lg border border-slate-300 bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-sm backdrop-blur transition hover:bg-slate-100"
+        >
+          {isEn ? 'Export SVG' : '匯出 SVG'}
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            void exportSimpleSvg(svgRef.current, 'png', 'graph-visualizer', VIEWBOX_WIDTH, VIEWBOX_HEIGHT)
+          }
+          className="rounded-lg border border-slate-300 bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-sm backdrop-blur transition hover:bg-slate-100"
+        >
+          {isEn ? 'Export PNG' : '匯出 PNG'}
+        </button>
+      </div>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`}
-        className={`h-[380px] w-full select-none sm:h-[420px] ${
+        className={`h-full min-h-[400px] w-full select-none ${
           editMode === 'add-node' ? 'cursor-crosshair' : 'cursor-default'
         }`}
         onPointerDown={handleSvgPointerDown}
@@ -209,12 +233,16 @@ export function GraphCanvas({
                       width="28"
                       height="20"
                       rx="6"
-                      className="fill-white stroke-slate-300"
+                      fill={edge.weight < 0 ? '#fff1f2' : isActive ? '#fffbeb' : '#ffffff'}
+                      stroke={edge.weight < 0 ? '#fb7185' : isActive ? '#fbbf24' : '#cbd5e1'}
+                      strokeWidth={1}
                     />
                     <text
                       textAnchor="middle"
                       dominantBaseline="central"
-                      className="fill-slate-800 text-[11px] font-semibold"
+                      fontSize={11}
+                      fontWeight={700}
+                      fill={edge.weight < 0 ? '#be123c' : '#1e293b'}
                     >
                       {edge.weight}
                     </text>
@@ -262,20 +290,16 @@ export function GraphCanvas({
                     width="30"
                     height="20"
                     rx="6"
-                    className={
-                      edge.weight < 0
-                        ? 'fill-rose-50 stroke-rose-400'
-                        : isActive
-                          ? 'fill-amber-50 stroke-amber-400'
-                          : 'fill-white stroke-slate-300'
-                    }
+                    fill={edge.weight < 0 ? '#fff1f2' : isActive ? '#fffbeb' : '#ffffff'}
+                    stroke={edge.weight < 0 ? '#fb7185' : isActive ? '#fbbf24' : '#cbd5e1'}
+                    strokeWidth={1}
                   />
                   <text
                     textAnchor="middle"
                     dominantBaseline="central"
-                    className={`text-[11px] font-bold ${
-                      edge.weight < 0 ? 'fill-rose-700' : 'fill-slate-800'
-                    }`}
+                    fontSize={11}
+                    fontWeight={700}
+                    fill={edge.weight < 0 ? '#be123c' : '#1e293b'}
                   >
                     {edge.weight}
                   </text>
@@ -294,17 +318,21 @@ export function GraphCanvas({
           const isDragging = draggingNodeId === node.id;
           const distance = step?.distances[node.id];
 
-          let circleClass = 'fill-white stroke-slate-400';
-          let textClass = 'fill-slate-800';
+          let fillColor = '#ffffff';
+          let strokeColor = '#94a3b8';
+          let textColor = '#1e293b';
           if (isCurrent) {
-            circleClass = 'fill-amber-400 stroke-amber-600';
-            textClass = 'fill-slate-950';
+            fillColor = '#fbbf24';
+            strokeColor = '#d97706';
+            textColor = '#020617';
           } else if (isVisited) {
-            circleClass = 'fill-emerald-500 stroke-emerald-700';
-            textClass = 'fill-white';
+            fillColor = '#10b981';
+            strokeColor = '#047857';
+            textColor = '#ffffff';
           } else if (isStart) {
-            circleClass = 'fill-indigo-50 stroke-indigo-500';
-            textClass = 'fill-indigo-900';
+            fillColor = '#eef2ff';
+            strokeColor = '#6366f1';
+            textColor = '#312e81';
           }
 
           return (
@@ -316,18 +344,34 @@ export function GraphCanvas({
               onPointerMove={handleNodePointerMove}
               onPointerUp={(e) => handleNodePointerUp(e, node.id)}
             >
+              {isCurrent && (
+                <circle
+                  r={NODE_RADIUS + 6}
+                  fill="#fbbf24"
+                  fillOpacity={0.25}
+                  stroke="#fbbf24"
+                  strokeOpacity={0.7}
+                  strokeWidth={2}
+                  style={{
+                    transitionProperty: 'opacity, transform',
+                    transitionDuration: 'var(--anim-duration, 240ms)',
+                  }}
+                />
+              )}
               {isSelected && (
                 <circle
                   r={NODE_RADIUS + 5}
-                  className="fill-none stroke-indigo-500"
+                  fill="none"
+                  stroke="#6366f1"
                   strokeWidth={2}
                   strokeDasharray="4 3"
                 />
               )}
               <circle
                 r={NODE_RADIUS}
+                fill={fillColor}
+                stroke={strokeColor}
                 strokeWidth={isStart ? 3 : 2.2}
-                className={circleClass}
                 style={{
                   transform: isCurrent ? 'scale(1.08)' : 'scale(1)',
                   transitionProperty: 'fill, stroke, transform',
@@ -337,7 +381,10 @@ export function GraphCanvas({
               <text
                 textAnchor="middle"
                 dominantBaseline="central"
-                className={`text-sm font-bold pointer-events-none ${textClass}`}
+                fontSize={14}
+                fontWeight={700}
+                fill={textColor}
+                pointerEvents="none"
               >
                 {node.label}
               </text>
@@ -349,12 +396,16 @@ export function GraphCanvas({
                     width="36"
                     height="16"
                     rx="5"
-                    className="fill-slate-800/90"
+                    fill="#1e293b"
+                    fillOpacity={0.9}
                   />
                   <text
                     textAnchor="middle"
                     dominantBaseline="central"
-                    className="fill-white text-[10px] font-semibold pointer-events-none"
+                    fontSize={10}
+                    fontWeight={600}
+                    fill="#ffffff"
+                    pointerEvents="none"
                   >
                     {Number.isFinite(distance) ? distance : '∞'}
                   </text>

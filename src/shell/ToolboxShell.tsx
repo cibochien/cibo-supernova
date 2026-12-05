@@ -104,7 +104,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
         </div>
 
         <nav className="flex-1 overflow-y-auto p-3" aria-label={t.navAriaLabel}>
-          <p className="mb-2 px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400">
             {t.categoryTreesAndGraphs} ({tools.length})
           </p>
           <ul className="space-y-1.5">
@@ -116,14 +116,14 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
                   <button
                     type="button"
                     onClick={() => setActiveToolId(tool.id)}
-                    className={`w-full rounded-xl px-3 py-2.5 text-left transition-colors ${
+                    className={`w-full rounded-xl border px-3 py-2.5 text-left transition ${
                       isActive
-                        ? 'bg-indigo-50 text-indigo-900 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-200 dark:ring-indigo-800'
-                        : 'text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                        ? 'border-indigo-400 bg-indigo-50 text-indigo-950 shadow-sm dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-100'
+                        : 'border-slate-300 bg-slate-50/70 text-slate-950 hover:border-slate-400 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-100 dark:hover:border-slate-500 dark:hover:bg-slate-800'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold">
+                      <span className="text-sm font-extrabold">
                         {localizedTool?.name ?? tool.name}
                       </span>
                       {tool.badge ? (
@@ -131,7 +131,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
                           className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                             isActive
                               ? 'bg-indigo-600 text-white'
-                              : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
+                              : 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200'
                           }`}
                         >
                           {tool.badge}
@@ -141,8 +141,8 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
                     <p
                       className={`mt-1 line-clamp-2 text-[11px] leading-relaxed ${
                         isActive
-                          ? 'text-indigo-700/90 dark:text-indigo-300/90'
-                          : 'text-slate-500 dark:text-slate-400'
+                          ? 'text-indigo-900 dark:text-indigo-200'
+                          : 'text-slate-700 dark:text-slate-300'
                       }`}
                     >
                       {localizedTool?.description ?? tool.shortDescription}
@@ -175,7 +175,11 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? t.themeToLight : t.themeToDark}
             title={theme === 'dark' ? t.themeToLightTitle : t.themeToDarkTitle}
-            className="rounded-full px-2 py-0.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:hover:bg-slate-700"
+            className={`rounded-full px-2 py-0.5 text-xs font-semibold transition ${
+              theme === 'dark'
+                ? 'text-slate-200 hover:bg-slate-700 hover:text-white'
+                : 'text-slate-700 hover:bg-slate-800 hover:text-white'
+            }`}
           >
             {theme === 'dark' ? `☀️ ${t.themeToLight}` : `🌙 ${t.themeToDark}`}
           </button>

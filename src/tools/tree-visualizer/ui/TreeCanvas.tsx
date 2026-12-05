@@ -316,7 +316,7 @@ export function TreeCanvas({
       </div>
 
       {/* 圖例 */}
-      <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex items-center gap-3 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
+      <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex max-w-[calc(100%-13.5rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-3 w-3 rounded-full border-2 border-amber-500 bg-amber-100" />
           根節點 (ROOT)
