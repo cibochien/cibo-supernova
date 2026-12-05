@@ -17,8 +17,31 @@ export function parseTreeText(rawText: string): ParseResult {
     return { tokens: [], nonNullCount: 0 };
   }
 
-  // 若整段被 [ ... ] 包裹，剝除外層中括號
+  // 若為合法 JSON 陣列（例如 [1, null, "A B"]），優先以 JSON.parse 精準解析
   if (normalized.startsWith('[') && normalized.endsWith(']')) {
+    try {
+      const parsed: unknown = JSON.parse(normalized);
+      if (Array.isArray(parsed)) {
+        const tokens: LevelOrderToken[] = [];
+        let nonNullCount = 0;
+        for (const item of parsed) {
+          if (item === null || item === undefined) {
+            tokens.push(null);
+            continue;
+          }
+          const str = String(item).trim();
+          if (str.length === 0 || NULL_KEYWORDS.has(str.toLowerCase())) {
+            tokens.push(null);
+          } else {
+            tokens.push(str);
+            nonNullCount += 1;
+          }
+        }
+        return { tokens, nonNullCount };
+      }
+    } catch {
+      // 非標準 JSON（例如 [A, B, null]），退回容錯文字解析
+    }
     normalized = normalized.slice(1, -1).trim();
   }
 
@@ -26,13 +49,28 @@ export function parseTreeText(rawText: string): ParseResult {
     return { tokens: [], nonNullCount: 0 };
   }
 
-  // 統一將全形逗號、分號、半形逗號與各種空白／換行視為分隔符
-  const rawParts = normalized.split(/[\s,，;]+/);
+  // 若包含明確分隔符（半形／全形逗號或分號），保留連續分隔符間的空欄位為 null（相容 CSV 如 1,,2）
+  const hasExplicitDelimiter = /[,，;]/.test(normalized);
+  const rawParts = hasExplicitDelimiter
+    ? normalized
+        .split(/\r?\n/)
+        .flatMap((line) => {
+          const trimmedLine = line.trim();
+          if (trimmedLine.length === 0) {
+            return [];
+          }
+          return trimmedLine.split(/[,，;]/).map((cell) => cell.trim());
+        })
+    : normalized.split(/\s+/);
+
   const tokens: LevelOrderToken[] = [];
   let nonNullCount = 0;
 
   for (const part of rawParts) {
     if (part.length === 0) {
+      if (hasExplicitDelimiter) {
+        tokens.push(null);
+      }
       continue;
     }
 

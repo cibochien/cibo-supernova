@@ -49,6 +49,9 @@ jobs:
       - name: Verify frontend before bundling
         run: npm run verify
 
+      - name: Verify Rust determinism gate before bundling
+        run: npm run verify:rust
+
       - name: Build Tauri bundle
         uses: tauri-apps/tauri-action@v0
         env:

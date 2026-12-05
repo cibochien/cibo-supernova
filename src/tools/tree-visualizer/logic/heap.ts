@@ -1,3 +1,4 @@
+import { compareTreeValues as compareValues } from './compare';
 import type {
   HeapAnalysisResult,
   HeapArrayItem,
@@ -30,21 +31,6 @@ export function hasMixedNumericAndText(tokens: readonly LevelOrderToken[]): bool
     }
   }
   return false;
-}
-
-function compareValues(a: string, b: string): number {
-  const numA = Number(a);
-  const numB = Number(b);
-  if (!Number.isNaN(numA) && !Number.isNaN(numB) && a.trim() !== '' && b.trim() !== '') {
-    if (numA < numB) {
-      return -1;
-    }
-    if (numA > numB) {
-      return 1;
-    }
-    return 0;
-  }
-  return a.localeCompare(b);
 }
 
 /**
@@ -281,7 +267,7 @@ export function computeBuildHeapAnimation(
     {
       stepIndex: 0,
       tokens: [...values],
-      activeNodeId: 'node-0',
+      activeNodeId: 'node-1',
       activeValue: values[0] ?? '',
       note: `開始由下往上建堆，轉換為${label}...`,
       tone: 'step',
@@ -328,7 +314,7 @@ export function computeBuildHeapAnimation(
       frames.push({
         stepIndex: frames.length,
         tokens: [...values],
-        activeNodeId: `node-${idx}`,
+        activeNodeId: `node-${idx + 1}`,
         activeValue: swapVal,
         note: `建堆調整：「${swapVal}」上浮與「${currVal}」交換（[${best}] ↔ [${idx}]）`,
         tone: 'swap',
@@ -340,7 +326,7 @@ export function computeBuildHeapAnimation(
   frames.push({
     stepIndex: frames.length,
     tokens: [...values],
-    activeNodeId: 'node-0',
+    activeNodeId: 'node-1',
     activeValue: values[0] ?? '',
     note: `已完成轉換！目前為合法${label}。`,
     tone: 'found',
@@ -418,7 +404,7 @@ export function computeHeapPushAnimation(
       frames.push({
         stepIndex: frames.length,
         tokens: [...values],
-        activeNodeId: `node-${idx}`,
+        activeNodeId: `node-${idx + 1}`,
         activeValue: swapVal,
         note: `先調整為${label}：「${swapVal}」與「${currVal}」交換`,
         tone: 'swap',
@@ -434,7 +420,7 @@ export function computeHeapPushAnimation(
   frames.push({
     stepIndex: frames.length,
     tokens: [...values],
-    activeNodeId: `node-${idx}`,
+    activeNodeId: `node-${idx + 1}`,
     activeValue: targetValue,
     note: `將「${targetValue}」放入堆積尾端索引 [${idx}]，準備執行上浮 (Sift-Up)。`,
     tone: 'step',
@@ -451,7 +437,7 @@ export function computeHeapPushAnimation(
       frames.push({
         stepIndex: frames.length,
         tokens: [...values],
-        activeNodeId: `node-${idx}`,
+        activeNodeId: `node-${idx + 1}`,
         activeValue: currVal,
         note: `「${currVal}」與父節點「${parentVal}」已符合${label}，上浮完成！`,
         tone: 'found',
@@ -465,7 +451,7 @@ export function computeHeapPushAnimation(
     frames.push({
       stepIndex: frames.length,
       tokens: [...values],
-      activeNodeId: `node-${idx}`,
+      activeNodeId: `node-${idx + 1}`,
       activeValue: currVal,
       note: `上浮交換：「${currVal}」與父節點「${parentVal}」互換位置，移至 [${idx}]。`,
       tone: 'swap',
@@ -476,7 +462,7 @@ export function computeHeapPushAnimation(
     frames.push({
       stepIndex: frames.length,
       tokens: [...values],
-      activeNodeId: 'node-0',
+      activeNodeId: 'node-1',
       activeValue: targetValue,
       note: `「${targetValue}」已上浮至根節點 [0]，成為完整${label}！`,
       tone: 'found',
@@ -548,7 +534,7 @@ export function computeHeapPopAnimation(
     {
       stepIndex: 0,
       tokens: [...values],
-      activeNodeId: 'node-0',
+      activeNodeId: 'node-1',
       activeValue: lastVal,
       note: `移除頂端「${removedVal}」，將尾端「${lastVal}」補到根節點 [0]，準備下沉 (Sift-Down)。`,
       tone: 'delete',
@@ -583,7 +569,7 @@ export function computeHeapPopAnimation(
       frames.push({
         stepIndex: frames.length,
         tokens: [...values],
-        activeNodeId: `node-${idx}`,
+        activeNodeId: `node-${idx + 1}`,
         activeValue: values[idx] ?? lastVal,
         note: `「${values[idx] ?? lastVal}」已到達正確位置，下沉完成！`,
         tone: 'found',
@@ -603,7 +589,7 @@ export function computeHeapPopAnimation(
     frames.push({
       stepIndex: frames.length,
       tokens: [...values],
-      activeNodeId: `node-${idx}`,
+      activeNodeId: `node-${idx + 1}`,
       activeValue: currVal,
       note: `下沉交換：「${currVal}」與子節點「${swapVal}」互換，移至 [${idx}]。`,
       tone: 'swap',

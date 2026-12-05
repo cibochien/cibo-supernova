@@ -3,8 +3,8 @@ import { TreeVisualizerTool } from './ui/TreeVisualizerTool';
 
 export const treeVisualizerTool: ToolDefinition = {
   id: 'tree-visualizer',
-  name: '樹狀圖模擬器',
-  shortDescription: '手動／隨機／.txt 建樹與 O(N) 視覺化排版',
-  badge: 'Phase 1',
+  name: '樹狀模擬器',
+  shortDescription: '二元樹建樹、走訪搜尋、堆積與結構轉換視覺化',
+  badge: 'v0.2.0',
   component: TreeVisualizerTool,
 };

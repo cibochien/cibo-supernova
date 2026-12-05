@@ -4,6 +4,7 @@ import {
   computeBstDeleteAnimation,
   computeBstInsertAnimation,
 } from '../logic/bstMutate';
+import { usePreferences } from '../../../shell/preferences';
 import { buildBinaryTreeFromLevelOrder } from '../logic/builder';
 import { classifyBinaryTree } from '../logic/classifier';
 import { generateRandomTreeTokens } from '../logic/generator';
@@ -65,6 +66,8 @@ const TOOL_TABS: ReadonlyArray<{ id: ToolTab; label: string }> = [
 ];
 
 export function TreeVisualizerTool() {
+  const { locale } = usePreferences();
+  const isEn = locale === 'en';
   const [activeTab, setActiveTab] = useState<ToolTab>('build');
   const [inputText, setInputText] = useState<string>(INITIAL_TREE_TEXT);
   const [appliedText, setAppliedText] = useState<string>(INITIAL_TREE_TEXT);
@@ -282,56 +285,64 @@ export function TreeVisualizerTool() {
     playStepTone(activeListFrame.tone, activeListFrame.stepIndex, soundVolume);
   }, [activeListFrame, soundEnabled, soundVolume]);
 
-  // 樹動畫計時器
+  // 樹動畫計時器（透過 setTimeout 推進單步並於末幀停止，避免同步 setState 與 updater 副作用）
   useEffect(() => {
     if (!isPlaying || activeSteps.length === 0) {
       return;
     }
-    const timerId = window.setInterval(() => {
-      setCurrentStep((prev) => {
-        if (prev >= activeSteps.length - 1) {
-          setIsPlaying(false);
-          return prev;
-        }
-        return prev + 1;
-      });
+    const maxStep = activeSteps.length - 1;
+    const timerId = window.setTimeout(() => {
+      if (currentStep >= maxStep) {
+        setIsPlaying(false);
+        return;
+      }
+      const nextStep = currentStep + 1;
+      setCurrentStep(nextStep);
+      if (nextStep >= maxStep) {
+        setIsPlaying(false);
+      }
     }, speedMs);
-    return () => window.clearInterval(timerId);
-  }, [isPlaying, speedMs, activeSteps.length]);
+    return () => window.clearTimeout(timerId);
+  }, [isPlaying, currentStep, speedMs, activeSteps.length]);
 
   // 單向鏈結串列動畫計時器
   useEffect(() => {
     if (!listPlaying || !listAnim || listAnim.frames.length === 0) {
       return;
     }
-    const timerId = window.setInterval(() => {
-      setListStep((prev) => {
-        if (prev >= listAnim.frames.length - 1) {
-          setListPlaying(false);
-          return prev;
-        }
-        return prev + 1;
-      });
+    const maxStep = listAnim.frames.length - 1;
+    const timerId = window.setTimeout(() => {
+      if (listStep >= maxStep) {
+        setListPlaying(false);
+        return;
+      }
+      const nextStep = listStep + 1;
+      setListStep(nextStep);
+      if (nextStep >= maxStep) {
+        setListPlaying(false);
+      }
     }, speedMs);
-    return () => window.clearInterval(timerId);
-  }, [listAnim, listPlaying, speedMs]);
+    return () => window.clearTimeout(timerId);
+  }, [listAnim, listPlaying, listStep, speedMs]);
 
   // LCRS 4 步驟動畫計時器（與全域速度連動）
   useEffect(() => {
     if (!lcrsPlaying) {
       return;
     }
-    const timerId = window.setInterval(() => {
-      setLcrsStage((prev) => {
-        if (prev >= 3) {
-          setLcrsPlaying(false);
-          return 3;
-        }
-        return (prev + 1) as LcrsStage;
-      });
+    const timerId = window.setTimeout(() => {
+      if (lcrsStage >= 3) {
+        setLcrsPlaying(false);
+        return;
+      }
+      const nextStage = (lcrsStage + 1) as LcrsStage;
+      setLcrsStage(nextStage);
+      if (nextStage >= 3) {
+        setLcrsPlaying(false);
+      }
     }, Math.max(450, Math.round(speedMs * 1.4)));
-    return () => window.clearInterval(timerId);
-  }, [lcrsPlaying, speedMs]);
+    return () => window.clearTimeout(timerId);
+  }, [lcrsPlaying, lcrsStage, speedMs]);
 
   const resetPlayback = () => {
     setIsPlaying(false);
@@ -627,9 +638,13 @@ export function TreeVisualizerTool() {
     handleSkipToEnd();
   };
 
-  // 全域鍵盤快捷鍵：Space 播放/暫停、←/→ 單步、↑/↓ 動態調速、Esc 解除鎖定節點
+  // 全域鍵盤快捷鍵：以 ref 保存最新回呼，只在掛載時綁定一次，且彈窗開啟時忽略背景快捷鍵
+  const keyDownHandlerRef = useRef<(event: KeyboardEvent) => void>(() => {});
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
+    keyDownHandlerRef.current = (event: KeyboardEvent) => {
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
+        return;
+      }
       const target = event.target;
       const targetTagName = target instanceof Element ? target.tagName : null;
       const targetIsContentEditable =
@@ -688,10 +703,13 @@ export function TreeVisualizerTool() {
         setSpeedMs((prev) => adjustAnimationSpeedMs(prev, 'slower'));
       }
     };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
   });
+
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => keyDownHandlerRef.current(event);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
 
   const motionDurationMs = computeMotionDurationMs(speedMs);
   const rootStyle = { '--anim-duration': `${motionDurationMs}ms` } as CSSProperties;
@@ -722,7 +740,15 @@ export function TreeVisualizerTool() {
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {tab.label}
+                {isEn
+                  ? tab.id === 'build'
+                    ? '1. Build Tree'
+                    : tab.id === 'animate'
+                      ? '2. Traverse & Search'
+                      : tab.id === 'mutate'
+                        ? '3. Insert & Delete'
+                        : '4. Display & Inspect'
+                  : tab.label}
               </button>
             );
           })}
@@ -740,11 +766,13 @@ export function TreeVisualizerTool() {
               }}
               className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-rose-700"
             >
-              ⏸ 動畫播放中・點此暫停
+              {isEn ? '⏸ Playing · Pause' : '⏸ 動畫播放中・點此暫停'}
             </button>
           ) : null}
           <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
-            節點 {built.nodeCount}・樹高 {built.height}
+            {isEn
+              ? `Nodes ${built.nodeCount} · Height ${built.height}`
+              : `節點 ${built.nodeCount}・樹高 ${built.height}`}
           </span>
         </div>
       </div>

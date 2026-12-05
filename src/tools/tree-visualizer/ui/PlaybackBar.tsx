@@ -1,3 +1,4 @@
+import { usePreferences } from '../../../shell/preferences';
 import { formatSpeedMultiplier, MAX_SPEED_MS, MIN_SPEED_MS } from '../logic/shortcuts';
 
 interface PlaybackBarProps {
@@ -43,6 +44,8 @@ export function PlaybackBar({
   onReset,
   onSkipToEnd,
 }: PlaybackBarProps) {
+  const { locale } = usePreferences();
+  const isEn = locale === 'en';
   const hasSteps = totalSteps > 0;
 
   return (
@@ -62,27 +65,27 @@ export function PlaybackBar({
             isPlaying ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'
           }`}
         >
-          {isPlaying ? '⏸ 暫停' : '▶ 播放'}
+          {isPlaying ? (isEn ? '⏸ Pause' : '⏸ 暫停') : isEn ? '▶ Play' : '▶ 播放'}
         </button>
         <button
           type="button"
           data-skip-ui-click="true"
           disabled={!hasSteps || !canStepPrev}
           onClick={onStepPrev}
-          title="左方向鍵 ←"
+          title={isEn ? 'Left Arrow ←' : '左方向鍵 ←'}
           className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          上一步
+          {isEn ? 'Prev' : '上一步'}
         </button>
         <button
           type="button"
           data-skip-ui-click="true"
           disabled={!hasSteps || !canStepNext}
           onClick={onStepNext}
-          title="右方向鍵 →"
+          title={isEn ? 'Right Arrow →' : '右方向鍵 →'}
           className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          下一步
+          {isEn ? 'Next' : '下一步'}
         </button>
         <button
           type="button"

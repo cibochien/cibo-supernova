@@ -1,24 +1,10 @@
+import { compareTreeValues as compareValues } from './compare';
 import type {
   LevelOrderToken,
   TreeMutationFrame,
   TreeMutationResult,
   TreeNode,
 } from './types';
-
-function compareValues(a: string, b: string): number {
-  const numA = Number(a);
-  const numB = Number(b);
-  if (!Number.isNaN(numA) && !Number.isNaN(numB) && a.trim() !== '' && b.trim() !== '') {
-    if (numA < numB) {
-      return -1;
-    }
-    if (numA > numB) {
-      return 1;
-    }
-    return 0;
-  }
-  return a.localeCompare(b);
-}
 
 /**
  * 將二元樹序列化為精簡層序陣列（與 buildBinaryTreeFromLevelOrder 完全對應）。
@@ -150,7 +136,7 @@ export function computeBstInsertAnimation(
         {
           stepIndex: 0,
           tokens: finalTokens,
-          activeNodeId: 'node-0',
+          activeNodeId: 'node-1',
           activeValue: targetValue,
           note: `空樹插入：建立根節點「${targetValue}」！`,
           tone: 'found',

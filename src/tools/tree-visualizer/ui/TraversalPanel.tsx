@@ -132,15 +132,27 @@ export function TraversalPanel({
             return (
               <span
                 key={`${step.nodeId}-${step.stepIndex}`}
-                className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-xs font-semibold ${
-                  step.matched
-                    ? 'bg-sky-600 text-white shadow-sm'
-                    : isActive
-                      ? 'bg-emerald-600 text-white shadow-sm'
-                      : 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
-                }`}
+                className="inline-flex shrink-0 items-center gap-1.5"
               >
-                {step.value}
+                {idx > 0 ? (
+                  <span
+                    className="font-bold text-slate-400"
+                    aria-hidden="true"
+                  >
+                    →
+                  </span>
+                ) : null}
+                <span
+                  className={`rounded-md px-2 py-0.5 font-mono text-xs font-semibold ${
+                    step.matched
+                      ? 'bg-sky-600 text-white shadow-sm'
+                      : isActive
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
+                  }`}
+                >
+                  {step.value}
+                </span>
               </span>
             );
           })

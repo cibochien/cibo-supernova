@@ -1,6 +1,6 @@
 [package]
 name = "ai-kitchen-toolbox"
-version = "0.1.0"
+version = "0.2.0"
 description = "積木式演算法與視覺化網頁工具箱"
 authors = ["ai-kitchen"]
 edition = "2021"
@@ -16,3 +16,16 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -1,19 +1,5 @@
+import { compareTreeValues } from './compare';
 import type { SearchMode, SearchResult, SearchStep, TreeNode } from './types';
-
-function compareTreeValues(target: string, nodeValue: string): number {
-  const numTarget = Number(target);
-  const numNode = Number(nodeValue);
-  if (!Number.isNaN(numTarget) && !Number.isNaN(numNode) && target !== '' && nodeValue !== '') {
-    if (numTarget < numNode) {
-      return -1;
-    }
-    if (numTarget > numNode) {
-      return 1;
-    }
-    return 0;
-  }
-  return target.localeCompare(nodeValue);
-}
 
 /**
  * 計算二元樹搜尋步驟（支援 BFS 層序、DFS 前序、BST 二元搜尋樹比對）。
@@ -72,7 +58,7 @@ export function computeSearchSteps(
       if (!current) {
         continue;
       }
-      const matched = current.value === target;
+      const matched = compareTreeValues(target, current.value) === 0;
       steps.push({
         nodeId: current.id,
         value: current.value,
@@ -101,7 +87,7 @@ export function computeSearchSteps(
       if (!current) {
         continue;
       }
-      const matched = current.value === target;
+      const matched = compareTreeValues(target, current.value) === 0;
       steps.push({
         nodeId: current.id,
         value: current.value,

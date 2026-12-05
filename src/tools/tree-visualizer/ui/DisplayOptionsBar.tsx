@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePreferences } from '../../../shell/preferences';
 import { TREE_GLOSSARY } from '../logic/inspector';
 import type { CanvasDisplayOptions } from '../logic/types';
 
@@ -8,6 +9,8 @@ interface DisplayOptionsBarProps {
 }
 
 export function DisplayOptionsBar({ options, onChange }: DisplayOptionsBarProps) {
+  const { locale } = usePreferences();
+  const isEn = locale === 'en';
   const [showGlossary, setShowGlossary] = useState(false);
 
   const toggle = (key: keyof CanvasDisplayOptions) => {
@@ -20,7 +23,9 @@ export function DisplayOptionsBar({ options, onChange }: DisplayOptionsBarProps)
   return (
     <div className="border-b border-slate-200 bg-slate-50/80 px-4 py-1.5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-700">
-        <span className="font-semibold text-slate-500">顯示項目：</span>
+        <span className="font-semibold text-slate-500">
+          {isEn ? 'Display:' : '顯示項目：'}
+        </span>
 
         <label className="flex cursor-pointer items-center gap-1.5 select-none">
           <input
@@ -29,7 +34,7 @@ export function DisplayOptionsBar({ options, onChange }: DisplayOptionsBarProps)
             onChange={() => toggle('showRootBadge')}
             className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
           />
-          <span>根節點標示</span>
+          <span>{isEn ? 'Root Badge' : '根節點標示'}</span>
         </label>
 
         <label className="flex cursor-pointer items-center gap-1.5 select-none">
@@ -39,7 +44,7 @@ export function DisplayOptionsBar({ options, onChange }: DisplayOptionsBarProps)
             onChange={() => toggle('showDegree')}
             className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
           />
-          <span>顯示階度 (Deg)</span>
+          <span>{isEn ? 'Degree (Deg)' : '顯示階度 (Deg)'}</span>
         </label>
 
         <label className="flex cursor-pointer items-center gap-1.5 select-none">
@@ -49,7 +54,7 @@ export function DisplayOptionsBar({ options, onChange }: DisplayOptionsBarProps)
             onChange={() => toggle('showDepth')}
             className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
           />
-          <span>顯示層數 (Level)</span>
+          <span>{isEn ? 'Level' : '顯示層數 (Level)'}</span>
         </label>
 
         <label className="flex cursor-pointer items-center gap-1.5 select-none">
@@ -59,7 +64,7 @@ export function DisplayOptionsBar({ options, onChange }: DisplayOptionsBarProps)
             onChange={() => toggle('showPathHighlight')}
             className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
           />
-          <span>懸停高亮路徑</span>
+          <span>{isEn ? 'Hover Path' : '懸停高亮路徑'}</span>
         </label>
 
         <label className="flex cursor-pointer items-center gap-1.5 select-none">
@@ -69,7 +74,7 @@ export function DisplayOptionsBar({ options, onChange }: DisplayOptionsBarProps)
             onChange={() => toggle('showHoverDefinitions')}
             className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
           />
-          <span>懸停顯示名詞定義</span>
+          <span>{isEn ? 'Hover Definitions' : '懸停顯示名詞定義'}</span>
         </label>
 
         <button
@@ -77,7 +82,13 @@ export function DisplayOptionsBar({ options, onChange }: DisplayOptionsBarProps)
           onClick={() => setShowGlossary((prev) => !prev)}
           className="ml-auto rounded-md border border-indigo-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50"
         >
-          {showGlossary ? '收合名詞字典 ▲' : '名詞定義速查 ▼'}
+          {showGlossary
+            ? isEn
+              ? 'Hide Glossary ▲'
+              : '收合名詞字典 ▲'
+            : isEn
+              ? 'Glossary ▼'
+              : '名詞定義速查 ▼'}
         </button>
       </div>
 

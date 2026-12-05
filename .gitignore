@@ -11,8 +11,9 @@ public/downloads/*.deb
 public/downloads/*.apk
 public/downloads/*.ipa
 
-# Local secrets & OS metadata
+# Local secrets, editor & OS metadata
 .env
 .env.*
+.vscode/
 .DS_Store
 *.log
