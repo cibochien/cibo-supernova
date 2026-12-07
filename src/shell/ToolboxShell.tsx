@@ -131,7 +131,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
     layoutCycleTimerRef.current = window.setInterval(() => {
       next = ((next % 4) + 1) as WorkspaceLayoutCount;
       setLayoutHoverPreview(next);
-    }, 420);
+    }, 850);
   };
 
   const stopLayoutHoverCycle = () => {

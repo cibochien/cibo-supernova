@@ -173,7 +173,7 @@
 }
 
 .animate-layout-glyph-pop {
-  animation: layout-glyph-pop 220ms var(--ease-spring);
+  animation: layout-glyph-pop 420ms var(--ease-spring);
 }
 
 /* 太陽 ↔ 月亮 靠近預覽切換 */
