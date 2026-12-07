@@ -12,6 +12,24 @@ export interface ReleaseLogEntry {
  */
 export const RELEASE_NOTES: readonly ReleaseLogEntry[] = [
   {
+    version: '0.4.1',
+    date: '2026-12-08',
+    titleZh: '下載修復 × 四大主題結構再分化 × 液態果凍回彈',
+    titleEn: 'Download Fix · Sharper 4 Themes · Liquid Capsule Bounce',
+    highlightsZh: [
+      '修復下載中心跨網域安裝包連結點擊無反應問題（改採原生直連並全面升級微霧玻璃卡片與觸覺按鍵）。',
+      '樹狀圖「隨機產生」右側新增長按 0.8s 安全「清空畫布」鍵；走訪／搜尋與 BST／堆積面板陳年按鍵全面統一。',
+      '大幅拉開 Apple（全圓膠囊＋奶油柔光漸層＋蘋果藍）與 Linear（3px 銳利直角＋24px 建築方格線＋0 陰影）視覺差異。',
+      '液態玻璃升級整顆膠囊果凍彈性回彈，多工視窗切換鍵 Hover 輪播 1→4 彈簧跳動預覽。',
+    ],
+    highlightsEn: [
+      'Fixed Download Center installer links with native anchors and upgraded cards/buttons to satin soft glass.',
+      'Added 0.8s Hold-to-Clear Canvas button beside Random Generator and unified Traversal & Mutate panel buttons.',
+      'Sharpened visual contrast between Apple (pill buttons + warm glow) and Linear (3px corners + 24px grid lines + zero shadow).',
+      'Added full-capsule liquid gel rebound and 1→4 spring-pop hover preview on the Multi-View layout button.',
+    ],
+  },
+  {
     version: '0.4.0',
     date: '2026-12-08',
     titleZh: '四大個性主題 × 雙層液態玻璃 × 分層音效 × 統一匯出',
