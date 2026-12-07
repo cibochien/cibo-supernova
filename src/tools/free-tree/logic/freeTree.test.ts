@@ -5,6 +5,7 @@ import {
   deleteFreeTreeSubtree,
   getFreeTreeRootPath,
   INITIAL_FREE_TREE_NODES,
+  nextFreeTreeId,
 } from './freeTree';
 
 describe('freeTree logic', () => {
@@ -39,5 +40,13 @@ describe('freeTree logic', () => {
     expect(root?.y).toBe(80);
     expect(child?.y).toBe(190);
     expect(grandChild?.y).toBe(300);
+  });
+
+  it('generates deterministic, collision-free node ids', () => {
+    expect(nextFreeTreeId(INITIAL_FREE_TREE_NODES)).toBe('ft-8');
+    const added = addFreeTreeChild(INITIAL_FREE_TREE_NODES, 'ft-1', 'Z');
+    expect(addFreeTreeChild(INITIAL_FREE_TREE_NODES, 'ft-1', 'Z')).toEqual(added);
+    const ids = new Set(added.map((n) => n.id));
+    expect(ids.size).toBe(added.length);
   });
 });

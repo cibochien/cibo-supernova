@@ -2,14 +2,14 @@
 
 > 最後更新：2026-12-08  
 > 適用對象：任何接手開發的 AI 模型（Claude / Gemini / Codex）與開發者。  
-> **開工必讀**：請先閱讀 `GEMINI.md`、`FRONTEND_NOTES.md` 與 `UI_DESIGN_REFERENCES.md`。
+> **開工必讀**：請先閱讀 `GEMINI.md`、`FRONTEND_NOTES.md`、`UI_DESIGN_REFERENCES.md`；凡發版前必讀 `RELEASE_GUIDE.md`。
 
 ---
 
 ## 1. 目前專案狀態與驗證基線
 - **版本**：`v0.4.1`（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Tauri）
 - **驗證指令**：`npm run verify`（`tsc --noEmit && eslint . && vitest run`）
-- **目前測試基線**：**25 個測試檔 / 102 項測試全數通過**，TypeScript 與 ESLint（含模組隔間鎖）零警告。
+- **目前測試基線**：**25 個測試檔 / 104 項測試全數通過**（含 6 處版本同步與下載連結定錨防呆測試），TypeScript 與 ESLint（含模組隔間鎖）零警告。
 - **開發伺服器**：本機試玩可用 `npm run dev -- --port 5180`（避免與舊版快取或預設 `5173` 衝突）。
 
 ---
@@ -54,7 +54,7 @@
 - **嚴格分層**：`src/tools/*/logic/` 禁止 import React/DOM，ESLint 隔間鎖會自動檢查；樹與圖演算法全面採迭代式（零遞迴爆棧）。
 - **效能底線**：所有微互動與動效維持 $O(1)$ 時間／空間，零演算法重算。
 - **雙語同步**：修改 `src/shell/i18n.ts` 時中英文鍵集合必須 100% 一致（Vitest 自動驗證）。
-- **發版同步與 Release Log 鐵律**：每次升版必同步更新 `package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`public/sw.js`、`CHANGELOG.md`、`src/shell/releaseNotes.ts`（`downloads.ts` 自動定錨 `v${APP_VERSION}`），推送 `main`（更新 GitHub Pages 網頁）與 `v*` 標籤（觸發全平台安裝包），並**在回覆中直接提供可複製貼上至 GitHub Releases 的精簡 Release Log**。
+- **發版同步與 Release Log 鐵律**：凡升版前必先讀取 `RELEASE_GUIDE.md`，同步 6 處版本與日誌（`npm run verify` 自動把關），推送 `main`（更新網頁）與 `v*` 標籤（打包全平台安裝包），並**於回覆中直接提供可複製貼上至 GitHub Releases 的精簡 Release Log**。
 - **隱私規範**：嚴禁寫入本機絕對路徑、真實姓名或私密資訊。
 
 ---

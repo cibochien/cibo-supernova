@@ -31,6 +31,18 @@ export function nextFreeTreeLabel(nodes: readonly FreeTreeNode[]): string {
   return `N${idx}`;
 }
 
+/**
+ * 確定性新節點 ID（核心層不依賴系統時鐘）：取不與既有 ID 衝突的最小遞增序號。
+ */
+export function nextFreeTreeId(nodes: readonly FreeTreeNode[]): string {
+  const used = new Set(nodes.map((n) => n.id));
+  let seq = nodes.length + 1;
+  while (used.has(`ft-${seq}`)) {
+    seq += 1;
+  }
+  return `ft-${seq}`;
+}
+
 export function addFreeTreeChild(
   nodes: readonly FreeTreeNode[],
   parentId: string,
@@ -50,7 +62,7 @@ export function addFreeTreeChild(
   const offsetX =
     spreadIndex === 0 ? 0 : (spreadIndex % 2 === 1 ? -1 : 1) * Math.ceil(spreadIndex / 2) * 95;
   const newNode: FreeTreeNode = {
-    id: `ft-${Date.now()}-${nodes.length + 1}`,
+    id: nextFreeTreeId(nodes),
     label,
     parentId,
     x: parent.x + offsetX,

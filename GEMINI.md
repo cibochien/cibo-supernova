@@ -1,7 +1,9 @@
 # Cibo Supernova — 核心軟體工程、Rust 護欄與隱私規範 (`GEMINI.md`)
 
 > 本手冊為所有專案的最高工程底線，融合 **Rust 編譯期護欄**、**確定性 AI 工程體系（信任倒金字塔）** 與 **最高等級隱私保護紀律**。
-> **按需載入索引**：凡涉及 **React / TypeScript / SVG 互動畫布 / 深色模式 / i18n / PWA** 開發前，必先讀取 [FRONTEND_NOTES.md](FRONTEND_NOTES.md)。
+> **按需載入索引**：
+> - 凡涉及 **React / TypeScript / SVG 互動畫布 / 深色模式 / i18n / PWA** 開發前，必先讀取 [FRONTEND_NOTES.md](FRONTEND_NOTES.md)。
+> - 凡涉及 **升版、發佈、推送網頁或產生 Release Log** 前，必先讀取並嚴格遵守 [RELEASE_GUIDE.md](RELEASE_GUIDE.md)。
 
 ---
 
@@ -67,5 +69,5 @@
 - **長對話轉移提醒與 `HANDOFF.md` 自動交接（雙管齊下）**：
   - 每完成一個 Phase 並通過完整驗證後，自動更新 `HANDOFF.md`（已完成清單、關鍵設計決策、目前測試數、下一步待辦），確保開新視窗說「讀 `HANDOFF.md` 繼續」即可無痛接軌。
   - **「模型交接」觸發規則**：凡使用者輸入「模型交接」（如 `模型交接 claude`），須先確認目前驗證基線零錯誤、同步更新 `HANDOFF.md`，並直接輸出一份**結構化、零歧義、無本機指紋、可直接複製貼給目標模型**的交接摘要（含必讀清單、驗證基線與指令、已完成清單與關鍵檔案、未完成/注意事項、架構鐵律），確保跨模型銜接零出錯。
-  - **發版同步與 Release Log 鐵律（強制）**：每次升版或推出新版本時，必同步完成以下全部步驟：(1) 同步版本號（`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`public/sw.js`）；(2) 同步更新 `CHANGELOG.md` 與軟體設定中心內的 `src/shell/releaseNotes.ts`（確保下載連結定錨至 `v${APP_VERSION}`）；(3) 通過 `npm run verify && npm run build` 並推送 `main`（同步更新 GitHub Pages 網頁）與 `v*` 標籤（觸發全平台安裝包打包）；(4) **完成後必於回覆中直接提供可直接複製貼上至 GitHub Releases 的該版本精簡 Release Log**。
+  - **發版同步與 Release Log 鐵律（強制）**：每次升版或發佈前必先讀取 [RELEASE_GUIDE.md](RELEASE_GUIDE.md)，同步 6 處版本與日誌（`npm run verify` 自動把關）、推送 `main`（更新網頁）與 `v*` 標籤（打包安裝包），並**於回覆中直接提供可複製貼上至 GitHub Releases 的精簡 Release Log**。
   - 同一聊天室累計完成 3 個以上 Phase 或對話過長時，主動提醒使用者執行 `/compact` 或開新聊天室。
