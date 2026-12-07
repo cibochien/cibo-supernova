@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addFreeTreeChild,
   autoLayoutFreeTree,
+  connectFreeTreeParent,
   deleteFreeTreeSubtree,
   getFreeTreeRootPath,
   INITIAL_FREE_TREE_NODES,
@@ -48,5 +49,19 @@ describe('freeTree logic', () => {
     expect(addFreeTreeChild(INITIAL_FREE_TREE_NODES, 'ft-1', 'Z')).toEqual(added);
     const ids = new Set(added.map((n) => n.id));
     expect(ids.size).toBe(added.length);
+  });
+
+  it('connectFreeTreeParent re-parents a node when no cycle forms', () => {
+    const res = connectFreeTreeParent(INITIAL_FREE_TREE_NODES, 'ft-3', 'ft-7');
+    expect(res.changed).toBe(true);
+    expect(res.nodes.find((n) => n.id === 'ft-7')?.parentId).toBe('ft-3');
+  });
+
+  it('connectFreeTreeParent rejects self-link, cycles and unknown ids', () => {
+    expect(connectFreeTreeParent(INITIAL_FREE_TREE_NODES, 'ft-1', 'ft-1').changed).toBe(false);
+    // ft-1 是 ft-6 的祖先：把 ft-1 掛到 ft-6 底下會成環
+    expect(connectFreeTreeParent(INITIAL_FREE_TREE_NODES, 'ft-6', 'ft-1').changed).toBe(false);
+    expect(connectFreeTreeParent(INITIAL_FREE_TREE_NODES, 'nope', 'ft-1').changed).toBe(false);
+    expect(connectFreeTreeParent(INITIAL_FREE_TREE_NODES, 'ft-1', 'nope').changed).toBe(false);
   });
 });
