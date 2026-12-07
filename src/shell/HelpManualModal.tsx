@@ -41,7 +41,7 @@ export function HelpManualModal({ open, onClose }: HelpManualModalProps) {
       aria-modal="true"
       aria-label={isEn ? 'User Manual' : '操作說明書'}
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+      className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
     >
       <div
         onClick={(e) => e.stopPropagation()}

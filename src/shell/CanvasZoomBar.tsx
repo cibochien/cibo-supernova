@@ -21,7 +21,8 @@ export function CanvasZoomBar({
 
   return (
     <div
-      className="absolute right-4 top-4 z-10 flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-1 shadow-sm backdrop-blur"
+      data-sound-layer="tab"
+      className="liquid-glass absolute right-4 top-4 z-10 flex items-center gap-1 rounded-full p-1"
       onPointerDown={(event) => event.stopPropagation()}
     >
       <button
@@ -29,11 +30,11 @@ export function CanvasZoomBar({
         onClick={onZoomOut}
         aria-label={isEn ? 'Zoom out' : '縮小'}
         title={isEn ? 'Zoom out' : '縮小'}
-        className="rounded px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+        className="liquid-glass-btn rounded-full px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:bg-zinc-900/5 dark:text-zinc-200 dark:hover:bg-white/10"
       >
         −
       </button>
-      <span className="min-w-[44px] text-center text-xs font-medium text-slate-600">
+      <span className="min-w-[44px] text-center font-mono text-xs font-medium text-zinc-600 dark:text-zinc-300">
         {Math.round(scale * 100)}%
       </span>
       <button
@@ -41,15 +42,15 @@ export function CanvasZoomBar({
         onClick={onZoomIn}
         aria-label={isEn ? 'Zoom in' : '放大'}
         title={isEn ? 'Zoom in' : '放大'}
-        className="rounded px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+        className="liquid-glass-btn rounded-full px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:bg-zinc-900/5 dark:text-zinc-200 dark:hover:bg-white/10"
       >
         +
       </button>
-      <div className="mx-1 h-4 w-px bg-slate-200" />
+      <div className="mx-0.5 h-3.5 w-px bg-zinc-300/70 dark:bg-white/15" />
       <button
         type="button"
         onClick={onFitToView}
-        className="rounded px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50"
+        className="liquid-glass-btn rounded-full px-2.5 py-1 text-xs font-semibold text-zinc-900 hover:bg-zinc-900/5 dark:text-zinc-100 dark:hover:bg-white/10"
       >
         {isEn ? 'Fit View' : '置中適應'}
       </button>

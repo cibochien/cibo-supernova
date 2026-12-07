@@ -20,14 +20,14 @@ export function CanvasExportPill({
 
   return (
     <div
-      className="absolute bottom-4 right-4 z-10 flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 p-1 shadow-sm backdrop-blur"
+      className="liquid-glass absolute bottom-4 right-4 z-10 flex items-center gap-1 rounded-full p-1"
       onPointerDown={(event) => event.stopPropagation()}
     >
       <button
         type="button"
         disabled={isBusy}
         onClick={() => onExport('svg')}
-        className="rounded px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+        className="liquid-glass-btn rounded-full px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:bg-zinc-900/5 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-200 dark:hover:bg-white/10"
       >
         {exportingFormat === 'svg'
           ? isEn
@@ -37,12 +37,12 @@ export function CanvasExportPill({
             ? 'Export SVG'
             : '匯出 SVG'}
       </button>
-      <div className="h-4 w-px bg-slate-200" />
+      <div className="h-3.5 w-px bg-zinc-300/70 dark:bg-white/15" />
       <button
         type="button"
         disabled={isBusy}
         onClick={() => onExport('png')}
-        className="rounded px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
+        className="liquid-glass-btn rounded-full px-2.5 py-1 text-xs font-semibold text-zinc-900 hover:bg-zinc-900/5 disabled:cursor-not-allowed disabled:opacity-50 dark:text-zinc-100 dark:hover:bg-white/10"
       >
         {exportingFormat === 'png'
           ? isEn

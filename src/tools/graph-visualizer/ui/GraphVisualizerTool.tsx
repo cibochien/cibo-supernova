@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react';
+import type { CSSProperties } from 'react';
 import { PlaybackBar } from '../../../shell/PlaybackBar';
 import { PlayStateOverlay } from '../../../shell/PlayStateOverlay';
 import type { PlayOverlayBadge } from '../../../shell/PlayStateOverlay';
@@ -394,27 +394,28 @@ export function GraphVisualizerTool() {
   const animDurationMs = computeMotionDurationMs(speedMs);
   const glossaryEntry = GRAPH_GLOSSARY[locale][algorithm];
 
-  const handleWorkspaceClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
-    if (!soundEnabled) return;
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const interactive = target.closest('button, input[type="checkbox"]');
-    if (!interactive) return;
-    if (interactive.getAttribute('data-skip-ui-click') === 'true') return;
-    if (interactive instanceof HTMLButtonElement && interactive.disabled) return;
-    playUiClick(soundVolume);
-  };
-
   return (
     <div
       className="flex h-full flex-col overflow-hidden"
       style={{ '--anim-duration': `${animDurationMs}ms` } as CSSProperties}
-      onClickCapture={handleWorkspaceClickCapture}
     >
       <PaneToolbarSlot>
       {/* 頂部主頁籤列（完全對齊樹狀圖模擬器結構） */}
       <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-slate-100/90 px-4 py-2">
-        <div className="flex items-center gap-1 rounded-lg bg-slate-200/80 p-0.5 dark:bg-slate-800">
+        <div
+          data-sound-layer="tab"
+          className="relative inline-grid grid-cols-2 rounded-lg bg-zinc-200/80 p-0.5 dark:bg-zinc-800"
+        >
+          {!panelCollapsed ? (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0.5 left-0.5 top-0.5 w-[calc((100%-4px)/2)] rounded-md bg-white shadow-xs dark:bg-zinc-700"
+              style={{
+                transform: `translateX(${activeTab === 'simulate' ? 0 : 100}%)`,
+                transition: 'transform 300ms var(--ease-spring)',
+              }}
+            />
+          ) : null}
           <button
             type="button"
             onClick={() => {
@@ -427,10 +428,10 @@ export function GraphVisualizerTool() {
                 setEdgeSourceNodeId(null);
               }
             }}
-            className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
+            className={`relative z-10 rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
               activeTab === 'simulate' && !panelCollapsed
-                ? 'bg-white text-indigo-900 shadow-sm dark:bg-slate-700 dark:text-indigo-100'
-                : 'text-slate-900 hover:bg-white/75 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-700/80 dark:hover:text-white'
+                ? 'text-zinc-950 dark:text-white'
+                : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white'
             }`}
           >
             {dict.tabSimulate}
@@ -449,10 +450,10 @@ export function GraphVisualizerTool() {
                 playback.pause();
               }
             }}
-            className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
+            className={`relative z-10 rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
               activeTab === 'edit' && !panelCollapsed
-                ? 'bg-white text-indigo-900 shadow-sm dark:bg-slate-700 dark:text-indigo-100'
-                : 'text-slate-900 hover:bg-white/75 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-700/80 dark:hover:text-white'
+                ? 'text-zinc-950 dark:text-white'
+                : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white'
             }`}
           >
             {dict.tabEdit}

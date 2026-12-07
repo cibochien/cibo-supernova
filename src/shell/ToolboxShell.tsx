@@ -1,4 +1,4 @@
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import {
   FUTURE_PLATFORMS,
@@ -8,10 +8,15 @@ import {
   type PlatformDownloadItem,
 } from './downloads';
 import { BeginnerTip } from './BeginnerTip';
+import { ButtonLabModal } from './ButtonLabModal';
+import { ExportStudioModal, type ExportPaneEntry } from './ExportStudioModal';
 import { HelpManualModal } from './HelpManualModal';
+import { PlayPauseButton } from './PlayPauseButton';
+import { SettingsModal } from './SettingsModal';
 import { SHELL_MESSAGES, TOOL_NAME_EN } from './i18n';
 import { PaneEmptyPicker } from './PaneEmptyPicker';
-import { usePreferences } from './preferences';
+import { usePreferences, type UiSkin } from './preferences';
+import { playLayeredUiSound, type UiSoundLayer } from './sound';
 import type { ToolDefinition } from './types';
 import {
   WorkspacePaneProvider,
@@ -57,7 +62,7 @@ interface ToolboxShellProps {
 }
 
 export function ToolboxShell({ tools }: ToolboxShellProps) {
-  const { theme, locale, toggleTheme, toggleLocale } = usePreferences();
+  const { theme, locale, uiSkin, toggleTheme, toggleLocale, setUiSkin } = usePreferences();
   const t = SHELL_MESSAGES[locale];
   const defaultToolId = tools[0]?.id ?? '';
   const [paneToolIds, setPaneToolIds] = useState<Record<WorkspacePaneId, string | null>>({
@@ -81,6 +86,8 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
     () => new Set(),
   );
   const [syncPlaybackEnabled, setSyncPlaybackEnabled] = useState<boolean>(false);
+  const [syncPlaying, setSyncPlaying] = useState<boolean>(false);
+  const [syncResetSpinSeq, setSyncResetSpinSeq] = useState<number>(0);
   const [syncPlaybackSignal, setSyncPlaybackSignal] = useState<SyncPlaybackSignal | null>(null);
   const [sharedToolbarHost, setSharedToolbarHost] = useState<HTMLDivElement | null>(null);
   const [splitRatio, setSplitRatio] = useState<number>(0.5);
@@ -94,8 +101,25 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installModalOpen, setInstallModalOpen] = useState<boolean>(false);
   const [helpManualOpen, setHelpManualOpen] = useState<boolean>(false);
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+  const [buttonLabOpen, setButtonLabOpen] = useState<boolean>(false);
+  const [exportStudioOpen, setExportStudioOpen] = useState<boolean>(false);
+  const [themeCurtain, setThemeCurtain] = useState<{
+    readonly kind: 'sunrise' | 'nightfall';
+    readonly seq: number;
+  } | null>(null);
+  const themeCurtainTimerRef = useRef<number | null>(null);
   const [installTip, setInstallTip] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
+
+  // 卸載時清理計時器與 rAF，防止殘留非同步回呼（空間與資源零洩漏）
+  useEffect(() => {
+    return () => {
+      if (splitRafRef.current !== null) cancelAnimationFrame(splitRafRef.current);
+      if (rowRafRef.current !== null) cancelAnimationFrame(rowRafRef.current);
+      if (themeCurtainTimerRef.current !== null) window.clearTimeout(themeCurtainTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const handleBeforeInstall = (event: Event) => {
@@ -157,6 +181,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
   };
 
   const broadcastSyncPlayback = (action: 'play' | 'pause' | 'reset') => {
+    setSyncPlaying(action === 'play');
     setSyncPlaybackSignal((prev) => ({
       seq: (prev?.seq ?? 0) + 1,
       action,
@@ -295,10 +320,65 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
     }
   }
 
+  const handleToggleThemeWithCurtain = () => {
+    const nextKind: 'sunrise' | 'nightfall' = theme === 'dark' ? 'sunrise' : 'nightfall';
+    setThemeCurtain((prev) => ({ kind: nextKind, seq: (prev?.seq ?? 0) + 1 }));
+    if (themeCurtainTimerRef.current !== null) {
+      window.clearTimeout(themeCurtainTimerRef.current);
+    }
+    themeCurtainTimerRef.current = window.setTimeout(() => {
+      setThemeCurtain(null);
+      themeCurtainTimerRef.current = null;
+    }, 650);
+    toggleTheme();
+  };
+
+  const handleGlobalLayeredSound = (event: ReactMouseEvent<HTMLDivElement>) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const interactive = target.closest('button, input[type="checkbox"]');
+    if (!interactive) return;
+
+    // 液態玻璃按鍵彈性回彈觸發（純 DOM class 重置，零 React 重繪 O(1)）
+    if (interactive.classList.contains('liquid-glass-btn') && interactive instanceof HTMLElement) {
+      interactive.classList.remove('liquid-glass-rebound');
+      void interactive.offsetWidth;
+      interactive.classList.add('liquid-glass-rebound');
+    }
+
+    if (interactive.getAttribute('data-skip-ui-click') === 'true') return;
+    if (interactive instanceof HTMLButtonElement && interactive.disabled) return;
+    const layerHolder = interactive.closest('[data-sound-layer]');
+    const rawLayer = layerHolder?.getAttribute('data-sound-layer');
+    if (rawLayer === 'skip') return;
+    const layer: UiSoundLayer =
+      rawLayer === 'shell' || rawLayer === 'tab' || rawLayer === 'danger' ? rawLayer : 'action';
+    playLayeredUiSound(layer, 0.72);
+  };
+
+  // 全域液態玻璃光線追蹤：拖曳中直接略過；移動時直接更新 --lg-x / --lg-y CSS 變數，零 React 重繪、120fps O(1)
+  const handleGlobalGlassLight = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.buttons !== 0) return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const glass = target.closest('.liquid-glass');
+    if (!(glass instanceof HTMLElement)) return;
+    const rect = glass.getBoundingClientRect();
+    glass.style.setProperty('--lg-x', `${(event.clientX - rect.left).toFixed(1)}px`);
+    glass.style.setProperty('--lg-y', `${(event.clientY - rect.top).toFixed(1)}px`);
+  };
+
   return (
-    <div className="flex h-[100dvh] w-screen flex-col overflow-hidden bg-slate-100 text-slate-900">
+    <div
+      onClickCapture={handleGlobalLayeredSound}
+      onPointerMove={handleGlobalGlassLight}
+      className="flex h-[100dvh] w-screen flex-col overflow-hidden bg-slate-100 text-slate-900"
+    >
       {/* 最上方統一單一控制 Bar：左側欄收合 + 圖一/圖二切換 + 工具切換 + 雙視窗/深色/中英（永不遮擋畫布） */}
-      <header className="z-30 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 py-1.5 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95">
+      <header
+        data-sound-layer="shell"
+        className="z-30 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 py-1.5 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95"
+      >
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
@@ -435,26 +515,35 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
                 </label>
                 {syncPlaybackEnabled ? (
                   <>
+                    <PlayPauseButton
+                      compact
+                      isPlaying={syncPlaying}
+                      labelPlay={locale === 'en' ? 'Play All' : '全部播放'}
+                      labelPause={locale === 'en' ? 'Pause All' : '全部暫停'}
+                      onClick={() => broadcastSyncPlayback(syncPlaying ? 'pause' : 'play')}
+                    />
                     <button
                       type="button"
-                      onClick={() => broadcastSyncPlayback('play')}
-                      className="rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-indigo-700"
+                      onClick={() => {
+                        setSyncResetSpinSeq((s) => s + 1);
+                        broadcastSyncPlayback('reset');
+                      }}
+                      title={locale === 'en' ? 'Reset all views' : '重設全部視窗'}
+                      aria-label={locale === 'en' ? 'Reset all views' : '重設全部視窗'}
+                      className="group/spin inline-flex h-5 w-5 items-center justify-center rounded-full bg-zinc-200 text-zinc-700 hover:bg-zinc-300 dark:bg-zinc-700 dark:text-zinc-200"
                     >
-                      ▶
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => broadcastSyncPlayback('pause')}
-                      className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-200"
-                    >
-                      ⏸
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => broadcastSyncPlayback('reset')}
-                      className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-700 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-200"
-                    >
-                      ↺
+                      <svg
+                        key={syncResetSpinSeq}
+                        width="11"
+                        height="11"
+                        viewBox="0 0 12 12"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        className={syncResetSpinSeq > 0 ? 'icon-spin-ccw-triggered' : 'icon-spin-ccw'}
+                      >
+                        <path d="M2 6a4 4 0 1 0 1.2-2.8M2 2.5v2.7h2.7" />
+                      </svg>
                     </button>
                   </>
                 ) : null}
@@ -468,7 +557,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
             aria-hidden="true"
           />
 
-          {/* 工具快速切換按鈕（單視窗切換主畫面；雙視窗切換目前選中的圖一或圖二） */}
+          {/* 工具快速切換按鈕（單視窗切換主畫面；多視窗切換目前選中的焦點視窗） */}
           <div className="inline-flex items-center gap-1">
             {tools.map((tool) => {
               const localized = locale === 'en' ? TOOL_NAME_EN[tool.id] : undefined;
@@ -478,10 +567,10 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
                   key={tool.id}
                   type="button"
                   onClick={() => setToolForActivePane(tool.id)}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                  className={`btn-craft-linear rounded-lg border px-2.5 py-1 text-xs font-semibold ${
                     isSelected
-                      ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-300 dark:bg-indigo-950/70 dark:text-indigo-200 dark:ring-indigo-500/50'
-                      : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                      ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                      : 'border-transparent text-slate-600 hover:border-zinc-200 hover:bg-zinc-100/80 dark:text-slate-300 dark:hover:border-zinc-700 dark:hover:bg-zinc-800'
                   }`}
                 >
                   {localized?.name ?? tool.name}
@@ -491,8 +580,9 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
           </div>
         </div>
 
-        {/* 右側統一開關群組：純淨預覽 + 多圖佈局 + 深色 + 中英 + 說明書（極簡不換行） */}
-        <div className="flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-slate-50/90 px-1.5 py-0.5 dark:border-slate-700 dark:bg-slate-800/90">
+        {/* 右側統一開關群組：Apple 液態玻璃膠囊（經典保留 Emoji / 現代主題採幾何細線 SVG + 專屬 Hover 微互動） */}
+        <div className="liquid-glass flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5">
+          {/* 純淨預覽：靠近冒出閃爍小星星 */}
           <BeginnerTip
             titleZh="純淨預覽模式"
             titleEn="Clean Preview"
@@ -504,17 +594,41 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
               type="button"
               onClick={() => setCleanPreview((prev) => !prev)}
               aria-pressed={cleanPreview}
+              aria-label={cleanPreview ? t.cleanPreviewDisable : t.cleanPreviewEnable}
               title={t.cleanPreviewTitle}
-              className={`rounded-full px-2 py-0.5 text-xs font-semibold transition ${
+              className={`group/spark liquid-glass-btn relative inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
                 cleanPreview
                   ? 'bg-amber-500 text-white shadow-sm hover:bg-amber-600'
-                  : 'text-slate-700 hover:bg-slate-200/70 dark:text-slate-200 dark:hover:bg-slate-700'
+                  : 'text-zinc-800 hover:bg-zinc-900/5 dark:text-zinc-100 dark:hover:bg-white/10'
               }`}
             >
-              {cleanPreview ? `✨ ${t.cleanPreviewDisable}` : '✨'}
+              <span aria-hidden="true" className="micro-particle-1 absolute left-1 top-0 text-[9px] text-amber-400">
+                ✦
+              </span>
+              <span aria-hidden="true" className="micro-particle-2 absolute right-0.5 top-0 text-[8px] text-amber-300">
+                ✧
+              </span>
+              {uiSkin === 'default' ? (
+                <span aria-hidden="true">✨</span>
+              ) : (
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 14 14"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M7 1.5 8.3 5.2 12 6.5 8.3 7.8 7 11.5 5.7 7.8 2 6.5 5.7 5.2 7 1.5Z" />
+                </svg>
+              )}
+              {cleanPreview ? <span>{t.cleanPreviewDisable}</span> : null}
             </button>
           </BeginnerTip>
-          <span className="h-3.5 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true" />
+          <span className="h-3.5 w-px bg-zinc-300/70 dark:bg-white/15" aria-hidden="true" />
           <div className="relative hidden lg:block">
             <BeginnerTip
               titleZh="1～4 圖多工視窗"
@@ -528,18 +642,18 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
                 onClick={() => setLayoutMenuOpen((prev) => !prev)}
                 aria-expanded={layoutMenuOpen}
                 title={t.splitViewTitle}
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold transition ${
+                className={`liquid-glass-btn inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
                   layoutCount > 1
-                    ? 'bg-indigo-600 text-white shadow-sm hover:bg-indigo-700'
-                    : 'text-slate-700 hover:bg-slate-200/70 dark:text-slate-200 dark:hover:bg-slate-700'
+                    ? 'bg-zinc-900 text-white shadow-sm dark:bg-zinc-100 dark:text-zinc-950'
+                    : 'text-zinc-800 hover:bg-zinc-900/5 dark:text-zinc-100 dark:hover:bg-white/10'
                 }`}
               >
                 <LayoutGlyph count={layoutCount} />
-                <span>{layoutCount}</span>
+                <span className="font-mono">{layoutCount}</span>
               </button>
             </BeginnerTip>
             {layoutMenuOpen ? (
-              <div className="absolute right-0 top-8 z-50 flex items-center gap-1 rounded-xl border border-slate-200 bg-white/95 p-1.5 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/95">
+              <div className="animate-modal-spring absolute right-0 top-8 z-50 flex items-center gap-1 rounded-xl border border-zinc-200 bg-white/95 p-1.5 shadow-lg backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/95">
                 {LAYOUT_CHOICES.map((count) => {
                   const selected = layoutCount === count;
                   return (
@@ -549,8 +663,8 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
                       onClick={() => handleSelectLayoutCount(count)}
                       className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-bold transition ${
                         selected
-                          ? 'bg-indigo-600 text-white shadow-sm'
-                          : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
+                          ? 'bg-zinc-900 text-white shadow-sm dark:bg-zinc-100 dark:text-zinc-950'
+                          : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800'
                       }`}
                     >
                       <LayoutGlyph count={count} />
@@ -564,59 +678,160 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
             ) : null}
           </div>
           <span
-            className="hidden h-3.5 w-px bg-slate-200 dark:bg-slate-700 lg:inline-block"
+            className="hidden h-3.5 w-px bg-zinc-300/70 dark:bg-white/15 lg:inline-block"
             aria-hidden="true"
           />
+          {/* 太陽 ↔ 月亮：靠近預覽變換成下一個天體 */}
           <button
             type="button"
-            onClick={toggleTheme}
+            onClick={handleToggleThemeWithCurtain}
             aria-label={theme === 'dark' ? t.themeToLight : t.themeToDark}
             title={theme === 'dark' ? t.themeToLightTitle : t.themeToDarkTitle}
-            className={`rounded-full px-1.5 py-0.5 text-xs font-semibold transition ${
-              theme === 'dark'
-                ? 'text-slate-200 hover:bg-slate-700 hover:text-white'
-                : 'text-slate-700 hover:bg-slate-800 hover:text-white'
-            }`}
+            className="group/theme liquid-glass-btn relative flex h-5 w-5 items-center justify-center rounded-full text-zinc-800 hover:bg-zinc-900/5 dark:text-zinc-100 dark:hover:bg-white/10"
           >
-            {theme === 'dark' ? '☀️' : '🌙'}
+            <span className="theme-glyph-curr absolute flex items-center justify-center">
+              {uiSkin === 'default' ? (
+                <span aria-hidden="true">{theme === 'dark' ? '🌙' : '☀️'}</span>
+              ) : theme === 'dark' ? (
+                <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M11.6 8.6A4.8 4.8 0 0 1 5.4 2.4a4.9 4.9 0 1 0 6.2 6.2Z" />
+                </svg>
+              ) : (
+                <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="7" cy="7" r="2.6" />
+                  <path d="M7 1.5v1.3M7 11.2v1.3M1.5 7h1.3M11.2 7h1.3M3.1 3.1l.9.9M10 10l.9.9M10.9 3.1l-.9.9M4 10l-.9.9" />
+                </svg>
+              )}
+            </span>
+            <span className="theme-glyph-next absolute flex items-center justify-center">
+              {uiSkin === 'default' ? (
+                <span aria-hidden="true">{theme === 'dark' ? '☀️' : '🌙'}</span>
+              ) : theme === 'dark' ? (
+                <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true" className="text-amber-400">
+                  <circle cx="7" cy="7" r="2.6" />
+                  <path d="M7 1.5v1.3M7 11.2v1.3M1.5 7h1.3M11.2 7h1.3M3.1 3.1l.9.9M10 10l.9.9M10.9 3.1l-.9.9M4 10l-.9.9" />
+                </svg>
+              ) : (
+                <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-indigo-500">
+                  <path d="M11.6 8.6A4.8 4.8 0 0 1 5.4 2.4a4.9 4.9 0 1 0 6.2 6.2Z" />
+                </svg>
+              )}
+            </span>
           </button>
-          <span className="h-3.5 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true" />
+          <span className="h-3.5 w-px bg-zinc-300/70 dark:bg-white/15" aria-hidden="true" />
+          {/* 語言切換：靠近 EN 翻轉冒出中文（反之亦然） */}
           <button
             type="button"
             onClick={toggleLocale}
             aria-label="Switch language"
             title={t.langToggleTitle}
-            className="rounded-full px-1.5 py-0.5 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-slate-700"
+            className="group/lang liquid-glass-btn relative inline-flex h-5 min-w-[2.2rem] items-center justify-center overflow-hidden rounded-full px-1.5 font-mono text-[11px] font-bold text-zinc-800 hover:bg-zinc-900/5 dark:text-zinc-100 dark:hover:bg-white/10"
           >
-            {t.langToggleLabel}
+            <span className="lang-curr inline-flex items-center gap-0.5">
+              {uiSkin === 'default' ? <span aria-hidden="true">🌐</span> : null}
+              <span>{locale === 'en' ? 'EN' : '繁中'}</span>
+            </span>
+            <span aria-hidden="true" className="lang-next absolute inset-0 flex items-center justify-center">
+              {locale === 'en' ? '中文' : 'EN'}
+            </span>
           </button>
-          <span className="h-3.5 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true" />
+          <span className="h-3.5 w-px bg-zinc-300/70 dark:bg-white/15" aria-hidden="true" />
+          {/* 下載匯出：靠近箭頭向下點頭滑動 */}
+          <button
+            type="button"
+            onClick={() => setExportStudioOpen(true)}
+            aria-label={locale === 'en' ? 'Export images' : '匯出圖片'}
+            title={locale === 'en' ? 'Export selected views (PNG / SVG)' : '統一匯出圖片（可勾選多個頁面）'}
+            className="group/dl liquid-glass-btn flex h-5 items-center gap-1 rounded-full px-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-900/5 dark:text-zinc-100 dark:hover:bg-white/10"
+          >
+            {uiSkin === 'default' ? (
+              <span aria-hidden="true" className="dl-arrow-part inline-block">
+                📥
+              </span>
+            ) : (
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 14 14"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path className="dl-arrow-part" d="M7 2v7.2M4.2 6.5 7 9.3l2.8-2.8" />
+                <path d="M2.5 11.8h9" />
+              </svg>
+            )}
+          </button>
+          <span className="h-3.5 w-px bg-zinc-300/70 dark:bg-white/15" aria-hidden="true" />
+          {/* 說明書問號：靠近冒出小問號 */}
           <button
             type="button"
             onClick={() => setHelpManualOpen(true)}
             aria-label={locale === 'en' ? 'Open user manual' : '開啟操作說明書'}
             title={locale === 'en' ? 'User Manual & Beginner Hints' : '操作說明書與新手提示開關'}
-            className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-50 text-xs font-extrabold text-indigo-700 transition hover:bg-indigo-600 hover:text-white dark:bg-indigo-950/70 dark:text-indigo-200 dark:hover:bg-indigo-500"
+            className="group/help liquid-glass-btn relative flex h-5 w-5 items-center justify-center rounded-full font-mono text-xs font-extrabold text-zinc-800 hover:bg-zinc-900/10 dark:text-zinc-100 dark:hover:bg-white/15"
           >
-            ?
+            <span aria-hidden="true" className="micro-particle-1 absolute left-0 top-0 font-mono text-[9px] font-bold text-zinc-500 dark:text-zinc-300">
+              ?
+            </span>
+            <span aria-hidden="true" className="micro-particle-2 absolute right-0 top-0 font-mono text-[8px] font-bold text-zinc-400 dark:text-zinc-400">
+              ?
+            </span>
+            {uiSkin === 'default' ? <span aria-hidden="true">❓</span> : '?'}
+          </button>
+          <span className="h-3.5 w-px bg-zinc-300/70 dark:bg-white/15" aria-hidden="true" />
+          {/* 設定齒輪：靠近旋轉 */}
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            aria-label={locale === 'en' ? 'Settings' : '設定'}
+            title={locale === 'en' ? 'Settings & Developer Options' : '系統設定（含開發人員選項）'}
+            className="group/gear liquid-glass-btn flex h-5 w-5 items-center justify-center rounded-full text-zinc-800 hover:bg-zinc-900/10 dark:text-zinc-100 dark:hover:bg-white/15"
+          >
+            {uiSkin === 'default' ? (
+              <span aria-hidden="true" className="gear-spin-icon inline-block">
+                ⚙️
+              </span>
+            ) : (
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="gear-spin-icon"
+              >
+                <circle cx="8" cy="8" r="2.3" />
+                <path d="M13.2 9.5a1.2 1.2 0 0 0 .2 1.3l.04.04a1.4 1.4 0 1 1-2 2l-.04-.04a1.2 1.2 0 0 0-1.3-.2 1.2 1.2 0 0 0-.7 1.1v.12a1.4 1.4 0 1 1-2.8 0v-.06a1.2 1.2 0 0 0-.8-1.1 1.2 1.2 0 0 0-1.3.2l-.04.04a1.4 1.4 0 1 1-2-2l.04-.04a1.2 1.2 0 0 0 .2-1.3 1.2 1.2 0 0 0-1.1-.7H2.1a1.4 1.4 0 1 1 0-2.8h.06a1.2 1.2 0 0 0 1.1-.8 1.2 1.2 0 0 0-.2-1.3l-.04-.04a1.4 1.4 0 1 1 2-2l.04.04a1.2 1.2 0 0 0 1.3.2h.05a1.2 1.2 0 0 0 .7-1.1V2.1a1.4 1.4 0 1 1 2.8 0v.06a1.2 1.2 0 0 0 .7 1.1 1.2 1.2 0 0 0 1.3-.2l.04-.04a1.4 1.4 0 1 1 2 2l-.04.04a1.2 1.2 0 0 0-.2 1.3v.05a1.2 1.2 0 0 0 1.1.7h.12a1.4 1.4 0 1 1 0 2.8h-.06a1.2 1.2 0 0 0-1.1.7Z" />
+              </svg>
+            )}
           </button>
         </div>
       </header>
 
       {/* 下方主體：可收合左側抽屜 + 最大化畫布工作區 */}
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        {/* 側欄遮罩（點擊空白處自動收合） */}
-        {sidebarOpen ? (
-          <div
-            className="fixed inset-0 z-40 bg-slate-900/25 backdrop-blur-[1px]"
-            onClick={() => setSidebarOpen(false)}
-            aria-hidden="true"
-          />
-        ) : null}
+        {/* 側欄遮罩（淡入淡出，點擊空白處自動收合） */}
+        <div
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+          className={`fixed inset-0 z-40 bg-slate-900/25 backdrop-blur-[1px] transition-opacity duration-300 ${
+            sidebarOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
+          }`}
+        />
 
-        {/* Left Sidebar: 可縮進去的抽屜式工具大廳 */}
+        {/* Left Sidebar: 可縮進去的抽屜式工具大廳（絲滑彈簧過渡） */}
         <aside
-          className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] shrink-0 flex-col border-r border-slate-200 bg-white shadow-xl transition-transform duration-200 dark:border-slate-700 dark:bg-slate-900 ${
+          data-sound-layer="shell"
+          style={{ transitionTimingFunction: 'var(--ease-snappy)' }}
+          className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] shrink-0 flex-col border-r border-slate-200 bg-white shadow-xl transition-transform duration-300 dark:border-slate-700 dark:bg-slate-900 ${
             sidebarOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
@@ -696,17 +911,67 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
             </ul>
           </nav>
 
-          {/* 下載與安裝中心入口 */}
-          <div className="border-t border-slate-200 p-3 dark:border-slate-700">
+          {/* 四種視覺主題選擇（同步相容淺色／深色黑白切換） */}
+          <div
+            data-sound-layer="tab"
+            className="border-t border-slate-200 px-3 py-2.5 dark:border-slate-700"
+          >
+            <p className="mb-1.5 px-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              {locale === 'en' ? 'Visual Theme (Light / Dark Ready)' : '介面視覺主題（相容深淺色切換）'}
+            </p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(
+                [
+                  { id: 'default', zh: '經典 Slate', en: 'Classic' },
+                  { id: 'apple', zh: 'Apple 紙白', en: 'Apple Paper' },
+                  { id: 'geist', zh: 'Linear 極致', en: 'Linear Geist' },
+                  { id: 'swiss', zh: 'Swiss 工業', en: 'Swiss Orange' },
+                ] as ReadonlyArray<{ readonly id: UiSkin; readonly zh: string; readonly en: string }>
+              ).map((skin) => (
+                <button
+                  key={skin.id}
+                  type="button"
+                  onClick={() => setUiSkin(skin.id)}
+                  className={`rounded-lg border px-2 py-1.5 text-left text-[11px] font-bold transition ${
+                    uiSkin === skin.id
+                      ? 'border-zinc-900 bg-zinc-900 text-white shadow-xs dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {locale === 'en' ? skin.en : skin.zh}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 下載與安裝中心入口（C. 慢速浮光掠影）+ 設計實驗室收納入口 */}
+          <div className="space-y-1.5 border-t border-slate-200 p-3 dark:border-slate-700">
             <button
               type="button"
               onClick={() => {
                 setSidebarOpen(false);
                 setInstallModalOpen(true);
               }}
-              className="w-full rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+              className="btn-craft-sheen flex w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
             >
-              ⬇ {t.installButton}
+              <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M7 2v7.2M4.2 6.5 7 9.3l2.8-2.8M2.5 11.8h9" />
+              </svg>
+              <span>{t.installButton}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSidebarOpen(false);
+                setSettingsOpen(true);
+              }}
+              className="group/gear flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-transparent px-3 py-1.5 text-xs font-semibold text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+            >
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="gear-spin-icon">
+                <circle cx="8" cy="8" r="2.3" />
+                <path d="M13.2 9.5a1.2 1.2 0 0 0 .2 1.3l.04.04a1.4 1.4 0 1 1-2 2l-.04-.04a1.2 1.2 0 0 0-1.3-.2 1.2 1.2 0 0 0-.7 1.1v.12a1.4 1.4 0 1 1-2.8 0v-.06a1.2 1.2 0 0 0-.8-1.1 1.2 1.2 0 0 0-1.3.2l-.04.04a1.4 1.4 0 1 1-2-2l.04-.04a1.2 1.2 0 0 0 .2-1.3 1.2 1.2 0 0 0-1.1-.7H2.1a1.4 1.4 0 1 1 0-2.8h.06a1.2 1.2 0 0 0 1.1-.8 1.2 1.2 0 0 0-.2-1.3l-.04-.04a1.4 1.4 0 1 1 2-2l.04.04a1.2 1.2 0 0 0 1.3.2h.05a1.2 1.2 0 0 0 .7-1.1V2.1a1.4 1.4 0 1 1 2.8 0v.06a1.2 1.2 0 0 0 .7 1.1 1.2 1.2 0 0 0 1.3-.2l.04-.04a1.4 1.4 0 1 1 2 2l-.04.04a1.2 1.2 0 0 0-.2 1.3v.05a1.2 1.2 0 0 0 1.1.7h.12a1.4 1.4 0 1 1 0 2.8h-.06a1.2 1.2 0 0 0-1.1.7Z" />
+              </svg>
+              <span>{locale === 'en' ? 'Settings' : '系統設定'}</span>
             </button>
           </div>
         </aside>
@@ -727,6 +992,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
             >
               {/* 圖 1（左視窗） */}
               <section
+                data-export-pane="pane-1"
                 onPointerDownCapture={() => setActivePane('pane-1')}
                 style={{
                   flexBasis:
@@ -795,6 +1061,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
 
               {/* 圖 2（右視窗） */}
               <section
+                data-export-pane="pane-2"
                 onPointerDownCapture={() => setActivePane('pane-2')}
                 style={{
                   flexBasis:
@@ -883,6 +1150,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
                     return (
                       <section
                         key={paneId}
+                        data-export-pane={paneId}
                         onPointerDownCapture={() => setActivePane(paneId)}
                         className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-slate-50 dark:bg-slate-950"
                       >
@@ -1050,6 +1318,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
                     return (
                       <section
                         key={paneId}
+                        data-export-pane={paneId}
                         onPointerDownCapture={() => setActivePane(paneId)}
                         className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-slate-50 dark:bg-slate-950"
                       >
@@ -1157,21 +1426,23 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
               </div>
             </div>
           ) : (
-            <WorkspacePaneProvider
-              paneId="pane-1"
-              isActive
-              isSplitView={false}
-              layoutCount={1}
-              cleanPreview={cleanPreview}
-            >
-              {LeftComponent ? (
-                <LeftComponent />
-              ) : (
-                <div className="flex flex-1 items-center justify-center p-8 text-slate-500">
-                  {t.emptyWorkspace}
-                </div>
-              )}
-            </WorkspacePaneProvider>
+            <div data-export-pane="pane-1" className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <WorkspacePaneProvider
+                paneId="pane-1"
+                isActive
+                isSplitView={false}
+                layoutCount={1}
+                cleanPreview={cleanPreview}
+              >
+                {LeftComponent ? (
+                  <LeftComponent />
+                ) : (
+                  <div className="flex flex-1 items-center justify-center p-8 text-slate-500">
+                    {t.emptyWorkspace}
+                  </div>
+                )}
+              </WorkspacePaneProvider>
+            </div>
           )}
         </main>
       </div>
@@ -1182,7 +1453,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
           role="dialog"
           aria-modal="true"
           aria-label={t.modalAriaLabel}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
           onClick={() => setInstallModalOpen(false)}
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
@@ -1191,7 +1462,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
           }}
         >
           <div
-            className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
+            className="animate-modal-spring max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
@@ -1301,7 +1572,43 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
         </div>
       ) : null}
 
+      {/* 破曉日光降下 / 夜幕降臨 全畫面柔光過場（純 GPU，不擋點擊） */}
+      {themeCurtain ? (
+        <div
+          key={themeCurtain.seq}
+          aria-hidden="true"
+          className={`pointer-events-none fixed inset-0 z-[80] ${
+            themeCurtain.kind === 'sunrise'
+              ? 'theme-curtain-sunrise'
+              : 'theme-curtain-nightfall'
+          }`}
+        />
+      ) : null}
+
       <HelpManualModal open={helpManualOpen} onClose={() => setHelpManualOpen(false)} />
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onOpenButtonLab={() => setButtonLabOpen(true)}
+      />
+      <ButtonLabModal open={buttonLabOpen} onClose={() => setButtonLabOpen(false)} />
+      {exportStudioOpen ? (
+        <ExportStudioModal
+          open={exportStudioOpen}
+          onClose={() => setExportStudioOpen(false)}
+          panes={visiblePaneIds.map((paneId, idx): ExportPaneEntry => {
+            const tool = getToolByPane(paneId);
+            const localized = tool && locale === 'en' ? TOOL_NAME_EN[tool.id] : undefined;
+            return {
+              paneId,
+              index: idx + 1,
+              toolId: tool?.id ?? null,
+              toolName: tool ? (localized?.name ?? tool.name) : null,
+              isActive: effectiveActivePane === paneId,
+            };
+          })}
+        />
+      ) : null}
     </div>
   );
 }

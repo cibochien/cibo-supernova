@@ -80,9 +80,9 @@ export function InputPanel({
             />
             <button
               type="submit"
-              className="shrink-0 self-start rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
+              className="btn-craft-swiss shrink-0 self-start rounded-lg border border-zinc-900 px-4 py-2 font-mono text-xs font-bold text-zinc-900 hover:text-white dark:border-zinc-200 dark:text-zinc-100 dark:hover:text-zinc-950"
             >
-              {isEn ? 'Build Tree' : '套用建樹'}
+              <span className="relative z-10">{isEn ? 'Build Tree' : '套用建樹'}</span>
             </button>
           </div>
         </form>
@@ -119,7 +119,7 @@ export function InputPanel({
             <button
               type="button"
               onClick={() => onGenerateRandom(randomCount, randomShape)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100"
+              className="btn-craft-keycap rounded-lg border border-zinc-900 bg-zinc-100 px-3 py-1.5 font-mono text-xs font-bold text-zinc-900 dark:border-zinc-500 dark:bg-zinc-800 dark:text-zinc-100"
             >
               {isEn ? 'Generate' : '隨機產生'}
             </button>

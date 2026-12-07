@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Locale } from './i18n';
+import { usePreferences } from './preferences';
 
 interface PaneEmptyPickerProps {
   readonly locale: Locale;
@@ -23,6 +24,8 @@ const GRAPH_SUB_OPTIONS = [
 ] as const;
 
 export function PaneEmptyPicker({ locale, paneNumber, onSelect }: PaneEmptyPickerProps) {
+  const { uiSkin } = usePreferences();
+  const isClassic = uiSkin === 'default';
   const isEn = locale === 'en';
   const [expanded, setExpanded] = useState<CategoryKey>(null);
 
@@ -33,20 +36,41 @@ export function PaneEmptyPicker({ locale, paneNumber, onSelect }: PaneEmptyPicke
           {isEn ? `View ${paneNumber} · Choose Canvas` : `圖 ${paneNumber}・選擇要開啟的畫布`}
         </p>
 
-        {/* 三顆正方形圓角大按鈕：樹狀 / 圖論 / 自由樹 */}
+        {/* 三顆微液態柔霧玻璃正方形大按鈕（0 Emoji、幾何線框 SVG、與小玻璃膠囊拉開層次） */}
         <div className="mt-4 grid grid-cols-3 gap-3">
           <button
             type="button"
             onClick={() => setExpanded((prev) => (prev === 'tree-visualizer' ? null : 'tree-visualizer'))}
-            className={`group flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+            className={`liquid-glass-soft group flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl p-4 ${
               expanded === 'tree-visualizer'
-                ? 'border-indigo-400 bg-indigo-50/80 text-indigo-900 shadow-sm dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-100'
-                : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
+                ? 'ring-2 ring-zinc-900/70 dark:ring-zinc-100/70'
+                : ''
             }`}
           >
-            <span className="text-2xl transition-transform duration-200 group-hover:scale-110">🌳</span>
-            <span className="text-xs font-extrabold">{isEn ? 'Tree' : '樹狀圖'}</span>
-            <span className="text-[10px] font-medium text-slate-400">
+            {isClassic ? (
+              <span className="text-2xl transition-transform duration-200 group-hover:scale-110">🌳</span>
+            ) : (
+              <svg
+                width="26"
+                height="26"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-zinc-800 transition-transform duration-200 group-hover:scale-110 dark:text-zinc-100"
+              >
+                <circle cx="12" cy="5" r="2.5" />
+                <circle cx="6" cy="18" r="2.5" />
+                <circle cx="18" cy="18" r="2.5" />
+                <path d="M10.8 7.2 7.2 15.8M13.2 7.2l3.6 8.6" />
+              </svg>
+            )}
+            <span className="text-xs font-extrabold text-zinc-900 dark:text-zinc-100">
+              {isEn ? 'Tree' : '樹狀圖'}
+            </span>
+            <span className="font-mono text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
               {isEn ? '4 modes ▾' : '4 種視圖 ▾'}
             </span>
           </button>
@@ -54,15 +78,37 @@ export function PaneEmptyPicker({ locale, paneNumber, onSelect }: PaneEmptyPicke
           <button
             type="button"
             onClick={() => setExpanded((prev) => (prev === 'graph-visualizer' ? null : 'graph-visualizer'))}
-            className={`group flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+            className={`liquid-glass-soft group flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl p-4 ${
               expanded === 'graph-visualizer'
-                ? 'border-indigo-400 bg-indigo-50/80 text-indigo-900 shadow-sm dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-100'
-                : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
+                ? 'ring-2 ring-zinc-900/70 dark:ring-zinc-100/70'
+                : ''
             }`}
           >
-            <span className="text-2xl transition-transform duration-200 group-hover:scale-110">🕸️</span>
-            <span className="text-xs font-extrabold">{isEn ? 'Graph' : '圖論'}</span>
-            <span className="text-[10px] font-medium text-slate-400">
+            {isClassic ? (
+              <span className="text-2xl transition-transform duration-200 group-hover:scale-110">🕸️</span>
+            ) : (
+              <svg
+                width="26"
+                height="26"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-zinc-800 transition-transform duration-200 group-hover:scale-110 dark:text-zinc-100"
+              >
+                <circle cx="6" cy="6" r="2.3" />
+                <circle cx="18" cy="7" r="2.3" />
+                <circle cx="7" cy="18" r="2.3" />
+                <circle cx="17" cy="17" r="2.3" />
+                <path d="M8.2 6.2 15.7 6.8M6.2 8.3 6.8 15.7M17.8 9.3 17.2 14.7M9.3 17.8 14.7 17.2M8 7.8l7.4 7.6" />
+              </svg>
+            )}
+            <span className="text-xs font-extrabold text-zinc-900 dark:text-zinc-100">
+              {isEn ? 'Graph' : '圖論'}
+            </span>
+            <span className="font-mono text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
               {isEn ? '3 modes ▾' : '3 種模式 ▾'}
             </span>
           </button>
@@ -70,19 +116,41 @@ export function PaneEmptyPicker({ locale, paneNumber, onSelect }: PaneEmptyPicke
           <button
             type="button"
             onClick={() => onSelect('free-tree')}
-            className="group flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 transition duration-200 hover:-translate-y-0.5 hover:border-indigo-400 hover:bg-indigo-50/50 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-indigo-500"
+            className="liquid-glass-soft group flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl p-4"
           >
-            <span className="text-2xl transition-transform duration-200 group-hover:scale-110">✨</span>
-            <span className="text-xs font-extrabold">{isEn ? 'Free Tree' : '自由樹'}</span>
-            <span className="text-[10px] font-medium text-slate-400">
-              {isEn ? 'Open now →' : '直接進入 →'}
+            {isClassic ? (
+              <span className="text-2xl transition-transform duration-200 group-hover:scale-110">✨</span>
+            ) : (
+              <svg
+                width="26"
+                height="26"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-zinc-800 transition-transform duration-200 group-hover:scale-110 dark:text-zinc-100"
+              >
+                <circle cx="12" cy="5" r="2.3" />
+                <circle cx="5" cy="17" r="2.2" />
+                <circle cx="12" cy="18" r="2.2" />
+                <circle cx="19" cy="17" r="2.2" />
+                <path d="M10.6 7 6.4 15M12 7.3v8.5M13.4 7l4.2 8" />
+              </svg>
+            )}
+            <span className="text-xs font-extrabold text-zinc-900 dark:text-zinc-100">
+              {isEn ? 'Free Tree' : '自由樹'}
+            </span>
+            <span className="font-mono text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+              {isEn ? 'Open →' : '直接進入 →'}
             </span>
           </button>
         </div>
 
-        {/* 細項選擇抽屜卡片 */}
+        {/* 細項選擇抽屜卡片（帶彈簧縮放進場） */}
         {expanded === 'tree-visualizer' ? (
-          <div className="mt-4 grid grid-cols-2 gap-2 text-left">
+          <div className="animate-modal-spring mt-4 grid grid-cols-2 gap-2 text-left">
             {TREE_SUB_OPTIONS.map((opt) => (
               <button
                 key={opt.id}

@@ -10,6 +10,7 @@ function jitterFreq(baseHz: number, range = 0.035): number {
 }
 
 export type ToneKind = 'step' | 'found' | 'not-found' | 'swap' | 'delete';
+export type UiSoundLayer = 'shell' | 'tab' | 'action' | 'danger';
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') {
@@ -137,4 +138,101 @@ export function playUiClick(volume = 0.7): void {
   gain.connect(ctx.destination);
   osc.start(now);
   osc.stop(now + 0.03);
+}
+
+/**
+ * 參考 SND.dev / Soft Snap 的低頻「軟卡榫」觸覺音（約 18ms），適合機械鍵帽、切頁籤與連線對齊。
+ */
+export function playSoftSnap(volume = 0.7): void {
+  if (volume <= 0) {
+    return;
+  }
+  const ctx = getAudioContext();
+  if (!ctx) {
+    return;
+  }
+  const v = Math.min(1, Math.max(0, volume));
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(jitterFreq(340, 0.035), now);
+  osc.frequency.exponentialRampToValueAtTime(jitterFreq(130, 0.035), now + 0.018);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.16 * v, now + 0.002);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.02);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.024);
+}
+
+/**
+ * Layer 1（頂部殼層／全域開關）：清脆通透的水晶玻璃微滴答（約 16ms）。
+ */
+export function playShellTick(volume = 0.7): void {
+  if (volume <= 0) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const v = Math.min(1, Math.max(0, volume));
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(jitterFreq(1480, 0.03), now);
+  osc.frequency.exponentialRampToValueAtTime(jitterFreq(860, 0.03), now + 0.015);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.09 * v, now + 0.002);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.017);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.02);
+}
+
+/**
+ * Layer 4（刪除／清空等危險操作）：低沉收斂的觸覺鈍擊音（約 32ms）。
+ */
+export function playDangerThud(volume = 0.7): void {
+  if (volume <= 0) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const v = Math.min(1, Math.max(0, volume));
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(jitterFreq(210, 0.03), now);
+  osc.frequency.exponentialRampToValueAtTime(jitterFreq(92, 0.03), now + 0.03);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.18 * v, now + 0.003);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.034);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.038);
+}
+
+/**
+ * 依 UI 層級播放對應的觸覺音效（每層皆具獨特音色與 ±3.5% Multi-sampled 音高微調）。
+ */
+export function playLayeredUiSound(layer: UiSoundLayer, volume = 0.7): void {
+  if (layer === 'shell') {
+    playShellTick(volume);
+  } else if (layer === 'tab') {
+    playSoftSnap(volume);
+  } else if (layer === 'danger') {
+    playDangerThud(volume);
+  } else {
+    playUiClick(volume);
+  }
 }

@@ -9,10 +9,23 @@
   --ease-gentle: cubic-bezier(0.37, 0, 0.63, 1);
 }
 
+@keyframes backdrop-fade-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
 @keyframes modal-spring-in {
   0% {
     opacity: 0;
-    transform: translateY(8px) scale(0.96);
+    transform: translateY(10px) scale(0.91);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.012);
   }
   100% {
     opacity: 1;
@@ -20,8 +33,701 @@
   }
 }
 
+.animate-backdrop-fade {
+  animation: backdrop-fade-in 200ms var(--ease-snappy) forwards;
+}
+
 .animate-modal-spring {
-  animation: modal-spring-in 220ms var(--ease-snappy) forwards;
+  animation: modal-spring-in 280ms var(--ease-spring) forwards;
+}
+
+/* 去 AI 感四款高質感極簡按鍵原型（嚴守 O(1) GPU transform / opacity） */
+.btn-craft-linear {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    0 1px 2px rgba(15, 23, 42, 0.08);
+  transition:
+    transform 120ms var(--ease-snappy),
+    box-shadow 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+.dark .btn-craft-linear {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 1px 3px rgba(0, 0, 0, 0.45);
+}
+.btn-craft-linear:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* 自動整理箭頭 360° 彈性旋轉（純 GPU transform，O(1)） */
+@keyframes spin-ccw-once {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(-360deg);
+  }
+}
+
+.icon-spin-ccw {
+  display: inline-block;
+  transform-origin: center;
+  transition: transform 420ms var(--ease-spring);
+}
+
+.group\/spin:hover .icon-spin-ccw {
+  transform: rotate(-360deg);
+}
+
+.icon-spin-ccw-triggered {
+  animation: spin-ccw-once 460ms var(--ease-spring);
+}
+
+/* 齒輪靠近旋轉（純 GPU transform，O(1)） */
+.gear-spin-icon {
+  transform-origin: center;
+  transition: transform 520ms var(--ease-spring);
+}
+.group\/gear:hover .gear-spin-icon {
+  transform: rotate(90deg);
+}
+.group\/gear:active .gear-spin-icon {
+  transform: rotate(135deg) scale(0.92);
+}
+
+/* 頂部微互動粒子與圖示戲法（純 GPU transform / opacity，O(1)） */
+@keyframes float-mini-pop-1 {
+  0% {
+    opacity: 0;
+    transform: translate(0, 2px) scale(0.4) rotate(-14deg);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(-5px, -8px) scale(1) rotate(-10deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-7px, -13px) scale(0.75) rotate(-18deg);
+  }
+}
+
+@keyframes float-mini-pop-2 {
+  0% {
+    opacity: 0;
+    transform: translate(0, 2px) scale(0.4) rotate(12deg);
+  }
+  50% {
+    opacity: 0.95;
+    transform: translate(6px, -9px) scale(0.92) rotate(16deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(8px, -14px) scale(0.7) rotate(22deg);
+  }
+}
+
+@keyframes download-arrow-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(2.5px);
+  }
+  75% {
+    transform: translateY(-0.5px);
+  }
+}
+
+.micro-particle-1,
+.micro-particle-2 {
+  pointer-events: none;
+  opacity: 0;
+}
+
+.group\/spark:hover .micro-particle-1,
+.group\/help:hover .micro-particle-1 {
+  animation: float-mini-pop-1 950ms var(--ease-snappy) infinite;
+}
+
+.group\/spark:hover .micro-particle-2,
+.group\/help:hover .micro-particle-2 {
+  animation: float-mini-pop-2 1050ms var(--ease-snappy) 180ms infinite;
+}
+
+.group\/dl:hover .dl-arrow-part {
+  animation: download-arrow-bob 720ms var(--ease-spring) infinite;
+}
+
+/* 太陽 ↔ 月亮 靠近預覽切換 */
+.theme-glyph-curr,
+.theme-glyph-next {
+  transition:
+    transform 300ms var(--ease-spring),
+    opacity 220ms ease;
+}
+.theme-glyph-next {
+  opacity: 0;
+  transform: scale(0.45) rotate(40deg);
+}
+.group\/theme:hover .theme-glyph-curr {
+  opacity: 0;
+  transform: scale(0.45) rotate(-40deg);
+}
+.group\/theme:hover .theme-glyph-next {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+/* EN ↔ 中 靠近翻轉預覽 */
+.lang-curr,
+.lang-next {
+  transition:
+    transform 260ms var(--ease-spring),
+    opacity 200ms ease;
+}
+.lang-next {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.group\/lang:hover .lang-curr {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+.group\/lang:hover .lang-next {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 黑白切換過場：太陽光破曉降下 vs 夜幕降臨（純 GPU transform + opacity，O(1)） */
+@keyframes theme-sunrise-descend {
+  0% {
+    opacity: 0;
+    transform: translateY(-45%) scaleY(0.85);
+  }
+  28% {
+    opacity: 0.92;
+    transform: translateY(0%) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(18%) scaleY(1.05);
+  }
+}
+
+@keyframes theme-nightfall-descend {
+  0% {
+    opacity: 0;
+    transform: translateY(-55%);
+  }
+  32% {
+    opacity: 0.92;
+    transform: translateY(0%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(12%);
+  }
+}
+
+.theme-curtain-sunrise {
+  background: radial-gradient(
+    115% 75% at 50% 0%,
+    rgba(254, 240, 138, 0.72) 0%,
+    rgba(251, 191, 36, 0.36) 38%,
+    rgba(255, 251, 235, 0.14) 70%,
+    transparent 100%
+  );
+  animation: theme-sunrise-descend 620ms var(--ease-snappy) forwards;
+}
+
+.theme-curtain-nightfall {
+  background: linear-gradient(
+    180deg,
+    rgba(9, 9, 11, 0.82) 0%,
+    rgba(24, 24, 48, 0.56) 45%,
+    rgba(15, 23, 42, 0.22) 78%,
+    transparent 100%
+  );
+  animation: theme-nightfall-descend 620ms var(--ease-snappy) forwards;
+}
+
+/* 面板與抽屜絲滑收合容器（grid-template-rows 0fr <-> 1fr） */
+.collapse-grid {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 260ms var(--ease-snappy),
+    opacity 200ms ease;
+}
+.collapse-grid[data-collapsed='true'] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+.collapse-grid > .collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* 精美播放 / 暫停幾何形變與點擊微光環（純 GPU transform / opacity，O(1)） */
+@keyframes play-ring-burst {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+.play-ring-pulse {
+  animation: play-ring-burst 420ms var(--ease-snappy) forwards;
+}
+
+.play-glyph-layer {
+  transform-origin: center;
+  transition:
+    transform 280ms var(--ease-spring),
+    opacity 200ms var(--ease-snappy);
+}
+
+.btn-craft-keycap {
+  box-shadow: 0 2.5px 0 0 #18181b;
+  transition:
+    transform 90ms var(--ease-snappy),
+    box-shadow 90ms var(--ease-snappy),
+    background-color 140ms ease;
+}
+.dark .btn-craft-keycap {
+  box-shadow: 0 2.5px 0 0 #000000;
+}
+.btn-craft-keycap:hover {
+  transform: translateY(-0.5px);
+  box-shadow: 0 3px 0 0 #18181b;
+}
+.btn-craft-keycap:active {
+  transform: translateY(2px);
+  box-shadow: 0 0.5px 0 0 #18181b;
+}
+
+.btn-craft-sheen {
+  position: relative;
+  overflow: hidden;
+  transition: transform 140ms var(--ease-spring), background-color 150ms ease;
+}
+.btn-craft-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.24) 50%,
+    transparent 80%
+  );
+  transform: translateX(-115%);
+  transition: transform 820ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.btn-craft-sheen:hover::after {
+  transform: translateX(115%);
+}
+.btn-craft-sheen:active {
+  transform: scale(0.96);
+}
+
+.btn-craft-swiss {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 120ms var(--ease-snappy);
+}
+.btn-craft-swiss::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.btn-craft-swiss:hover::before {
+  transform: scaleX(1);
+}
+.btn-craft-swiss:active {
+  transform: scale(0.97);
+}
+
+/* E. 磁吸微拉扯按鈕（單元素 GPU transform，O(1)） */
+.btn-craft-magnetic {
+  transition: transform 240ms var(--ease-spring), background-color 160ms ease, border-color 160ms ease;
+}
+
+/* G. 長按防誤刪流暢填色 */
+.btn-hold-fill {
+  transform-origin: left;
+  transition: transform 780ms linear;
+}
+
+/* Apple 液態玻璃（Liquid Glass — iOS 26 / macOS Tahoe 光學折射質感）
+   使用 @layer components 確保絕不覆蓋 Tailwind 的 absolute / fixed 定位工具類 */
+@layer components {
+  .liquid-glass {
+    position: relative;
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.48) 0%,
+      rgba(255, 255, 255, 0.22) 55%,
+      rgba(255, 255, 255, 0.36) 100%
+    );
+    backdrop-filter: blur(22px) saturate(210%) brightness(1.06);
+    -webkit-backdrop-filter: blur(22px) saturate(210%) brightness(1.06);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow:
+      inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.96),
+      inset 1px 0 1px 0 rgba(255, 255, 255, 0.55),
+      inset 0 -1.5px 2px 0 rgba(15, 23, 42, 0.08),
+      inset -1px 0 1px 0 rgba(148, 163, 184, 0.22),
+      0 10px 28px -8px rgba(15, 23, 42, 0.16),
+      0 2px 6px -1px rgba(15, 23, 42, 0.06);
+  }
+
+  .liquid-glass::before {
+    content: '';
+    position: absolute;
+    inset: 1px 4px auto 4px;
+    height: 46%;
+    border-radius: 9999px;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(255, 255, 255, 0.08) 100%
+    );
+    pointer-events: none;
+  }
+
+  /* 追尋滑鼠的動態折射光斑（透過 --lg-x / --lg-y 直接驅動 GPU，零 React 重繪 O(1)） */
+  .liquid-glass::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      110px circle at var(--lg-x, 50%) var(--lg-y, 25%),
+      rgba(255, 255, 255, 0.68) 0%,
+      rgba(255, 255, 255, 0.22) 38%,
+      transparent 72%
+    );
+    opacity: 0;
+    transition: opacity 220ms ease;
+    pointer-events: none;
+  }
+
+  .liquid-glass:hover::after {
+    opacity: 1;
+  }
+
+  .dark .liquid-glass {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.14) 0%,
+      rgba(24, 24, 27, 0.38) 55%,
+      rgba(255, 255, 255, 0.08) 100%
+    );
+    backdrop-filter: blur(24px) saturate(200%) brightness(1.12);
+    -webkit-backdrop-filter: blur(24px) saturate(200%) brightness(1.12);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow:
+      inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.36),
+      inset 1px 0 1px 0 rgba(255, 255, 255, 0.16),
+      inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.45),
+      0 14px 32px -10px rgba(0, 0, 0, 0.72);
+  }
+
+  .dark .liquid-glass::before {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.02) 100%
+    );
+  }
+
+  .dark .liquid-glass::after {
+    background: radial-gradient(
+      120px circle at var(--lg-x, 50%) var(--lg-y, 25%),
+      rgba(255, 255, 255, 0.32) 0%,
+      rgba(255, 255, 255, 0.08) 42%,
+      transparent 72%
+    );
+  }
+
+  @keyframes liquid-glass-rebound {
+    0% {
+      transform: scale(0.91);
+    }
+    45% {
+      transform: scale(1.07);
+    }
+    75% {
+      transform: scale(0.985);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  .liquid-glass-btn {
+    position: relative;
+    z-index: 1;
+    transition:
+      transform 240ms var(--ease-spring),
+      background-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .liquid-glass-btn:hover {
+    transform: scale(1.04);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  }
+
+  .dark .liquid-glass-btn:hover {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+
+  .liquid-glass-btn:active {
+    transform: scale(0.91);
+    transition-duration: 70ms;
+  }
+
+  .liquid-glass-rebound {
+    animation: liquid-glass-rebound 380ms var(--ease-spring);
+  }
+
+  /* Tier 2：微液態柔霧玻璃（Satin Soft Glass）— 專為大顆按鍵／大卡片設計，低調有層次不搶戲 */
+  .liquid-glass-soft {
+    position: relative;
+    background: linear-gradient(
+      165deg,
+      rgba(255, 255, 255, 0.86) 0%,
+      rgba(248, 250, 252, 0.72) 100%
+    );
+    backdrop-filter: blur(12px) saturate(135%);
+    -webkit-backdrop-filter: blur(12px) saturate(135%);
+    border: 1px solid rgba(228, 228, 231, 0.9);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.92),
+      0 4px 14px -6px rgba(15, 23, 42, 0.08),
+      0 1px 2px rgba(15, 23, 42, 0.04);
+    transition:
+      transform 220ms var(--ease-spring),
+      box-shadow 220ms ease,
+      border-color 180ms ease,
+      background-color 180ms ease;
+  }
+
+  .liquid-glass-soft:hover {
+    transform: translateY(-2px) scale(1.015);
+    border-color: rgba(161, 161, 170, 0.75);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 1),
+      0 10px 24px -10px rgba(15, 23, 42, 0.14);
+  }
+
+  .liquid-glass-soft:active {
+    transform: translateY(0px) scale(0.975);
+    transition-duration: 80ms;
+  }
+
+  .dark .liquid-glass-soft {
+    background: linear-gradient(
+      165deg,
+      rgba(39, 39, 42, 0.74) 0%,
+      rgba(24, 24, 27, 0.66) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+      0 6px 18px -8px rgba(0, 0, 0, 0.55);
+  }
+
+  .dark .liquid-glass-soft:hover {
+    border-color: rgba(255, 255, 255, 0.22);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
+      0 12px 26px -10px rgba(0, 0, 0, 0.72);
+  }
+}
+
+/* ==========================================================================
+   去 AI 感三套整體視覺皮膚（背景色 × 畫布微點陣 × 字體與等寬數字 × 字色層級）
+   透過 html[data-skin] 即時切換，純 CSS 變數零重算 O(1)
+   ========================================================================== */
+
+/* 方案 1：Apple Precision / Warm Paper（溫潤象牙紙白 × 曜石黑 × SF Pro × 蘋果藍單點） */
+html[data-skin='apple'] {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang TC', 'Noto Sans TC', sans-serif;
+  letter-spacing: -0.012em;
+  font-variant-numeric: tabular-nums;
+}
+html[data-skin='apple'] .btn-craft-linear {
+  border-radius: 0.75rem;
+}
+html[data-skin='apple'] header {
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+}
+html[data-skin='apple']:not(.dark) header {
+  background-color: rgba(247, 245, 240, 0.8) !important;
+}
+html[data-skin='apple'].dark header {
+  background-color: rgba(9, 9, 11, 0.8) !important;
+}
+html[data-skin='apple']:not(.dark) body,
+html[data-skin='apple']:not(.dark) .bg-slate-50,
+html[data-skin='apple']:not(.dark) .bg-slate-100 {
+  background-color: #f7f5f0 !important;
+  color: #1d1d1f;
+}
+html[data-skin='apple']:not(.dark) main,
+html[data-skin='apple']:not(.dark) [data-export-canvas='true'] {
+  background-image: radial-gradient(rgba(29, 29, 31, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+html[data-skin='apple'].dark body,
+html[data-skin='apple'].dark .bg-slate-50,
+html[data-skin='apple'].dark .bg-slate-100,
+html[data-skin='apple'].dark .dark\:bg-slate-900 {
+  background-color: #09090b !important;
+  color: #f5f5f7;
+}
+html[data-skin='apple'].dark main,
+html[data-skin='apple'].dark [data-export-canvas='true'] {
+  background-image: radial-gradient(rgba(245, 245, 247, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+html[data-skin='apple']:not(.dark) .text-indigo-600,
+html[data-skin='apple']:not(.dark) .text-indigo-700 {
+  color: #0071e3 !important;
+}
+html[data-skin='apple'].dark .text-indigo-600,
+html[data-skin='apple'].dark .text-indigo-700,
+html[data-skin='apple'].dark .text-indigo-400,
+html[data-skin='apple'].dark .text-indigo-300 {
+  color: #2997ff !important;
+}
+
+/* 方案 2：Linear / Vercel Geist（極致純白 × 純黑高對比 × 銳利 1px 髮絲線） */
+html[data-skin='geist'] {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang TC', sans-serif;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+html[data-skin='geist'] .btn-craft-linear {
+  border-radius: 0.375rem;
+  box-shadow: none;
+}
+html[data-skin='geist'].dark .btn-craft-linear {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+html[data-skin='geist'].dark .btn-craft-linear:hover {
+  border-color: rgba(255, 255, 255, 0.32);
+}
+html[data-skin='geist']:not(.dark) body,
+html[data-skin='geist']:not(.dark) .bg-slate-50,
+html[data-skin='geist']:not(.dark) .bg-slate-100 {
+  background-color: #ffffff !important;
+  color: #09090b;
+}
+html[data-skin='geist']:not(.dark) .bg-slate-100\/90 {
+  background-color: #f4f4f5 !important;
+}
+html[data-skin='geist'].dark body,
+html[data-skin='geist'].dark .bg-slate-50,
+html[data-skin='geist'].dark .bg-slate-100,
+html[data-skin='geist'].dark .dark\:bg-slate-900 {
+  background-color: #000000 !important;
+  color: #fafafa;
+}
+html[data-skin='geist'].dark .border-slate-200,
+html[data-skin='geist'].dark .dark\:border-slate-700 {
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+html[data-skin='geist']:not(.dark) .text-indigo-600,
+html[data-skin='geist']:not(.dark) .text-indigo-700 {
+  color: #09090b !important;
+}
+html[data-skin='geist'].dark .text-indigo-600,
+html[data-skin='geist'].dark .text-indigo-700,
+html[data-skin='geist'].dark .text-indigo-400,
+html[data-skin='geist'].dark .text-indigo-300 {
+  color: #ffffff !important;
+}
+
+/* 方案 3：Teenage Engineering / Swiss（工業暖灰 × 國際橘 × 等寬工程字體 × 機械鍵帽手感） */
+html[data-skin='swiss'] {
+  font-family: 'SF Mono', 'JetBrains Mono', ui-monospace, 'PingFang TC', monospace;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+html[data-skin='swiss'] .btn-craft-linear {
+  border-radius: 0.375rem;
+  box-shadow: 0 2px 0 0 rgba(28, 25, 23, 0.85);
+}
+html[data-skin='swiss'].dark .btn-craft-linear {
+  box-shadow: 0 2px 0 0 rgba(0, 0, 0, 0.95);
+}
+html[data-skin='swiss'] .btn-craft-linear:active {
+  transform: translateY(1.5px);
+  box-shadow: 0 0.5px 0 0 rgba(28, 25, 23, 0.85);
+}
+html[data-skin='swiss'] .liquid-glass-soft {
+  border-radius: 0.75rem;
+  border-color: rgba(28, 25, 23, 0.32);
+  box-shadow: 0 3px 0 0 rgba(28, 25, 23, 0.22);
+}
+html[data-skin='swiss'].dark .liquid-glass-soft {
+  border-color: rgba(232, 230, 225, 0.22);
+  box-shadow: 0 3px 0 0 rgba(0, 0, 0, 0.8);
+}
+html[data-skin='swiss']:not(.dark) body,
+html[data-skin='swiss']:not(.dark) .bg-slate-50,
+html[data-skin='swiss']:not(.dark) .bg-slate-100 {
+  background-color: #eceae4 !important;
+  color: #1c1917;
+}
+html[data-skin='swiss']:not(.dark) main,
+html[data-skin='swiss']:not(.dark) [data-export-canvas='true'] {
+  background-image: radial-gradient(rgba(28, 25, 23, 0.16) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+html[data-skin='swiss'].dark body,
+html[data-skin='swiss'].dark .bg-slate-50,
+html[data-skin='swiss'].dark .bg-slate-100,
+html[data-skin='swiss'].dark .dark\:bg-slate-900 {
+  background-color: #141413 !important;
+  color: #e8e6e1;
+}
+html[data-skin='swiss'].dark main,
+html[data-skin='swiss'].dark [data-export-canvas='true'] {
+  background-image: radial-gradient(rgba(232, 230, 225, 0.09) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+html[data-skin='swiss'] .text-indigo-600,
+html[data-skin='swiss'] .text-indigo-700,
+html[data-skin='swiss'].dark .text-indigo-400,
+html[data-skin='swiss'].dark .text-indigo-300 {
+  color: #ff5500 !important;
+}
+html[data-skin='swiss'] .bg-indigo-600 {
+  background-color: #ff5500 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

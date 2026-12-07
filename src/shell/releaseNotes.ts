@@ -1,0 +1,130 @@
+export interface ReleaseLogEntry {
+  readonly version: string;
+  readonly date: string;
+  readonly titleZh: string;
+  readonly titleEn: string;
+  readonly highlightsZh: readonly string[];
+  readonly highlightsEn: readonly string[];
+}
+
+/**
+ * 精簡版全歷程更新日誌（v0.1.0 ～ v0.4.0），供設定中心直接查閱。
+ */
+export const RELEASE_NOTES: readonly ReleaseLogEntry[] = [
+  {
+    version: '0.4.0',
+    date: '2026-12-08',
+    titleZh: '四大個性主題 × 雙層液態玻璃 × 分層音效 × 統一匯出',
+    titleEn: '4 Distinct Themes · Liquid Glass · Layered Audio · Export Studio',
+    highlightsZh: [
+      '4 種鮮明視覺主題（經典 Slate Emoji / Apple 紙白 / Linear 極致 / Swiss 工業機械鍵帽），全數相容深淺色切換與破曉／夜幕過場。',
+      '雙層 Apple 液態玻璃（動態追光折射＋點擊彈性回彈＋大按鍵微霧玻璃層次）與頂部 6 顆專屬 Hover 微互動。',
+      '全站 4 層分層觸覺音效（殼層／頁籤／動作／危險）＋ 幾何 Play/Pause 形變鍵、滑動膠囊、複製變勾勾與長按防誤刪。',
+      '獨立「多頁面統一匯出（Export Studio）」支援勾選 1～4 圖批量匯出 PNG / SVG；新增設定中心（齒輪）與開發人員選項。',
+    ],
+    highlightsEn: [
+      '4 distinct themes (Classic Emoji / Apple Paper / Linear Geist / Swiss Keycap), all Light/Dark ready with sunrise/nightfall curtains.',
+      'Two-tier Apple Liquid Glass (cursor-tracking specular light, elastic rebound, satin soft glass) and 6 bespoke top-bar hover interactions.',
+      '4-layer acoustic UI hierarchy + morphing Play/Pause, sliding pills, copy-to-check morph, and hold-to-clear safety button.',
+      'Unified multi-pane Export Studio (batch PNG/SVG across 1–4 views), Settings Center with Changelog, and Developer Options.',
+    ],
+  },
+  {
+    version: '0.3.3',
+    date: '2026-12-08',
+    titleZh: '1～4 圖多工視窗 × 自由一般樹 × 操作說明書',
+    titleEn: '1–4 Multi-View Workspace · Free Tree · User Manual',
+    highlightsZh: [
+      '1 / 2 / 3 / 4 圖多工視窗（拖曳比例、單一放大／最小化、純淨預覽、多視窗同時播放與跨視窗複製貼上）。',
+      '三號工具「自由一般樹」：支援多棵樹森林、左鍵框選、右鍵平移、拉線防成環與一鍵自動整理。',
+      '全視圖 Hover `+ / ×` 編修、長按 2 秒彈簧改值（BST/堆積規則防呆）、雙語《操作說明書》與新手懸停提示開關。',
+    ],
+    highlightsEn: [
+      '1–4 multi-view workspace with resizable dividers, focus/minimize, Clean Preview, Sync Play, and cross-pane copy/paste.',
+      'Free General Tree tool: multi-branch forests, marquee select, right-drag pan, cycle-safe wire connect, and auto-layout.',
+      'Canvas hover +/× editing, 2s long-press spring edit with BST/Heap guards, bilingual User Manual, and Beginner Hints toggle.',
+    ],
+  },
+  {
+    version: '0.3.2',
+    date: '2026-12-05',
+    titleZh: '跨工具畫布統一 × O(V) 堆積優化 × 五平台下載',
+    titleEn: 'Unified Canvas · O(V) IndexedMinHeap · 5-Platform Downloads',
+    highlightsZh: [
+      '抽離共用縮放列、匯出與播放徽章；圖論補齊拖曳平移、滾輪縮放與右側資料結構抽屜。',
+      '升級 IndexedMinHeap（O(log V) 原地降鍵、O(V) 空間）並解耦拓撲與座標，拖曳節點演算法重算次數為 0。',
+      '下載中心擴充為 5 大平台（PWA / macOS / Windows / Android APK / Linux AppImage）。',
+    ],
+    highlightsEn: [
+      'Unified zoom bar, export, and play overlay; added pan/zoom and structure drawer to Graph Visualizer.',
+      'Upgraded to O(V) IndexedMinHeap and decoupled topology from coordinates for zero-recompute node dragging.',
+      'Expanded Download Center to 5 platforms (PWA, macOS, Windows, Android APK, Linux AppImage).',
+    ],
+  },
+  {
+    version: '0.3.1',
+    date: '2026-12-05',
+    titleZh: '共用播放列 × 演算法白話卡 × 對比精修',
+    titleEn: 'Shared PlaybackBar · Concept Cards · Contrast Polish',
+    highlightsZh: [
+      '統一樹狀圖與圖論的共用播放控制列、連續調速拉條與鍵盤快捷鍵。',
+      '圖論新增演算法名詞與複雜度白話卡，修正獨立 SVG/PNG 匯出樣式。',
+    ],
+    highlightsEn: [
+      'Unified PlaybackBar, continuous speed/volume sliders, and keyboard shortcuts across tools.',
+      'Added algorithm concept & complexity cards and fixed standalone SVG/PNG export styling.',
+    ],
+  },
+  {
+    version: '0.3.0',
+    date: '2026-12-05',
+    titleZh: '二號工具「圖論演算法模擬器」登場',
+    titleEn: 'Graph Algorithm Visualizer Launch',
+    highlightsZh: [
+      '實作 BFS、DFS、Dijkstra 最短路徑、Prim 與 Kruskal 最小生成樹（含並查集與負權重／有向圖防呆）。',
+      '建立跨工具 Web Audio 音效引擎與純 Reducer 單通道播放狀態機。',
+    ],
+    highlightsEn: [
+      'Implemented BFS, DFS, Dijkstra shortest path, and Prim/Kruskal MST with Union-Find and validation guards.',
+      'Built shared Web Audio synthesizer and pure-reducer playback state machine.',
+    ],
+  },
+  {
+    version: '0.2.1',
+    date: '2026-12-05',
+    titleZh: '完整中英雙語 × Cibo Supernova 品牌定名',
+    titleEn: 'Full Bilingual i18n · Cibo Supernova Rebrand',
+    highlightsZh: [
+      '補齊全區中英雙語與自動化詞典一致性測試，導入 Result<T, E> 與單一互斥播放狀態機。',
+      '正式定名 Cibo Supernova，版本號與跨平台下載連結改為單一事實來源自動同步。',
+    ],
+    highlightsEn: [
+      'Completed full bilingual support with automated key-parity tests and unified playback state machine.',
+      'Rebranded to Cibo Supernova with single-source-of-truth versioning.',
+    ],
+  },
+  {
+    version: '0.2.0',
+    date: '2026-12-05',
+    titleZh: 'Rust / Tauri 桌面引擎 × 深色模式 × 多格式匯入',
+    titleEn: 'Rust/Tauri Core · Dark Mode · Multi-Format Import',
+    highlightsZh: [
+      '導入 Rust 強型別核心（NodeId）與嚴格 Clippy 鐵閘，新增深色模式、語言切換與 .txt/.csv/.json 匯入。',
+    ],
+    highlightsEn: [
+      'Added Rust/Tauri native core with strict Clippy gates, Dark Mode, language toggle, and .txt/.csv/.json import.',
+    ],
+  },
+  {
+    version: '0.1.0',
+    date: '2026-12-04',
+    titleZh: '初代核心：樹狀圖視覺化模擬器誕生',
+    titleEn: 'Initial Release: Binary Tree Visualizer',
+    highlightsZh: [
+      '完成二元樹 O(N) 線性迭代排版、前中後層序走訪、BST/堆積增刪動畫、指標視圖與 LCRS 轉換。',
+    ],
+    highlightsEn: [
+      'Launched O(N) iterative tree layout, traversals, BST/Heap animations, pointer views, and LCRS conversion.',
+    ],
+  },
+];

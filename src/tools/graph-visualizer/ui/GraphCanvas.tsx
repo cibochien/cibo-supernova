@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { CanvasExportPill } from '../../../shell/CanvasExportPill';
 import { CanvasZoomBar } from '../../../shell/CanvasZoomBar';
-import { exportSimpleSvg } from '../../../shell/exportSimpleSvg';
 import { usePreferences } from '../../../shell/preferences';
 import { useLongPressEdit } from '../../../shell/useLongPressEdit';
 import type { GraphDictionary } from '../logic/i18n';
@@ -52,7 +50,6 @@ export function GraphCanvas({
   onMoveNode,
   onSelectNode,
   onCanvasAddNode,
-  onStatusMessage,
   showZoomBar = true,
   onQuickAddNeighbor,
   onQuickRenameNode,
@@ -73,7 +70,6 @@ export function GraphCanvas({
   const [editInput, setEditInput] = useState<string>('');
   const longPress = useLongPressEdit();
   const [draggingNodeId, setDraggingNodeId] = useState<string | null>(null);
-  const [exportingFormat, setExportingFormat] = useState<'svg' | 'png' | null>(null);
 
   const panOriginRef = useRef<{
     x: number;
@@ -273,17 +269,6 @@ export function GraphCanvas({
     }
   };
 
-  const handleExport = (format: 'svg' | 'png') => {
-    setExportingFormat(format);
-    void exportSimpleSvg(svgRef.current, format, 'graph-visualizer', 800, 480, locale)
-      .then((res) => {
-        onStatusMessage?.(res.message);
-      })
-      .finally(() => {
-        setExportingFormat(null);
-      });
-  };
-
   return (
     <div
       ref={containerRef}
@@ -336,13 +321,6 @@ export function GraphCanvas({
           </div>
         </>
       ) : null}
-
-      {/* 右下角：與樹狀圖完全一致的匯出膠囊（左灰 SVG ｜ 右靛藍 PNG） */}
-      <CanvasExportPill
-        exportingFormat={exportingFormat}
-        disabled={graph.nodes.length === 0}
-        onExport={handleExport}
-      />
 
       {graph.nodes.length === 0 ? (
         <div className="flex h-full w-full items-center justify-center p-8 text-center">

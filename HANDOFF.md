@@ -7,9 +7,9 @@
 ---
 
 ## 1. 目前專案狀態與驗證基線
-- **版本**：`v0.3.3`（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Tauri）
+- **版本**：`v0.4.0`（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Tauri）
 - **驗證指令**：`npm run verify`（`tsc --noEmit && eslint . && vitest run`）
-- **目前測試基線**：**24 個測試檔 / 100 項測試全數通過**，TypeScript 與 ESLint（含模組隔間鎖）零警告。
+- **目前測試基線**：**25 個測試檔 / 102 項測試全數通過**，TypeScript 與 ESLint（含模組隔間鎖）零警告。
 - **開發伺服器**：本機試玩可用 `npm run dev -- --port 5180`（避免與舊版快取或預設 `5173` 衝突）。
 
 ---
@@ -37,9 +37,16 @@
    - **去重與合併控制列**：移除樹狀圖重複的「💡 節點介紹」按鈕（統一收斂於 `4. 顯示與診斷`）、移除三工具重複的「🔍 縮放列」按鈕（統一由 `✨ 純淨預覽` 與多視窗 `showCornerLegend` 管理）；統一「點擊當前頁籤收合面板」至樹狀圖與圖論並將收合按鈕精簡為 `▴/▾`；將複製／貼上與多視窗放大／最小化整合為緊湊圖示膠囊；精簡頂部右側 `✨ / 佈局 / 🌙 / 中英` 避免換行。
    - **渲染與計算效能優化**：`TreeVisualizerTool` 的 `pointerLayout`、`flattenedList`、`classification`、`heapAnalysis` 改為依視圖／面板開關 **Lazy Memo**（並修復 `LinkedListView` 在單向鏈結串列模式誤判空樹的問題），並補齊 `syncPlaybackSignal` `useEffect` 依賴陣列；`ToolboxShell` 分割線拖曳加入 `requestAnimationFrame` 節流；`FreeTreeTool` 懸停路徑於未懸停時回傳常數 `EMPTY_STRING_SET`。
 5. **內建雙語《操作說明書》與因材施教「新手懸停提示」開關**（`src/shell/HelpManualModal.tsx`、`src/shell/BeginnerTip.tsx`、`src/shell/preferences.tsx`）：
-   - 頂部右側新增 `?` 入口，內含五大分頁（30 秒上手 / 樹狀圖與鏈結 / 圖論 / 自由一般樹 / 多視窗與快捷鍵）與 `localStorage` 持久化的「新手懸停提示」開關。
-   - 開啟時僅於精選進階按鍵（多視窗、純淨預覽、同時播放、框選/平移、自動整理）懸停浮現微提示卡，關閉時零額外 DOM 負擔，絕不與畫布節點微互動衝突。
-6. **UI 改善參考資料庫**：已整理存檔於 `UI_DESIGN_REFERENCES.md`。
+   - 頂部右側新增 `?` 入口，內含五大分頁與 `localStorage` 持久化的「新手懸停提示」開關。
+6. **去 AI 感視覺系統、雙層液態玻璃、四層分層音效與統一匯出（v0.3.3+）**：
+   - **4 種視覺主題 × 深淺黑白切換**：左側抽屜支援切換 `經典 Slate / Apple 紙白 / Linear 極致 / Swiss 工業`（4 × 2 = 8 種高對比組合，含點陣畫布、等寬數字與字體層級）。
+   - **雙層液態玻璃層次**：小浮動膠囊採 `.liquid-glass`（光學水鏡、追尋滑鼠動態折射光斑 `--lg-x/--lg-y`、點擊彈性回彈 `liquid-glass-rebound`）；大按鈕／選擇卡採 `.liquid-glass-soft`（柔霧微液態玻璃）。
+   - **四層分層觸覺音效**（`src/shell/sound.ts`）：全域事件委派自動依層級發聲（L1 頂部殼層水晶滴答 `playShellTick` / L2 頁籤軟卡榫 `playSoftSnap` / L3 動作微點擊 `playUiClick` / L4 危險鈍擊 `playDangerThud`，皆帶 $\pm 3.5\%$ Multi-sampled 音高抖動）。
+   - **情境搭配觸覺按鍵全面實裝**：幾何 Play/Pause 形變鍵（`PlayPauseButton`）、自動整理 360° 旋轉、瑞士反白（套用建樹）、機械鍵帽（隨機產生）、複製形變勾勾（樹狀圖 & 自由樹）、物理磁吸（新樹）、長按 0.8s 防誤刪（長按清空）、滑動膠囊（圖論頁籤 & 自由樹框選/平移）、0-Emoji 細線幾何 SVG、全站跳窗縮放過渡。
+   - **統一多頁面匯出（`ExportStudioModal.tsx`）**：從畫布右下角抽離為頂部單一下載圖示，支援勾選 1～4 個視窗批量匯出 PNG / SVG（含自由一般樹）。
+   - **系統設定齒輪與開發人員選項（`SettingsModal.tsx`）**：頂部右側新增細線齒輪鍵（與左側抽屜底部同步入口），集中管理主題／深淺／語言／新手提示，並內建可折疊的「開發人員選項」（收納 `UI Craft & Animation Lab` 與日後所有實驗性試錯設定）。
+   - **時間複雜度最終收斂**：`FreeTreeTool` 懸停路徑改複用 `nodeMap`（$O(N) \to O(H)$）；`LinkedListView` 預建 `parentEdgeByChild` 索引表（懸停 $O(N) \to O(H)$）；全域玻璃追光於拖曳中（`event.buttons !== 0`）直接跳過零 DOM 查詢。
+7. **UI 改善參考資料庫**：已整理存檔於 `UI_DESIGN_REFERENCES.md`。
 
 ---
 

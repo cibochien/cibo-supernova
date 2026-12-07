@@ -1,4 +1,4 @@
-import type { CSSProperties, MouseEvent } from 'react';
+import type { CSSProperties } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   computeBstDeleteAnimation,
@@ -37,7 +37,6 @@ import {
   computeMotionDurationMs,
   resolvePlaybackShortcut,
 } from '../logic/shortcuts';
-import type { ExportImageFormat, ExportViewKey } from '../logic/svgExport';
 import { computeTraversalSteps } from '../logic/traversal';
 import type {
   CanvasDisplayOptions,
@@ -48,13 +47,11 @@ import type {
 } from '../logic/types';
 import { ClassifierPanel } from './ClassifierPanel';
 import { DisplayOptionsBar } from './DisplayOptionsBar';
-import { exportCanvasFromContainer } from './exportSvg';
 import { HeapView } from './HeapView';
 import { InputPanel } from './InputPanel';
 import { type LcrsStage, LcrsView } from './LcrsView';
 import { LinkedListView, type LinkedSubMode } from './LinkedListView';
 import { MutatePanel, type MutateTargetMode } from './MutatePanel';
-import { CanvasExportPill } from '../../../shell/CanvasExportPill';
 import { PlaybackBar } from '../../../shell/PlaybackBar';
 import { PlayStateOverlay } from '../../../shell/PlayStateOverlay';
 import { playStepTone, playUiClick } from '../../../shell/sound';
@@ -130,7 +127,8 @@ export function TreeVisualizerTool() {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [soundVolume, setSoundVolume] = useState<number>(0.75);
   const [pinnedNodeId, setPinnedNodeId] = useState<string | null>(null);
-  const [exportingFormat, setExportingFormat] = useState<ExportImageFormat | null>(null);
+  const [copiedTreeFeedback, setCopiedTreeFeedback] = useState<boolean>(false);
+  const copyTreeTimerRef = useRef<number | null>(null);
   const canvasContainerRef = useRef<HTMLDivElement | null>(null);
   const [displayOptions, setDisplayOptions] = useState<CanvasDisplayOptions>({
     showRootBadge: true,
@@ -230,7 +228,10 @@ export function TreeVisualizerTool() {
     () => hasMixedNumericAndText(parsedInput.tokens),
     [parsedInput.tokens],
   );
-  const inspectorMap = useMemo(() => buildNodeInspectorMap(built.root), [built.root]);
+  const inspectorMap = useMemo(
+    () => (viewMode === 'tree' ? buildNodeInspectorMap(built.root) : new Map()),
+    [built.root, viewMode],
+  );
   const flattenedList = useMemo(
     () =>
       shouldRenderCanvas && viewMode === 'linked-list' && linkedSubMode === 'singly-flattened'
@@ -336,6 +337,14 @@ export function TreeVisualizerTool() {
     treeTotalSteps: activeSteps.length,
     listTotalSteps: listAnim?.frames.length ?? 0,
   });
+
+  useEffect(() => {
+    return () => {
+      if (copyTreeTimerRef.current !== null) {
+        window.clearTimeout(copyTreeTimerRef.current);
+      }
+    };
+  }, []);
 
   const resetPlayback = () => {
     dispatchPlayback({ type: 'RESET_ALL' });
@@ -616,27 +625,6 @@ export function TreeVisualizerTool() {
           : `✕ 找不到「${searchResult.target}」（共檢查 ${searchResult.steps.length} 步）`
       : null;
 
-  const handleWorkspaceClickCapture = (event: MouseEvent<HTMLDivElement>) => {
-    if (!soundEnabled) {
-      return;
-    }
-    const target = event.target;
-    if (!(target instanceof Element)) {
-      return;
-    }
-    const interactive = target.closest('button, input[type="checkbox"]');
-    if (!interactive) {
-      return;
-    }
-    if (interactive.getAttribute('data-skip-ui-click') === 'true') {
-      return;
-    }
-    if (interactive instanceof HTMLButtonElement && interactive.disabled) {
-      return;
-    }
-    playUiClick(soundVolume);
-  };
-
   const isLcrsActive = viewMode === 'lcrs';
   const isListModeActive =
     viewMode === 'linked-list' &&
@@ -860,13 +848,15 @@ export function TreeVisualizerTool() {
     <div
       style={rootStyle}
       className="flex h-full flex-col overflow-hidden"
-      onClickCapture={handleWorkspaceClickCapture}
     >
       {/* 頂部控制區（1/2 圖原地顯示；3/4 圖自動投射到上方單一共用 Bar 槽位） */}
       <PaneToolbarSlot>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-100/90 px-3 py-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 rounded-lg bg-slate-200/80 p-0.5 dark:bg-slate-800">
+          <div
+            data-sound-layer="tab"
+            className="flex items-center gap-1 rounded-lg bg-slate-200/80 p-0.5 dark:bg-slate-800"
+          >
             {TOOL_TABS.map((tab) => {
               const isCurrent = activeTab === tab.id && !panelCollapsed;
               return (
@@ -926,25 +916,69 @@ export function TreeVisualizerTool() {
               ? `Nodes ${built.nodeCount} · H ${built.height}`
               : `節點 ${built.nodeCount}・樹高 ${built.height}`}
           </span>
-          <div className="inline-flex items-center rounded-full bg-white p-0.5 shadow-sm ring-1 ring-slate-300 dark:bg-slate-800 dark:ring-slate-600">
+          <div className="inline-flex items-center rounded-full bg-white p-0.5 shadow-sm ring-1 ring-zinc-300 dark:bg-zinc-800 dark:ring-zinc-700">
             <button
               type="button"
-              onClick={() => void handleCopyTree()}
+              onClick={() => {
+                void handleCopyTree();
+                setCopiedTreeFeedback(true);
+                if (copyTreeTimerRef.current !== null) window.clearTimeout(copyTreeTimerRef.current);
+                copyTreeTimerRef.current = window.setTimeout(() => setCopiedTreeFeedback(false), 1400);
+              }}
               disabled={built.nodeCount === 0}
               title={isEn ? 'Copy tree (Cmd/Ctrl+C)' : '複製整棵樹（Cmd/Ctrl+C）'}
               aria-label={isEn ? 'Copy tree' : '複製樹'}
-              className="rounded-full px-2 py-0.5 text-[11px] font-semibold text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-700"
+              className={`inline-flex h-6 w-7 items-center justify-center rounded-full transition-colors disabled:opacity-40 ${
+                copiedTreeFeedback
+                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                  : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-700'
+              }`}
             >
-              📋
+              <span className="relative flex h-3.5 w-3.5 items-center justify-center">
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 14 14"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  className="play-glyph-layer absolute"
+                  style={{
+                    opacity: copiedTreeFeedback ? 0 : 1,
+                    transform: copiedTreeFeedback ? 'scale(0.4) rotate(-25deg)' : 'scale(1)',
+                  }}
+                >
+                  <rect x="4.5" y="4.5" width="7" height="7" rx="1.4" />
+                  <path d="M9.5 4.5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v5.5a1 1 0 0 0 1 1h1.5" />
+                </svg>
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 14 14"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  className="play-glyph-layer absolute text-emerald-600 dark:text-emerald-400"
+                  style={{
+                    opacity: copiedTreeFeedback ? 1 : 0,
+                    transform: copiedTreeFeedback ? 'scale(1)' : 'scale(0.4) rotate(25deg)',
+                  }}
+                >
+                  <path d="M2.5 7.5 5.5 10.5 11.5 3.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
             </button>
             <button
               type="button"
               onClick={() => void handlePasteTree()}
               title={isEn ? 'Paste tree (Cmd/Ctrl+V)' : '貼上樹狀圖（Cmd/Ctrl+V）'}
               aria-label={isEn ? 'Paste tree' : '貼上樹'}
-              className="rounded-full px-2 py-0.5 text-[11px] font-semibold text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex h-6 w-7 items-center justify-center rounded-full text-zinc-700 transition hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-700"
             >
-              📥
+              <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 2.5h4a1 1 0 0 1 1 1V4H4v-.5a1 1 0 0 1 1-1Z" />
+                <path d="M4 3.5H3a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1" />
+              </svg>
             </button>
           </div>
           {anyPlaying ? (
@@ -959,19 +993,21 @@ export function TreeVisualizerTool() {
         </div>
       </div>
 
-      {/* 依頁籤顯示對應單一控制面板（可收合以最大化畫布） */}
-      {!hideChrome && activeTab === 'build' ? (
-        <InputPanel
-          inputText={inputText}
-          onInputTextChange={setInputText}
-          onApplyText={handleApplyText}
-          onGenerateRandom={handleGenerateRandom}
-          onFileLoaded={handleFileLoaded}
-          statusMessage={statusMessage}
-        />
-      ) : null}
+      {/* 依頁籤顯示對應單一控制面板（絲滑縮放收合以最大化畫布） */}
+      <div className="collapse-grid" data-collapsed={hideChrome}>
+        <div className="collapse-inner">
+          {activeTab === 'build' ? (
+            <InputPanel
+              inputText={inputText}
+              onInputTextChange={setInputText}
+              onApplyText={handleApplyText}
+              onGenerateRandom={handleGenerateRandom}
+              onFileLoaded={handleFileLoaded}
+              statusMessage={statusMessage}
+            />
+          ) : null}
 
-      {!hideChrome && activeTab === 'animate' ? (
+          {activeTab === 'animate' ? (
         <TraversalPanel
           activeMode={activeMode}
           order={traversalOrder}
@@ -992,7 +1028,7 @@ export function TreeVisualizerTool() {
         />
       ) : null}
 
-      {!hideChrome && activeTab === 'mutate' ? (
+          {activeTab === 'mutate' ? (
         <MutatePanel
           targetMode={mutateTarget}
           onTargetModeChange={handleMutateTargetChange}
@@ -1046,7 +1082,7 @@ export function TreeVisualizerTool() {
         />
       ) : null}
 
-      {!hideChrome && activeTab === 'inspect' ? (
+          {activeTab === 'inspect' ? (
         <div>
           <DisplayOptionsBar options={displayOptions} onChange={setDisplayOptions} />
           <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-1.5 text-xs">
@@ -1075,6 +1111,8 @@ export function TreeVisualizerTool() {
           </div>
         </div>
       ) : null}
+        </div>
+      </div>
 
       {/* 常駐共用動畫播放控制列（隨面板一鍵收合以最大化畫布） */}
       {!hideChrome ? (
@@ -1108,29 +1146,6 @@ export function TreeVisualizerTool() {
           ref={canvasContainerRef}
           className="relative flex min-w-0 flex-1 flex-col overflow-hidden"
         >
-          {/* 右下角：全視圖一鍵匯出 SVG / PNG（純淨預覽模式隱藏） */}
-          {!cleanPreview ? (
-            <CanvasExportPill
-            exportingFormat={exportingFormat}
-            disabled={viewMode !== 'lcrs' && built.nodeCount === 0}
-            onExport={(format) => {
-              const exportKey: ExportViewKey =
-                viewMode === 'tree'
-                  ? 'tree'
-                  : viewMode === 'lcrs'
-                    ? 'lcrs'
-                    : linkedSubMode;
-              setExportingFormat(format);
-              void exportCanvasFromContainer(canvasContainerRef.current, exportKey, format)
-                .then((res) => {
-                  setStatusMessage(res.message);
-                })
-                .finally(() => {
-                  setExportingFormat(null);
-                });
-            }}
-            />
-          ) : null}
           <PlayStateOverlay overlay={playOverlay} />
 
           {isLargeTree && !allowLargeRender ? (

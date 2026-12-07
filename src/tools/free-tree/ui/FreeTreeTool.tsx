@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BeginnerTip } from '../../../shell/BeginnerTip';
 import { CanvasZoomBar } from '../../../shell/CanvasZoomBar';
 import { usePreferences } from '../../../shell/preferences';
+import { playDangerThud, playSoftSnap } from '../../../shell/sound';
 import { useLongPressEdit } from '../../../shell/useLongPressEdit';
 import { PaneToolbarSlot, useWorkspacePane } from '../../../shell/workspacePane';
 import {
@@ -10,7 +11,6 @@ import {
   autoLayoutFreeTree,
   connectFreeTreeParent,
   deleteFreeTreeSubtree,
-  getFreeTreeRootPath,
   INITIAL_FREE_TREE_NODES,
   nextFreeTreeLabel,
   type FreeTreeNode,
@@ -51,6 +51,15 @@ export function FreeTreeTool() {
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [draggingNodeId, setDraggingNodeId] = useState<string | null>(null);
   const [isPanning, setIsPanning] = useState<boolean>(false);
+  const [layoutSpinSeq, setLayoutSpinSeq] = useState<number>(0);
+  const [copiedFeedback, setCopiedFeedback] = useState<boolean>(false);
+  const [isHoldingClear, setIsHoldingClear] = useState<boolean>(false);
+  const [newTreeMag, setNewTreeMag] = useState<{ readonly x: number; readonly y: number }>({
+    x: 0,
+    y: 0,
+  });
+  const copyFeedbackTimerRef = useRef<number | null>(null);
+  const holdClearTimerRef = useRef<number | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const [inlinePrompt, setInlinePrompt] = useState<{
@@ -78,10 +87,17 @@ export function FreeTreeTool() {
     return map;
   }, [nodes]);
 
-  const hoverPathSet = useMemo(
-    () => (hoveredNodeId ? getFreeTreeRootPath(nodes, hoveredNodeId) : EMPTY_STRING_SET),
-    [nodes, hoveredNodeId],
-  );
+  // O(H) 迭代回溯（複用既有 nodeMap，懸停節點時不重建 Map、嚴格零 O(N) 掃描）
+  const hoverPathSet = useMemo(() => {
+    if (!hoveredNodeId) return EMPTY_STRING_SET;
+    const path = new Set<string>();
+    let curr: string | null = hoveredNodeId;
+    while (curr && !path.has(curr)) {
+      path.add(curr);
+      curr = nodeMap.get(curr)?.parentId ?? null;
+    }
+    return path;
+  }, [nodeMap, hoveredNodeId]);
 
   const treeCount = useMemo(
     () => nodes.filter((n) => n.parentId === null || !nodeMap.has(n.parentId)).length,
@@ -135,6 +151,9 @@ export function FreeTreeTool() {
       parentId: n.parentId && included.has(n.parentId) ? n.parentId : null,
     }));
     inMemoryFreeTreeClipboard = snapshot;
+    setCopiedFeedback(true);
+    if (copyFeedbackTimerRef.current !== null) window.clearTimeout(copyFeedbackTimerRef.current);
+    copyFeedbackTimerRef.current = window.setTimeout(() => setCopiedFeedback(false), 1400);
     setStatusMessage(
       isEn
         ? `Copied ${snapshot.length} node${snapshot.length > 1 ? 's' : ''}.`
@@ -168,6 +187,17 @@ export function FreeTreeTool() {
         : `已貼上 ${cloned.length} 個節點。`,
     );
   }, [isEn]);
+
+  useEffect(() => {
+    return () => {
+      if (copyFeedbackTimerRef.current !== null) {
+        window.clearTimeout(copyFeedbackTimerRef.current);
+      }
+      if (holdClearTimerRef.current !== null) {
+        window.clearTimeout(holdClearTimerRef.current);
+      }
+    };
+  }, []);
 
   // 鍵盤快捷鍵（僅在目前焦點視窗生效）：Cmd/Ctrl+C 複製、Cmd/Ctrl+V 貼上、Delete/Backspace 刪除框選
   useEffect(() => {
@@ -450,7 +480,7 @@ export function FreeTreeTool() {
       <PaneToolbarSlot>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-100/90 px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-center gap-1.5">
-            {/* 框選 / 平移模式切換 */}
+            {/* 框選 / 平移模式切換（H. 滑動膠囊分段切換 + 0 Emoji 幾何 SVG） */}
             <BeginnerTip
               titleZh="框選 vs 平移模式"
               titleEn="Select vs Pan Mode"
@@ -458,56 +488,131 @@ export function FreeTreeTool() {
               descEn="Left-drag to marquee-select nodes in Select mode; right-drag or middle-drag pans anytime."
               align="left"
             >
-              <div className="inline-flex items-center rounded-lg bg-slate-200/80 p-0.5 dark:bg-slate-800">
-              <button
-                type="button"
-                onClick={() => setInteractionMode('select')}
-                className={`rounded-md px-2 py-1 text-xs font-bold transition ${
-                  interactionMode === 'select'
-                    ? 'bg-white text-indigo-700 shadow-sm dark:bg-slate-700 dark:text-indigo-200'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-                }`}
+              <div
+                data-sound-layer="tab"
+                className="relative inline-grid grid-cols-2 rounded-lg bg-zinc-200/80 p-0.5 dark:bg-zinc-800"
               >
-                {isEn ? '⬚ Select' : '⬚ 框選'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setInteractionMode('pan')}
-                className={`rounded-md px-2 py-1 text-xs font-bold transition ${
-                  interactionMode === 'pan'
-                    ? 'bg-white text-indigo-700 shadow-sm dark:bg-slate-700 dark:text-indigo-200'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
-                }`}
-              >
-                {isEn ? '🖐 Pan' : '🖐 平移'}
-              </button>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-0.5 left-0.5 top-0.5 w-[calc((100%-4px)/2)] rounded-md bg-white shadow-xs dark:bg-zinc-700"
+                  style={{
+                    transform: `translateX(${interactionMode === 'select' ? 0 : 100}%)`,
+                    transition: 'transform 300ms var(--ease-spring)',
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setInteractionMode('select')}
+                  className={`relative z-10 inline-flex items-center justify-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                    interactionMode === 'select'
+                      ? 'text-zinc-950 dark:text-white'
+                      : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400'
+                  }`}
+                >
+                  <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="2 1.5">
+                    <rect x="1.5" y="1.5" width="9" height="9" rx="1.2" />
+                  </svg>
+                  {isEn ? 'Select' : '框選'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInteractionMode('pan')}
+                  className={`relative z-10 inline-flex items-center justify-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                    interactionMode === 'pan'
+                      ? 'text-zinc-950 dark:text-white'
+                      : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400'
+                  }`}
+                >
+                  <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+                    <path d="M6 1.5v9M1.5 6h9" />
+                  </svg>
+                  {isEn ? 'Pan' : '平移'}
+                </button>
               </div>
             </BeginnerTip>
 
+            {/* E. 物理磁吸主鍵：新增一棵樹 */}
             <button
               type="button"
+              onPointerMove={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                setNewTreeMag({
+                  x: ((e.clientX - rect.left) / rect.width - 0.5) * 8,
+                  y: ((e.clientY - rect.top) / rect.height - 0.5) * 6,
+                });
+              }}
+              onPointerLeave={() => setNewTreeMag({ x: 0, y: 0 })}
               onClick={() => handleAddRootNode()}
-              className="rounded-lg bg-slate-700 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-slate-800"
+              style={{
+                transform: `translate3d(${newTreeMag.x.toFixed(1)}px, ${newTreeMag.y.toFixed(1)}px, 0)`,
+              }}
+              className="btn-craft-magnetic inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
             >
-              {isEn ? '+ New Tree' : '＋ 新樹'}
+              <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M6 2v8M2 6h8" />
+              </svg>
+              {isEn ? 'New Tree' : '新樹'}
             </button>
-            <div className="inline-flex items-center rounded-lg border border-slate-300 bg-white p-0.5 dark:border-slate-600 dark:bg-slate-800">
+
+            {/* F. 複製成功圖示形變確認 + 貼上 */}
+            <div className="inline-flex items-center rounded-lg border border-zinc-300 bg-white p-0.5 dark:border-zinc-700 dark:bg-zinc-800">
               <button
                 type="button"
                 onClick={handleCopyNodes}
                 disabled={nodes.length === 0}
                 title={isEn ? 'Copy selected or all nodes (Cmd/Ctrl+C)' : '複製框選節點或整張畫布（Cmd/Ctrl+C）'}
-                className="rounded-md px-2 py-0.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-700"
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold transition-colors disabled:opacity-40 ${
+                  copiedFeedback
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                    : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-700'
+                }`}
               >
-                {selectedIds.size > 0 ? `📋 ${selectedIds.size}` : '📋'}
+                <span className="relative flex h-3.5 w-3.5 items-center justify-center">
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 14 14"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    className="play-glyph-layer absolute"
+                    style={{
+                      opacity: copiedFeedback ? 0 : 1,
+                      transform: copiedFeedback ? 'scale(0.4) rotate(-25deg)' : 'scale(1)',
+                    }}
+                  >
+                    <rect x="4.5" y="4.5" width="7" height="7" rx="1.4" />
+                    <path d="M9.5 4.5V3a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v5.5a1 1 0 0 0 1 1h1.5" />
+                  </svg>
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 14 14"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    className="play-glyph-layer absolute text-emerald-600 dark:text-emerald-400"
+                    style={{
+                      opacity: copiedFeedback ? 1 : 0,
+                      transform: copiedFeedback ? 'scale(1)' : 'scale(0.4) rotate(25deg)',
+                    }}
+                  >
+                    <path d="M2.5 7.5 5.5 10.5 11.5 3.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+                {selectedIds.size > 0 ? <span className="font-mono text-[11px]">{selectedIds.size}</span> : null}
               </button>
               <button
                 type="button"
                 onClick={handlePasteNodes}
                 title={isEn ? 'Paste copied nodes (Cmd/Ctrl+V)' : '貼上節點（Cmd/Ctrl+V）'}
-                className="rounded-md px-2 py-0.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                aria-label={isEn ? 'Paste' : '貼上'}
+                className="rounded-md px-2 py-0.5 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-700"
               >
-                📥
+                <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 2.5h4a1 1 0 0 1 1 1V4H4v-.5a1 1 0 0 1 1-1Z" />
+                  <path d="M4 3.5H3a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1" />
+                </svg>
               </button>
             </div>
             <BeginnerTip
@@ -518,10 +623,28 @@ export function FreeTreeTool() {
             >
               <button
                 type="button"
-                onClick={() => setNodes((prev) => autoLayoutFreeTree(prev))}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                data-skip-ui-click="true"
+                onClick={() => {
+                  playSoftSnap(0.75);
+                  setLayoutSpinSeq((s) => s + 1);
+                  setNodes((prev) => autoLayoutFreeTree(prev));
+                }}
+                className="group/spin btn-craft-linear inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200"
               >
-                {isEn ? '↺ Auto Layout' : '↺ 自動整理'}
+                <svg
+                  key={layoutSpinSeq}
+                  width="12"
+                  height="12"
+                  viewBox="0 0 12 12"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  aria-hidden="true"
+                  className={layoutSpinSeq > 0 ? 'icon-spin-ccw-triggered' : 'icon-spin-ccw'}
+                >
+                  <path d="M2 6a4 4 0 1 0 1.2-2.8M2 2.5v2.7h2.7" />
+                </svg>
+                <span>{isEn ? 'Auto Layout' : '自動整理'}</span>
               </button>
             </BeginnerTip>
             <div className="inline-flex items-center rounded-lg border border-slate-300 bg-white p-0.5 dark:border-slate-600 dark:bg-slate-800">
@@ -535,15 +658,64 @@ export function FreeTreeTool() {
               >
                 {isEn ? 'Demo' : '範例'}
               </button>
+              {/* G. 長按 0.8s 防誤刪蓄力清空鍵 */}
               <button
                 type="button"
-                onClick={() => {
-                  setNodes([]);
-                  setSelectedIds(new Set());
+                data-skip-ui-click="true"
+                disabled={nodes.length === 0}
+                title={isEn ? 'Hold 0.8s to clear canvas safely' : '長按 0.8 秒安全清空畫布（防止誤觸）'}
+                onPointerDown={() => {
+                  if (nodes.length === 0) return;
+                  setIsHoldingClear(true);
+                  if (holdClearTimerRef.current !== null) window.clearTimeout(holdClearTimerRef.current);
+                  holdClearTimerRef.current = window.setTimeout(() => {
+                    setIsHoldingClear(false);
+                    setNodes([]);
+                    setSelectedIds(new Set());
+                    playDangerThud(0.8);
+                    setStatusMessage(isEn ? 'Canvas cleared.' : '已安全清空畫布。');
+                  }, 780);
                 }}
-                className="rounded-md px-2 py-0.5 text-xs font-semibold text-slate-600 transition hover:bg-rose-50 hover:text-rose-700 dark:text-slate-300"
+                onPointerUp={() => {
+                  setIsHoldingClear(false);
+                  if (holdClearTimerRef.current !== null) {
+                    window.clearTimeout(holdClearTimerRef.current);
+                    holdClearTimerRef.current = null;
+                  }
+                }}
+                onPointerLeave={() => {
+                  setIsHoldingClear(false);
+                  if (holdClearTimerRef.current !== null) {
+                    window.clearTimeout(holdClearTimerRef.current);
+                    holdClearTimerRef.current = null;
+                  }
+                }}
+                onPointerCancel={() => {
+                  setIsHoldingClear(false);
+                  if (holdClearTimerRef.current !== null) {
+                    window.clearTimeout(holdClearTimerRef.current);
+                    holdClearTimerRef.current = null;
+                  }
+                }}
+                className="relative overflow-hidden rounded-md px-2 py-0.5 text-xs font-semibold text-rose-700 select-none disabled:opacity-40 dark:text-rose-300"
               >
-                {isEn ? 'Clear' : '清空'}
+                <span
+                  aria-hidden="true"
+                  className="btn-hold-fill pointer-events-none absolute inset-0 bg-rose-600/90"
+                  style={{
+                    transform: isHoldingClear ? 'scaleX(1)' : 'scaleX(0)',
+                    transitionDuration: isHoldingClear ? '780ms' : '160ms',
+                  }}
+                />
+                <span className={`relative z-10 transition-colors ${isHoldingClear ? 'text-white' : ''}`}>
+                  {isHoldingClear
+                    ? isEn
+                      ? 'Hold…'
+                      : '按住…'
+                    : isEn
+                      ? 'Hold Clear'
+                      : '長按清空'}
+                </span>
               </button>
             </div>
           </div>
@@ -622,8 +794,16 @@ export function FreeTreeTool() {
             </div>
           </div>
         ) : (
-          <svg className="h-full w-full" role="img" aria-label="Free General Tree Canvas">
-            <g transform={`translate(${viewport.x}, ${viewport.y}) scale(${viewport.scale})`}>
+          <svg
+            data-export-canvas="true"
+            className="h-full w-full"
+            role="img"
+            aria-label="Free General Tree Canvas"
+          >
+            <g
+              data-export-content="true"
+              transform={`translate(${viewport.x}, ${viewport.y}) scale(${viewport.scale})`}
+            >
               {/* 連線層 */}
               {nodes.map((node) => {
                 if (!node.parentId) return null;

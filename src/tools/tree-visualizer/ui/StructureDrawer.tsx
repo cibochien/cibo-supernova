@@ -33,55 +33,60 @@ export function StructureDrawer({
   const { locale } = usePreferences();
   const isEn = locale === 'en';
 
-  if (!open) {
-    return (
-      <aside className="flex w-10 shrink-0 flex-col items-center border-l border-slate-200 bg-white py-3">
-        <button
-          type="button"
-          onClick={onToggleOpen}
-          title={isEn ? 'Expand structure drawer' : '展開結構切換側邊欄'}
-          className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-2 text-xs font-bold text-indigo-600 hover:bg-indigo-50"
-        >
-          ◀
-        </button>
-        <span
-          className="mt-3 text-[11px] font-bold tracking-widest text-slate-400"
-          style={{ writingMode: 'vertical-rl' }}
-        >
-          {isEn ? 'VIEWS' : '結構切換'}
-        </span>
-      </aside>
-    );
-  }
-
   return (
-    <aside className="absolute inset-y-0 right-0 z-30 flex w-56 max-w-[85vw] shrink-0 flex-col border-l border-slate-200 bg-white shadow-xl lg:static lg:z-auto lg:w-52 lg:shadow-none">
-      <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2.5">
-        <span className="text-xs font-bold text-slate-800">
-          {isEn ? 'Structure & Views' : '結構與視圖切換'}
-        </span>
-        <button
-          type="button"
-          onClick={onToggleOpen}
-          title={isEn ? 'Collapse drawer' : '收合側邊欄'}
-          className="rounded-md px-1.5 py-0.5 text-xs font-bold text-slate-500 hover:bg-slate-100"
-        >
-          ▶
-        </button>
-      </div>
+    <aside
+      style={{ transitionTimingFunction: 'var(--ease-snappy)' }}
+      className={`shrink-0 overflow-hidden border-l border-slate-200 bg-white transition-[width] duration-300 dark:border-slate-700 dark:bg-slate-900 ${
+        open
+          ? 'absolute inset-y-0 right-0 z-30 flex w-56 max-w-[85vw] flex-col shadow-xl lg:static lg:z-auto lg:w-52 lg:shadow-none'
+          : 'flex w-10 flex-col items-center py-3'
+      }`}
+    >
+      {!open ? (
+        <>
+          <button
+            type="button"
+            onClick={onToggleOpen}
+            title={isEn ? 'Expand structure drawer' : '展開結構切換側邊欄'}
+            className="btn-craft-linear rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-2 text-xs font-bold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+          >
+            ◀
+          </button>
+          <span
+            className="mt-3 text-[11px] font-bold tracking-widest text-slate-400"
+            style={{ writingMode: 'vertical-rl' }}
+          >
+            {isEn ? 'VIEWS' : '結構切換'}
+          </span>
+        </>
+      ) : (
+        <>
+          <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2.5 dark:border-slate-700">
+            <span className="whitespace-nowrap text-xs font-bold text-slate-800 dark:text-slate-100">
+              {isEn ? 'Structure & Views' : '結構與視圖切換'}
+            </span>
+            <button
+              type="button"
+              onClick={onToggleOpen}
+              title={isEn ? 'Collapse drawer' : '收合側邊欄'}
+              className="rounded-md px-1.5 py-0.5 text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              ▶
+            </button>
+          </div>
 
-      <div className="flex-1 space-y-2 overflow-y-auto p-3 text-xs">
-        <p className="text-[11px] font-semibold text-slate-400">
+      <div data-sound-layer="tab" className="flex-1 space-y-2 overflow-y-auto p-3 text-xs">
+        <p className="text-[11px] font-semibold text-zinc-400">
           {isEn ? 'Canvas View' : '畫布呈現方式'}
         </p>
 
         <button
           type="button"
           onClick={onSelectTree}
-          className={`w-full rounded-lg border px-3 py-2 text-left transition ${
+          className={`btn-craft-linear w-full rounded-xl border px-3 py-2 text-left ${
             viewMode === 'tree'
-              ? 'border-indigo-300 bg-indigo-50 text-indigo-800'
-              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+              : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200 dark:hover:bg-zinc-800'
           }`}
         >
           <div className="font-bold">{isEn ? 'Standard Tree' : '標準樹狀圖'}</div>
@@ -93,10 +98,10 @@ export function StructureDrawer({
         <button
           type="button"
           onClick={onSelectLinkedPointers}
-          className={`w-full rounded-lg border px-3 py-2 text-left transition ${
+          className={`btn-craft-linear w-full rounded-xl border px-3 py-2 text-left ${
             viewMode === 'linked-list' && linkedSubMode === 'binary-pointers'
-              ? 'border-indigo-300 bg-indigo-50 text-indigo-800'
-              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+              : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200 dark:hover:bg-zinc-800'
           }`}
         >
           <div className="font-bold">{isEn ? 'Binary Tree Pointers' : '二元樹指標圖'}</div>
@@ -108,10 +113,10 @@ export function StructureDrawer({
         <button
           type="button"
           onClick={onSelectSinglyList}
-          className={`w-full rounded-lg border px-3 py-2 text-left transition ${
+          className={`btn-craft-linear w-full rounded-xl border px-3 py-2 text-left ${
             viewMode === 'linked-list' && linkedSubMode === 'singly-flattened'
-              ? 'border-indigo-300 bg-indigo-50 text-indigo-800'
-              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+              : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200 dark:hover:bg-zinc-800'
           }`}
         >
           <div className="font-bold">{isEn ? 'Singly Linked List' : '單向鏈結串列圖'}</div>
@@ -121,10 +126,10 @@ export function StructureDrawer({
         <button
           type="button"
           onClick={onSelectLcrs}
-          className={`w-full rounded-lg border px-3 py-2 text-left transition ${
+          className={`btn-craft-linear w-full rounded-xl border px-3 py-2 text-left ${
             viewMode === 'lcrs'
-              ? 'border-indigo-300 bg-indigo-50 text-indigo-800'
-              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+              : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200 dark:hover:bg-zinc-800'
           }`}
         >
           <div className="font-bold">{isEn ? 'General Tree → Binary' : '一般樹轉二元樹'}</div>
@@ -166,6 +171,8 @@ export function StructureDrawer({
           </label>
         </div>
       </div>
+        </>
+      )}
     </aside>
   );
 }

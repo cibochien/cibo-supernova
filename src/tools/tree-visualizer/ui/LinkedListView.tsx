@@ -155,16 +155,21 @@ export function LinkedListView({
     return map;
   }, [pointerLayout.edges]);
 
-  // 從根節點到目前 Hover 節點的路徑集合（O(H) 迭代回溯，零遞迴）
+  // 預先建立子→父邊索引表（僅在拓撲變更時重建，讓懸停路徑查詢從 O(N) 降至 O(H)）
+  const parentEdgeByChild = useMemo(() => {
+    const map = new Map<string, { readonly fromId: string; readonly edgeId: string }>();
+    for (const edge of pointerLayout.edges) {
+      map.set(edge.toId, { fromId: edge.fromId, edgeId: edge.id });
+    }
+    return map;
+  }, [pointerLayout.edges]);
+
+  // 從根節點到目前 Hover 節點的路徑集合（O(H) 迭代回溯，零遞迴、懸停時零 O(N) 重建）
   const pointerHoverPath = useMemo(() => {
     const nodeIds = new Set<string>();
     const edgeIds = new Set<string>();
     if (!hoveredKey || subMode !== 'binary-pointers') {
       return { nodeIds, edgeIds };
-    }
-    const parentEdgeByChild = new Map<string, { readonly fromId: string; readonly edgeId: string }>();
-    for (const edge of pointerLayout.edges) {
-      parentEdgeByChild.set(edge.toId, { fromId: edge.fromId, edgeId: edge.id });
     }
     let current: string | null = hoveredKey;
     while (current) {
@@ -180,7 +185,7 @@ export function LinkedListView({
       current = parentInfo.fromId;
     }
     return { nodeIds, edgeIds };
-  }, [hoveredKey, pointerLayout.edges, subMode]);
+  }, [hoveredKey, parentEdgeByChild, subMode]);
 
   const hoveredFlatIndex = useMemo(() => {
     if (!hoveredKey || !hoveredKey.startsWith('flat-')) {
