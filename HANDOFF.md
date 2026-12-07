@@ -9,7 +9,7 @@
 ## 1. 目前專案狀態與驗證基線
 - **版本**：`v0.4.1`（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Tauri）
 - **驗證指令**：`npm run verify`（`tsc --noEmit && eslint . && vitest run`）
-- **目前測試基線**：**25 個測試檔 / 104 項測試全數通過**（含 6 處版本同步與下載連結定錨防呆測試），TypeScript 與 ESLint（含模組隔間鎖）零警告。
+- **目前測試基線**：**25 個測試檔 / 107 項測試全數通過**（含 6 處版本同步與下載連結定錨防呆測試），TypeScript 與 ESLint（含模組隔間鎖）零警告。
 - **開發伺服器**：本機試玩可用 `npm run dev -- --port 5180`（避免與舊版快取或預設 `5173` 衝突）。
 
 ---
@@ -61,6 +61,21 @@
 
 ## 4. 下一步優先目標（新聊天室直接從這裡接續）
 1. **畫布演算法進階動效（下一階段重點）**：
-   - 演算法走訪／最短路徑「流光脈衝邊（Moving Pulse Edge）」（SVG `stroke-dashoffset`，$O(1)$ 僅掛載於當前活動邊）。
+   - ✅ 圖論「流光脈衝邊」已完成（見第 5 節）；尚未做：樹狀圖走訪脈衝邊（需先確認樹狀圖是否有「活動邊」概念）。
    - 節點新增／改值「物理彈出與數字平滑滾動」（嚴守 $O(1)$ GPU 合成層）。
 2. **其他待復盤項目**：詳見 `IDEAS_BACKLOG.md`（與設定中心內的「開發人員選項 → UI Craft Lab」）。
+
+---
+
+## 5. 近期進度紀錄（尚未發版，未升版號）
+- **已完成並提交（`c8267e0`、`6e70134` 已在 `origin/main`；`16a653d` 與本次交接更新尚未推送）**：
+  - `c8267e0` 圖論流光脈衝邊：`GraphCanvas.tsx` 僅在 `step.activeEdgeId` 對應邊疊一條 `.edge-pulse`（`index.css`，`stroke-dashoffset` 動畫、速度綁 `--anim-duration`、納入 `prefers-reduced-motion`），$O(1)$。**尚未在瀏覽器實機目視**，請 `npm run dev -- --port 5180` 檢查。
+  - `6e70134` 自由樹核心層去時鐘：`nextFreeTreeId` 取代 `Date.now()`，結果確定且不衝突（UI 層與圖論 UI 仍有 `Date.now()` 產生 ID，屬 UI 層、暫不處理）。
+  - `16a653d` 補 `connectFreeTreeParent`（自連、成環、未知 ID）單元測試。
+- **現有程式碼審查結論**：`logic/` 層無 React/DOM 依賴、無遞迴；畫布 render 路徑已用 `useMemo`／`Map`，無明顯熱點，勿為優化而優化。
+- **自動寫碼工具（CBS Nova Studio）狀態：尚未跑通，已記為待辦**：
+  - 根目錄有 `optimize.toml`（`geminiApi`）與 `optimize-cli.toml`（`provider = "cli"`，`command = "agy"`），**皆為未追蹤檔案**；`.cbs-runs/` 為引擎歷史，建議加入 `.gitignore`。
+  - 連續 3 次 `cbs-app run optimize.toml` 皆因引擎執行環境讀不到 `GEMINI_API_KEY` 於第 1 輪失敗（已安全回滾、無殘留分支）；`agy` 亦不在 `PATH`。
+  - 對策與後續見引擎專案 `STUDIO_IDEAS.md` 第 3、4 點與 `IDEAS_BACKLOG.md` 最後一列；**不要**嘗試讀取或傳遞金鑰內容。
+  - 在跑通前，優化一律手動小步進行，並以 `npm run verify` + `npm run build` 把關。
+- **注意**：未修改 `GEMINI.md`；近期提交作者已核對為公開代號 + GitHub noreply 信箱。
