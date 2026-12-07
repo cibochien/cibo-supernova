@@ -428,6 +428,15 @@ export function GraphCanvas({
                         transitionDuration: 'var(--anim-duration, 240ms)',
                       }}
                     />
+                    {isActive && (
+                      <path
+                        d={d}
+                        fill="none"
+                        stroke="#fffbeb"
+                        strokeWidth={2}
+                        className="edge-pulse"
+                      />
+                    )}
                     {graph.weighted && (
                       <g transform={`translate(${cx}, ${cy - 58})`}>
                         <rect
@@ -485,6 +494,17 @@ export function GraphCanvas({
                       transitionDuration: 'var(--anim-duration, 240ms)',
                     }}
                   />
+                  {isActive && (
+                    <line
+                      x1={startX}
+                      y1={startY}
+                      x2={endX}
+                      y2={endY}
+                      stroke="#fffbeb"
+                      strokeWidth={2}
+                      className="edge-pulse"
+                    />
+                  )}
                   {graph.weighted && (
                     <g transform={`translate(${midX}, ${midY})`}>
                       <rect

@@ -792,7 +792,21 @@ html[data-skin='swiss'] .bg-indigo-600 {
   background-color: #ff5500 !important;
 }
 
+/* 流光脈衝邊：僅掛載於當前活動邊（O(1)），以 stroke-dashoffset 流動 */
+@keyframes edge-pulse-flow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+.edge-pulse {
+  pointer-events: none;
+  stroke-dasharray: 5 15;
+  stroke-linecap: round;
+  animation: edge-pulse-flow calc(var(--anim-duration, 240ms) * 2.5) linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .edge-pulse,
   .animate-modal-spring,
   .node-hover-breathe,
   .node-hover-halo,
