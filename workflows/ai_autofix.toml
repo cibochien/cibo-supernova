@@ -1,0 +1,35 @@
+# CBS Nova Tree — 自動化 AI 寫碼與確定性驗證工作流
+# 使用方式（在 cbs-nova-tree 目錄下執行）：
+#   "/Users/<user>/CBS nova/target/release/cbs-app" run workflows/ai_autofix.toml --save-history
+
+name = "cbs-nova-tree-autofix"
+max_concurrency = 2
+
+[[steps]]
+id = "verify_frontend"
+name = "Frontend Typecheck, Lint & Vitest"
+cache = true
+timeout_ms = 60000
+[steps.action]
+type = "script"
+command = "npm"
+args = ["run", "verify"]
+allowed_env = ["PATH", "HOME", "NODE_ENV"]
+
+[[steps]]
+id = "ai_autofix"
+name = "AI Auto-Fix in Isolated Git Worktree"
+depends_on = ["verify_frontend"]
+timeout_ms = 180000
+[steps.action]
+type = "aiAutoFix"
+task_prompt = "Describe your feature or fix here. Follow GEMINI.md and FRONTEND_NOTES.md strictly."
+max_rounds = 3
+isolation = "worktree"
+verify_command = "npm"
+verify_args = ["run", "verify"]
+[steps.action.ai]
+provider = "geminiApi"
+model = "gemini-4-neon"
+escalation_model = "gemini-4-carbon"
+api_key_env = "GEMINI_API_KEY"

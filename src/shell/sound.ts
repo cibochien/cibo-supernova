@@ -1,5 +1,14 @@
 let sharedAudioCtx: AudioContext | null = null;
 
+/**
+ * Multi-sampled 音高微調（±3.5%）：參考 Josh W. Comeau / SND.dev 觸覺設計，
+ * 讓連續點擊與步進聽起來自然有機、消除機械重複感（O(1) 時間／空間，零外部音檔）。
+ */
+function jitterFreq(baseHz: number, range = 0.035): number {
+  const factor = 1 + (Math.random() * 2 - 1) * range;
+  return baseHz * factor;
+}
+
 export type ToneKind = 'step' | 'found' | 'not-found' | 'swap' | 'delete';
 
 function getAudioContext(): AudioContext | null {
@@ -91,9 +100,10 @@ export function playStepTone(
     return;
   }
 
-  // 五聲音階循環 + 泛音，讓走訪步進清脆明顯
+  // 五聲音階循環 + 泛音 + 微幅音高抖動，讓走訪步進清脆自然
   const pentatonic = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
-  const freq = pentatonic[stepIndex % pentatonic.length] ?? 523.25;
+  const baseFreq = pentatonic[stepIndex % pentatonic.length] ?? 523.25;
+  const freq = jitterFreq(baseFreq, 0.015);
   playNote(ctx, freq, 0.14, 0, 'triangle', 0.24 * v);
   playNote(ctx, freq * 2, 0.09, 0, 'sine', 0.08 * v);
 }
@@ -116,8 +126,8 @@ export function playUiClick(volume = 0.7): void {
   const gain = ctx.createGain();
 
   osc.type = 'sine';
-  osc.frequency.setValueAtTime(1150, now);
-  osc.frequency.exponentialRampToValueAtTime(420, now + 0.024);
+  osc.frequency.setValueAtTime(jitterFreq(1150, 0.035), now);
+  osc.frequency.exponentialRampToValueAtTime(jitterFreq(420, 0.035), now + 0.024);
 
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.linearRampToValueAtTime(0.12 * v, now + 0.003);

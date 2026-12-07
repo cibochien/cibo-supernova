@@ -71,7 +71,11 @@ export function InputPanel({
                   ? 'Compact level-order format (null omits descendants), supports commas, spaces, or newlines'
                   : '精簡層序格式（遇 null 不佔後續子節點位置），支援逗號、空白或換行分隔'
               }
-              placeholder={isEn ? 'e.g. 10, 5, 15, 3, 7, null, 20' : '例如：10, 5, 15, 3, 7, null, 20'}
+              placeholder={
+                isEn
+                  ? 'e.g. 10, 5, 15 or 10 5 15 3 7 null 20 (comma or space)'
+                  : '例如：10, 5, 15 或 10 5 15 3 7 null 20（逗號或空格皆可）'
+              }
               className="min-h-[42px] flex-1 resize-y rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-200"
             />
             <button

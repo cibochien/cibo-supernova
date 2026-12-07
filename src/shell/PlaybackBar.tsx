@@ -58,12 +58,12 @@ export function PlaybackBar({
   const hasSteps = totalSteps > 0;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-slate-50/90 px-4 py-1.5 text-xs">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-slate-200 bg-slate-50/90 px-2.5 py-1.5 text-xs sm:px-4">
       <span className="rounded bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-700">
         {contextLabel}
       </span>
 
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         <button
           type="button"
           data-skip-ui-click="true"
@@ -136,7 +136,7 @@ export function PlaybackBar({
       </div>
 
       {/* 音效音量拉條與動態速度拉條（同時連動步驟間隔與 CSS 動作時長） */}
-      <div className="ml-auto flex items-center gap-1.5 text-slate-600">
+      <div className="flex flex-wrap items-center gap-1.5 text-slate-600 sm:ml-auto">
         <button
           type="button"
           onClick={onToggleSound}

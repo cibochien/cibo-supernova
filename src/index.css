@@ -2,6 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Motion Tokens（參考 Apple HIG / Linear / Emil Kowalski 物理曲線，嚴守 O(1) GPU 合成層） */
+:root {
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-gentle: cubic-bezier(0.37, 0, 0.63, 1);
+}
+
+@keyframes modal-spring-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-modal-spring {
+  animation: modal-spring-in 220ms var(--ease-snappy) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-modal-spring,
+  .node-hover-breathe,
+  .node-hover-halo,
+  .node-quick-btn:hover,
+  .node-quick-btn-delete:hover {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 @keyframes yt-play-badge {
   0% {
     opacity: 0;
@@ -32,6 +65,111 @@
     fill var(--anim-duration, 360ms) ease,
     stroke var(--anim-duration, 360ms) ease,
     stroke-width var(--anim-duration, 360ms) ease;
+}
+
+@keyframes node-action-breathe {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1.06);
+  }
+  50% {
+    transform: translateY(-2.5px) scale(1.18);
+  }
+}
+
+.node-quick-btn {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease;
+}
+
+.node-quick-btn:hover {
+  animation: node-action-breathe 1.35s ease-in-out infinite;
+  filter: drop-shadow(0 2px 6px rgba(79, 70, 229, 0.35));
+}
+
+.node-quick-btn-delete:hover {
+  animation: node-action-breathe 1.35s ease-in-out infinite;
+  filter: drop-shadow(0 2px 6px rgba(225, 29, 72, 0.35));
+}
+
+@keyframes node-body-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.09);
+  }
+}
+
+@keyframes node-halo-ripple {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(1.62);
+    opacity: 0.16;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+.node-hover-breathe {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: node-body-breathe 1.45s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.node-hover-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+  animation: node-halo-ripple 1.45s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes node-longpress-charge {
+  0% {
+    stroke-dashoffset: 188;
+    opacity: 0.45;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes node-spring-rebound {
+  0% {
+    transform: scale(0.88);
+  }
+  45% {
+    transform: scale(1.22);
+  }
+  75% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.node-longpress-ring {
+  stroke-dasharray: 188;
+  stroke-dashoffset: 188;
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+  animation: node-longpress-charge 2000ms linear forwards;
+}
+
+.node-spring-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: node-spring-rebound 420ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
 /* 全域深色模式（黑化）高對比配色，保持元件與畫布清爽可讀 */

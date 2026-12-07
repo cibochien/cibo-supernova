@@ -4,6 +4,15 @@ import type { Locale, Theme } from './i18n';
 
 const THEME_STORAGE_KEY = 'ai-kitchen-theme';
 const LOCALE_STORAGE_KEY = 'ai-kitchen-locale';
+const BEGINNER_HINTS_STORAGE_KEY = 'cibo-beginner-hints';
+
+export function readStoredBeginnerHints(): boolean {
+  try {
+    return window.localStorage.getItem(BEGINNER_HINTS_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 export function readStoredTheme(): Theme {
   try {
@@ -32,20 +41,25 @@ export function readStoredLocale(): Locale {
 interface PreferencesContextValue {
   readonly theme: Theme;
   readonly locale: Locale;
+  readonly beginnerHints: boolean;
   readonly toggleTheme: () => void;
   readonly toggleLocale: () => void;
+  readonly toggleBeginnerHints: () => void;
 }
 
 const PreferencesContext = createContext<PreferencesContextValue>({
   theme: 'light',
   locale: 'zh-TW',
+  beginnerHints: false,
   toggleTheme: () => {},
   toggleLocale: () => {},
+  toggleBeginnerHints: () => {},
 });
 
 export function PreferencesProvider({ children }: { readonly children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => readStoredTheme());
   const [locale, setLocale] = useState<Locale>(() => readStoredLocale());
+  const [beginnerHints, setBeginnerHints] = useState<boolean>(() => readStoredBeginnerHints());
 
   useEffect(() => {
     const root = document.documentElement;
@@ -70,11 +84,22 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
     }
   }, [locale]);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(BEGINNER_HINTS_STORAGE_KEY, String(beginnerHints));
+    } catch {
+      // 忽略儲存限制
+    }
+  }, [beginnerHints]);
+
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   const toggleLocale = () => setLocale((prev) => (prev === 'zh-TW' ? 'en' : 'zh-TW'));
+  const toggleBeginnerHints = () => setBeginnerHints((prev) => !prev);
 
   return (
-    <PreferencesContext.Provider value={{ theme, locale, toggleTheme, toggleLocale }}>
+    <PreferencesContext.Provider
+      value={{ theme, locale, beginnerHints, toggleTheme, toggleLocale, toggleBeginnerHints }}
+    >
       {children}
     </PreferencesContext.Provider>
   );

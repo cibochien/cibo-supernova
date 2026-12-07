@@ -1,7 +1,8 @@
 {
-  "name": "ai-kitchen-toolbox",
+  "name": "cbs-nova-tree",
+  "author": "cibo",
   "private": true,
-  "version": "0.3.2",
+  "version": "0.3.3",
   "type": "module",
   "scripts": {
     "dev": "vite",

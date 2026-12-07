@@ -1,0 +1,27 @@
+title = "CBS Nova Privacy & Secret Guardrails"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "local-os-user-path"
+description = "Prevent leaking local macOS, Linux, or Windows user home directory paths"
+regex = '''(?:\/Users\/[A-Za-z0-9._-]+\/|\/home\/[A-Za-z0-9._-]+\/|[A-Za-z]:\\Users\\[A-Za-z0-9._-]+\\)'''
+tags = ["privacy", "local-path"]
+
+  [rules.allowlists]
+  description = "Allow generic documentation placeholders and CI runner paths"
+  regexTarget = "match"
+  regexes = [
+    '''^\/Users\/(?:<user>|runner|Shared)\/$''',
+    '''^\/home\/(?:<user>|runner)\/$''',
+  ]
+
+[allowlist]
+description = "Ignore build outputs and lockfiles"
+paths = [
+  '''(?:^|\/)target\/''',
+  '''(?:^|\/)node_modules\/''',
+  '''(?:^|\/)dist\/''',
+  '''(?:^|\/)\.cbs-runs\/''',
+]

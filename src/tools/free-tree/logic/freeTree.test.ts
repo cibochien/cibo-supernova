@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addFreeTreeChild,
+  autoLayoutFreeTree,
+  deleteFreeTreeSubtree,
+  getFreeTreeRootPath,
+  INITIAL_FREE_TREE_NODES,
+} from './freeTree';
+
+describe('freeTree logic', () => {
+  it('adds arbitrary number of children to a general tree node', () => {
+    const updated = addFreeTreeChild(INITIAL_FREE_TREE_NODES, 'ft-1', 'Z');
+    expect(updated.length).toBe(INITIAL_FREE_TREE_NODES.length + 1);
+    const added = updated[updated.length - 1];
+    expect(added?.parentId).toBe('ft-1');
+    expect(added?.label).toBe('Z');
+  });
+
+  it('deletes a node and its entire subtree iteratively', () => {
+    const updated = deleteFreeTreeSubtree(INITIAL_FREE_TREE_NODES, 'ft-2');
+    const ids = new Set(updated.map((n) => n.id));
+    expect(ids.has('ft-2')).toBe(false);
+    expect(ids.has('ft-5')).toBe(false);
+    expect(ids.has('ft-6')).toBe(false);
+    expect(ids.has('ft-1')).toBe(true);
+    expect(ids.has('ft-3')).toBe(true);
+  });
+
+  it('computes root-to-node path set', () => {
+    const path = getFreeTreeRootPath(INITIAL_FREE_TREE_NODES, 'ft-6');
+    expect(Array.from(path)).toEqual(['ft-6', 'ft-2', 'ft-1']);
+  });
+
+  it('auto-layouts general tree nodes cleanly by depth', () => {
+    const laidOut = autoLayoutFreeTree(INITIAL_FREE_TREE_NODES);
+    const root = laidOut.find((n) => n.id === 'ft-1');
+    const child = laidOut.find((n) => n.id === 'ft-2');
+    const grandChild = laidOut.find((n) => n.id === 'ft-5');
+    expect(root?.y).toBe(80);
+    expect(child?.y).toBe(190);
+    expect(grandChild?.y).toBe(300);
+  });
+});

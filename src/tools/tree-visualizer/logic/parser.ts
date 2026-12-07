@@ -52,7 +52,8 @@ export function parseTreeText(rawText: string): ParseResult {
     return { tokens: [], nonNullCount: 0 };
   }
 
-  // 若包含明確分隔符（半形／全形逗號或分號），保留連續分隔符間的空欄位為 null（相容 CSV 如 1,,2）
+  // 若包含明確分隔符（半形／全形逗號或分號），保留連續分隔符間的空欄位為 null（相容 CSV 如 1,,2），
+  // 同時對未加引號的單元格也容許以空白再切分（相容混用如 "10, 5 15 3"）
   const hasExplicitDelimiter = /[,，;]/.test(normalized);
   const rawParts = hasExplicitDelimiter
     ? normalized
@@ -62,7 +63,16 @@ export function parseTreeText(rawText: string): ParseResult {
           if (trimmedLine.length === 0) {
             return [];
           }
-          return trimmedLine.split(/[,，;]/).map((cell) => cell.trim());
+          return trimmedLine.split(/[,，;]/).flatMap((rawCell) => {
+            const cell = rawCell.trim();
+            if (cell.length === 0) {
+              return [''];
+            }
+            const isQuoted =
+              (cell.startsWith('"') && cell.endsWith('"') && cell.length >= 2) ||
+              (cell.startsWith("'") && cell.endsWith("'") && cell.length >= 2);
+            return isQuoted ? [cell] : cell.split(/\s+/);
+          });
         })
     : normalized.split(/\s+/);
 

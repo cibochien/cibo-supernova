@@ -2,6 +2,7 @@ import type { PointerEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CanvasZoomBar } from '../../../shell/CanvasZoomBar';
 import { usePreferences } from '../../../shell/preferences';
+import { useLongPressEdit } from '../../../shell/useLongPressEdit';
 import {
   convertGeneralTreeToLcrs,
   LCRS_PRESETS,
@@ -15,6 +16,7 @@ interface LcrsViewProps {
   readonly onStageChange: (stage: LcrsStage) => void;
   readonly onStopPlaying: () => void;
   readonly onApplyBinaryTokens: (tokens: readonly (string | null)[]) => void;
+  readonly showZoomBar?: boolean;
 }
 
 const STAGES: ReadonlyArray<{
@@ -61,6 +63,7 @@ export function LcrsView({
   onStageChange,
   onStopPlaying,
   onApplyBinaryTokens,
+  showZoomBar = true,
 }: LcrsViewProps) {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
@@ -70,12 +73,137 @@ export function LcrsView({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [viewport, setViewport] = useState({ x: 0, y: 0, scale: 1 });
   const [isDragging, setIsDragging] = useState(false);
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [editingNodeValue, setEditingNodeValue] = useState<string | null>(null);
+  const [editInput, setEditInput] = useState<string>('');
+  const longPress = useLongPressEdit();
   const dragOriginRef = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
 
   const result = useMemo(() => {
     const parsed = parseGeneralTree(appliedText);
     return convertGeneralTreeToLcrs(parsed);
   }, [appliedText]);
+
+  const handleQuickAddLcrsChild = (parentValue: string) => {
+    const existing = new Set(activeLayout.nodes.map((n) => n.value));
+    let nextLabel = '';
+    for (let code = 65; code <= 90; code += 1) {
+      const ch = String.fromCharCode(code);
+      if (!existing.has(ch)) {
+        nextLabel = ch;
+        break;
+      }
+    }
+    if (!nextLabel) {
+      let n = 1;
+      while (existing.has(`N${n}`)) n += 1;
+      nextLabel = `N${n}`;
+    }
+
+    const lines = appliedText.split(/\r?\n/).filter((l) => l.trim().length > 0);
+    let updated = false;
+    const nextLines = lines.map((line) => {
+      const sepIdx = line.indexOf(':');
+      if (sepIdx === -1) {
+        return line;
+      }
+      const key = line.slice(0, sepIdx).trim();
+      if (key === parentValue) {
+        updated = true;
+        const rest = line.slice(sepIdx + 1).trim();
+        return rest.length > 0 ? `${key}: ${rest}, ${nextLabel}` : `${key}: ${nextLabel}`;
+      }
+      return line;
+    });
+    if (!updated) {
+      nextLines.push(`${parentValue}: ${nextLabel}`);
+    }
+    const nextText = nextLines.join('\n');
+    setRawText(nextText);
+    setAppliedText(nextText);
+  };
+
+  const handleQuickRenameLcrsNode = (oldValue: string, nextValue: string) => {
+    const trimmed = nextValue.trim();
+    if (!trimmed || trimmed === oldValue) {
+      return;
+    }
+    const lines = appliedText.split(/\r?\n/).filter((l) => l.trim().length > 0);
+    const nextLines = lines.map((line) => {
+      const sepIdx = line.indexOf(':');
+      if (sepIdx === -1) {
+        return line.trim() === oldValue ? trimmed : line;
+      }
+      const key = line.slice(0, sepIdx).trim();
+      const nextKey = key === oldValue ? trimmed : key;
+      const children = line
+        .slice(sepIdx + 1)
+        .split(/[,\s]+/)
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0)
+        .map((s) => (s === oldValue ? trimmed : s));
+      return children.length > 0 ? `${nextKey}: ${children.join(', ')}` : nextKey;
+    });
+    const nextText = nextLines.join('\n');
+    setRawText(nextText);
+    setAppliedText(nextText);
+  };
+
+  const handleQuickDeleteLcrsNode = (targetValue: string) => {
+    const lines = appliedText.split(/\r?\n/).filter((l) => l.trim().length > 0);
+    const nextLines: string[] = [];
+    for (const line of lines) {
+      const sepIdx = line.indexOf(':');
+      if (sepIdx === -1) {
+        if (line.trim() !== targetValue) {
+          nextLines.push(line);
+        }
+        continue;
+      }
+      const key = line.slice(0, sepIdx).trim();
+      if (key === targetValue) {
+        continue;
+      }
+      const children = line
+        .slice(sepIdx + 1)
+        .split(/[,\s]+/)
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0 && s !== targetValue);
+      if (children.length > 0) {
+        nextLines.push(`${key}: ${children.join(', ')}`);
+      }
+    }
+    const nextText = nextLines.join('\n');
+    setRawText(nextText);
+    setAppliedText(nextText);
+  };
+
+  const lcrsHoverPath = useMemo(() => {
+    const nodeIds = new Set<string>();
+    const edgeIds = new Set<string>();
+    if (!hoveredNodeId) {
+      return { nodeIds, edgeIds };
+    }
+    const edges = stage < 3 ? result.generalEdges : result.binaryEdges;
+    const parentByChild = new Map<string, { readonly fromId: string; readonly edgeId: string }>();
+    for (const edge of edges) {
+      parentByChild.set(edge.toId, { fromId: edge.fromId, edgeId: edge.id });
+    }
+    let current: string | null = hoveredNodeId;
+    while (current) {
+      if (nodeIds.has(current)) {
+        break;
+      }
+      nodeIds.add(current);
+      const parent = parentByChild.get(current);
+      if (!parent) {
+        break;
+      }
+      edgeIds.add(parent.edgeId);
+      current = parent.fromId;
+    }
+    return { nodeIds, edgeIds };
+  }, [hoveredNodeId, result.binaryEdges, result.generalEdges, stage]);
 
   const activeLayout = stage === 3 ? result.binaryLayout : result.generalLayout;
 
@@ -282,14 +410,17 @@ export function LcrsView({
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
-        <CanvasZoomBar
-          scale={viewport.scale}
-          onZoomOut={() => zoomBy(0.85)}
-          onZoomIn={() => zoomBy(1.15)}
-          onFitToView={fitToView}
-        />
+        {showZoomBar ? (
+          <CanvasZoomBar
+            scale={viewport.scale}
+            onZoomOut={() => zoomBy(0.85)}
+            onZoomIn={() => zoomBy(1.15)}
+            onFitToView={fitToView}
+          />
+        ) : null}
 
-        <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex max-w-[calc(100%-16rem)] flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
+        {showZoomBar ? (
+          <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex max-w-[calc(100%-16rem)] flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-0.5 w-4 bg-indigo-600" />
             {isEn ? 'Left (First Child)' : '左指標（長子）'}
@@ -303,6 +434,7 @@ export function LcrsView({
             {isEn ? 'Parent Links (Removed in Step 3)' : '一般父子線（步驟 3 移除）'}
           </span>
         </div>
+        ) : null}
 
         {result.nodeCount === 0 ? (
           <div className="flex h-full items-center justify-center text-sm text-slate-500">
@@ -331,6 +463,7 @@ export function LcrsView({
                     }
                     const isFirstChild = edge.kind === 'first-child';
                     const isRemoved = stage === 2 && !isFirstChild;
+                    const isPathEdge = lcrsHoverPath.edgeIds.has(edge.id);
                     return (
                       <line
                         key={edge.id}
@@ -338,8 +471,8 @@ export function LcrsView({
                         y1={from.y}
                         x2={to.x}
                         y2={to.y}
-                        stroke={isFirstChild ? '#4f46e5' : '#94a3b8'}
-                        strokeWidth={isFirstChild ? 3 : 2}
+                        stroke={isPathEdge ? '#f59e0b' : isFirstChild ? '#4f46e5' : '#94a3b8'}
+                        strokeWidth={isPathEdge ? 4 : isFirstChild ? 3 : 2}
                         strokeDasharray={isRemoved ? '5 5' : undefined}
                         strokeOpacity={isRemoved ? 0.2 : 1}
                         style={{ transition: 'stroke-opacity var(--anim-duration, 360ms) ease' }}
@@ -380,6 +513,7 @@ export function LcrsView({
                       return null;
                     }
                     const isLeft = edge.kind === 'first-child';
+                    const isPathEdge = lcrsHoverPath.edgeIds.has(edge.id);
                     return (
                       <line
                         key={edge.id}
@@ -387,45 +521,226 @@ export function LcrsView({
                         y1={from.y}
                         x2={to.x}
                         y2={to.y}
-                        stroke={isLeft ? '#4f46e5' : '#f59e0b'}
-                        strokeWidth={3}
+                        stroke={isPathEdge ? '#f59e0b' : isLeft ? '#4f46e5' : '#f59e0b'}
+                        strokeWidth={isPathEdge ? 4.5 : 3}
                         strokeLinecap="round"
                       />
                     );
                   })
                 : null}
 
-              {/* 節點層（純 CSS transform 平滑旋轉滑動過渡） */}
-              {activeLayout.nodes.map((node) => (
-                <g
-                  key={node.id}
-                  style={{
-                    transform: `translate(${node.x}px, ${node.y}px)`,
-                    transition: 'transform var(--anim-duration, 360ms) cubic-bezier(0.22, 1, 0.36, 1)',
-                  }}
-                >
-                  <circle
-                    r={NODE_RADIUS}
-                    fill={node.isRoot ? '#fef3c7' : '#ffffff'}
-                    stroke={node.isRoot ? '#d97706' : '#4f46e5'}
-                    strokeWidth={node.isRoot ? 3 : 2.25}
-                  />
-                  <text
-                    x={0}
-                    y={0}
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    fontSize={node.value.length > 4 ? 10 : 13}
-                    fontWeight={700}
-                    fill="#0f172a"
+              {/* 節點層（純 CSS transform 平滑旋轉滑動過渡 + Hover 呼吸跳動與外擴光暈） */}
+              {activeLayout.nodes.map((node) => {
+                const isHovered = hoveredNodeId === node.id;
+                const isOnHoverPath = lcrsHoverPath.nodeIds.has(node.id);
+                const strokeColor = isOnHoverPath
+                  ? '#f59e0b'
+                  : node.isRoot
+                    ? '#d97706'
+                    : '#4f46e5';
+                return (
+                  <g
+                    key={node.id}
+                    onMouseEnter={() => setHoveredNodeId(node.id)}
+                    onMouseLeave={() => {
+                      setHoveredNodeId((prev) => (prev === node.id ? null : prev));
+                      longPress.cancelPress();
+                    }}
+                    onPointerDown={(event) => {
+                      if (event.button !== 0) return;
+                      event.stopPropagation();
+                      longPress.startPress(node.id, event.clientX, event.clientY, () => {
+                        setEditingNodeValue(node.value);
+                        setEditInput(node.value);
+                      });
+                    }}
+                    onPointerMove={(event) => longPress.movePress(event.clientX, event.clientY)}
+                    onPointerUp={() => longPress.cancelPress()}
+                    onPointerCancel={() => longPress.cancelPress()}
+                    onDoubleClick={(event) => {
+                      event.stopPropagation();
+                      setEditingNodeValue(node.value);
+                      setEditInput(node.value);
+                    }}
+                    className="cursor-pointer"
+                    style={{
+                      transform: `translate(${node.x}px, ${node.y}px)`,
+                      transition: 'transform var(--anim-duration, 360ms) cubic-bezier(0.22, 1, 0.36, 1)',
+                    }}
                   >
-                    {node.value.length > 6 ? `${node.value.slice(0, 5)}…` : node.value}
-                  </text>
-                </g>
-              ))}
+                    {isHovered ? (
+                      <circle r={NODE_RADIUS + 26} fill="transparent" />
+                    ) : null}
+                    <g
+                      className={
+                        longPress.poppedId === node.id
+                          ? 'node-spring-pop'
+                          : isHovered
+                            ? 'node-hover-breathe'
+                            : ''
+                      }
+                    >
+                      {longPress.pressingId === node.id ? (
+                        <circle
+                          r={NODE_RADIUS + 6}
+                          fill="none"
+                          stroke="#6366f1"
+                          strokeWidth={3}
+                          strokeLinecap="round"
+                          transform="rotate(-90)"
+                          className="node-longpress-ring"
+                        />
+                      ) : null}
+                      {isHovered ? (
+                        <>
+                          <circle
+                            r={NODE_RADIUS + 3}
+                            fill="none"
+                            stroke={strokeColor}
+                            strokeWidth={3}
+                            className="node-hover-halo"
+                          />
+                          <circle
+                            r={NODE_RADIUS + 3}
+                            fill="none"
+                            stroke={strokeColor}
+                            strokeWidth={2}
+                            className="node-hover-halo"
+                            style={{ animationDelay: '0.55s' }}
+                          />
+                        </>
+                      ) : null}
+                      <circle
+                        r={NODE_RADIUS}
+                        fill={node.isRoot ? '#fef3c7' : '#ffffff'}
+                        stroke={strokeColor}
+                        strokeWidth={node.isRoot ? 3 : 2.25}
+                      />
+                      <text
+                        x={0}
+                        y={0}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fontSize={node.value.length > 4 ? 10 : 13}
+                        fontWeight={700}
+                        fill="#0f172a"
+                      >
+                        {node.value.length > 6 ? `${node.value.slice(0, 5)}…` : node.value}
+                      </text>
+
+                      {/* 低飽和 Canva 風格浮動快捷按鈕：刪除（右上）與新增子節點（右下） */}
+                      {isHovered ? (
+                        <>
+                          <g
+                            transform={`translate(${NODE_RADIUS + 6}, ${-NODE_RADIUS - 4})`}
+                            onPointerDown={(event) => event.stopPropagation()}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              handleQuickDeleteLcrsNode(node.value);
+                            }}
+                            className="cursor-pointer"
+                          >
+                            <g className="node-quick-btn node-quick-btn-delete">
+                              <title>{isEn ? 'Delete node' : '刪除此節點'}</title>
+                              <circle r={9.5} fill="#f8fafc" stroke="#e2a8b0" strokeWidth={1.6} />
+                              <text
+                                x={0}
+                                y={0.5}
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                fontSize={12}
+                                fontWeight={700}
+                                fill="#b45363"
+                              >
+                                ×
+                              </text>
+                            </g>
+                          </g>
+                          <g
+                            transform={`translate(${NODE_RADIUS + 6}, ${NODE_RADIUS + 6})`}
+                            onPointerDown={(event) => event.stopPropagation()}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              handleQuickAddLcrsChild(node.value);
+                            }}
+                            className="cursor-pointer"
+                          >
+                            <g className="node-quick-btn">
+                              <title>{isEn ? 'Add child node' : '新增子節點'}</title>
+                              <circle r={9.5} fill="#f1f5f9" stroke="#94a3b8" strokeWidth={1.6} />
+                              <text
+                                x={0}
+                                y={0.5}
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                fontSize={13}
+                                fontWeight={700}
+                                fill="#475569"
+                              >
+                                +
+                              </text>
+                            </g>
+                          </g>
+                        </>
+                      ) : null}
+                    </g>
+                  </g>
+                );
+              })}
             </g>
           </svg>
         )}
+
+        {editingNodeValue !== null ? (
+          <div
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+            className="absolute left-1/2 top-3 z-30 w-[min(92%,20rem)] -translate-x-1/2 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/95"
+          >
+            <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+              <span>
+                {isEn
+                  ? `Rename node "${editingNodeValue}"`
+                  : `修改節點「${editingNodeValue}」資料`}
+              </span>
+              <button
+                type="button"
+                onClick={() => setEditingNodeValue(null)}
+                className="rounded-md px-1.5 py-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                ✕
+              </button>
+            </div>
+            <form
+              className="mt-2 flex items-center gap-1.5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleQuickRenameLcrsNode(editingNodeValue, editInput);
+                setEditingNodeValue(null);
+              }}
+            >
+              <input
+                type="text"
+                autoFocus
+                value={editInput}
+                onChange={(e) => setEditInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    e.stopPropagation();
+                    setEditingNodeValue(null);
+                  }
+                }}
+                className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 outline-none focus:border-slate-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+              />
+              <button
+                type="submit"
+                className="shrink-0 rounded-lg bg-slate-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+              >
+                {isEn ? 'Apply' : '確定'}
+              </button>
+            </form>
+          </div>
+        ) : null}
       </div>
     </div>
   );

@@ -29,6 +29,17 @@ export interface ShellMessages {
   readonly themeToLightTitle: string;
   readonly langToggleLabel: string;
   readonly langToggleTitle: string;
+  readonly splitViewEnable: string;
+  readonly splitViewDisable: string;
+  readonly splitViewTitle: string;
+  readonly paneLeftLabel: string;
+  readonly paneRightLabel: string;
+  readonly splitTargetLabel: string;
+  readonly splitResizeAriaLabel: string;
+  readonly sidebarToggleTitle: string;
+  readonly cleanPreviewEnable: string;
+  readonly cleanPreviewDisable: string;
+  readonly cleanPreviewTitle: string;
 }
 
 export const SHELL_MESSAGES: Record<Locale, ShellMessages> = {
@@ -63,6 +74,17 @@ export const SHELL_MESSAGES: Record<Locale, ShellMessages> = {
     themeToLightTitle: '切換淺色模式',
     langToggleLabel: 'EN',
     langToggleTitle: '切換繁體中文 / English',
+    splitViewEnable: '雙視窗',
+    splitViewDisable: '單視窗',
+    splitViewTitle: '切換單／雙分割視窗（並排多工對照）',
+    paneLeftLabel: '圖一',
+    paneRightLabel: '圖二',
+    splitTargetLabel: '切換對象',
+    splitResizeAriaLabel: '拖曳調整左右視窗比例',
+    sidebarToggleTitle: '收合／展開左側工具欄（留更多空間給畫布）',
+    cleanPreviewEnable: '純淨預覽',
+    cleanPreviewDisable: '退出純淨',
+    cleanPreviewTitle: '一鍵隱藏所有面板、抽屜與圖例，呈現最乾淨的畫布預覽',
   },
   en: {
     appTitle: 'Algorithm Visualizer Toolbox',
@@ -95,6 +117,17 @@ export const SHELL_MESSAGES: Record<Locale, ShellMessages> = {
     themeToLightTitle: 'Switch to light mode',
     langToggleLabel: '中文',
     langToggleTitle: 'Switch Traditional Chinese / English',
+    splitViewEnable: 'Split',
+    splitViewDisable: 'Single',
+    splitViewTitle: 'Toggle single / split dual-pane workspace',
+    paneLeftLabel: 'View 1',
+    paneRightLabel: 'View 2',
+    splitTargetLabel: 'Target',
+    splitResizeAriaLabel: 'Drag to resize split panes',
+    sidebarToggleTitle: 'Collapse / expand left sidebar for more canvas space',
+    cleanPreviewEnable: 'Clean View',
+    cleanPreviewDisable: 'Exit Clean',
+    cleanPreviewTitle: 'Hide all panels, drawers, and legends for the cleanest canvas preview',
   },
 };
 
@@ -106,5 +139,9 @@ export const TOOL_NAME_EN: Record<string, { readonly name: string; readonly desc
   'graph-visualizer': {
     name: 'Graph Visualizer',
     description: 'BFS, DFS, Dijkstra & Prim/Kruskal MST with Queue, Stack, Heap & Union-Find',
+  },
+  'free-tree': {
+    name: 'Free General Tree',
+    description: 'Drag nodes freely to build arbitrary general trees with one-click auto layout',
   },
 };

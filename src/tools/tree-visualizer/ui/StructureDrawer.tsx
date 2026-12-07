@@ -55,7 +55,7 @@ export function StructureDrawer({
   }
 
   return (
-    <aside className="flex w-52 shrink-0 flex-col border-l border-slate-200 bg-white">
+    <aside className="absolute inset-y-0 right-0 z-30 flex w-56 max-w-[85vw] shrink-0 flex-col border-l border-slate-200 bg-white shadow-xl lg:static lg:z-auto lg:w-52 lg:shadow-none">
       <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2.5">
         <span className="text-xs font-bold text-slate-800">
           {isEn ? 'Structure & Views' : '結構與視圖切換'}

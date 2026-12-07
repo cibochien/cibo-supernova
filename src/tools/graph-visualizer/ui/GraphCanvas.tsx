@@ -4,6 +4,7 @@ import { CanvasExportPill } from '../../../shell/CanvasExportPill';
 import { CanvasZoomBar } from '../../../shell/CanvasZoomBar';
 import { exportSimpleSvg } from '../../../shell/exportSimpleSvg';
 import { usePreferences } from '../../../shell/preferences';
+import { useLongPressEdit } from '../../../shell/useLongPressEdit';
 import type { GraphDictionary } from '../logic/i18n';
 import type { GraphModel, GraphNode, GraphStep } from '../logic/types';
 
@@ -28,6 +29,10 @@ interface GraphCanvasProps {
   readonly onSelectNode: (nodeId: string) => void;
   readonly onCanvasAddNode: (x: number, y: number) => void;
   readonly onStatusMessage?: (message: string) => void;
+  readonly showZoomBar?: boolean;
+  readonly onQuickAddNeighbor?: (nodeId: string) => void;
+  readonly onQuickRenameNode?: (nodeId: string, nextLabel: string) => void;
+  readonly onQuickDeleteNode?: (nodeId: string) => void;
 }
 
 const NODE_RADIUS = 24;
@@ -48,6 +53,10 @@ export function GraphCanvas({
   onSelectNode,
   onCanvasAddNode,
   onStatusMessage,
+  showZoomBar = true,
+  onQuickAddNeighbor,
+  onQuickRenameNode,
+  onQuickDeleteNode,
 }: GraphCanvasProps) {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
@@ -56,6 +65,13 @@ export function GraphCanvas({
 
   const [viewport, setViewport] = useState<Viewport>({ x: 0, y: 0, scale: 1 });
   const [isPanning, setIsPanning] = useState(false);
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [editingNode, setEditingNode] = useState<{
+    readonly id: string;
+    readonly label: string;
+  } | null>(null);
+  const [editInput, setEditInput] = useState<string>('');
+  const longPress = useLongPressEdit();
   const [draggingNodeId, setDraggingNodeId] = useState<string | null>(null);
   const [exportingFormat, setExportingFormat] = useState<'svg' | 'png' | null>(null);
 
@@ -285,38 +301,41 @@ export function GraphCanvas({
             : 'cursor-grab'
       }`}
     >
-      {/* 右上角：與樹狀圖完全一致的縮放與置中控制膠囊 */}
-      <CanvasZoomBar
-        scale={viewport.scale}
-        onZoomOut={() => zoomBy(0.85)}
-        onZoomIn={() => zoomBy(1.15)}
-        onFitToView={fitToView}
-      />
+      {/* 右上角：與樹狀圖完全一致的縮放與置中控制膠囊；左下角：浮動圓角圖例膠囊 */}
+      {showZoomBar ? (
+        <>
+          <CanvasZoomBar
+            scale={viewport.scale}
+            onZoomOut={() => zoomBy(0.85)}
+            onZoomIn={() => zoomBy(1.15)}
+            onFitToView={fitToView}
+          />
 
-      {/* 左下角：與樹狀圖完全一致的浮動圓角圖例膠囊 */}
-      <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex max-w-[calc(100%-16rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-full border-2 border-indigo-500 bg-indigo-50" />
-          {dict.legendStart}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-full border-2 border-amber-600 bg-amber-400" />
-          {dict.legendCurrent}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-full border-2 border-emerald-700 bg-emerald-500" />
-          {dict.legendVisited}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block h-1 w-4 rounded bg-emerald-500" />
-          {dict.legendTreeEdge}
-        </span>
-        <span className="text-slate-400">
-          {isEn
-            ? 'Drag to pan · Scroll to zoom · Drag node to move · Space Play/Pause · ←/→ Step · ↑/↓ Speed · R Reset'
-            : '拖曳平移・滾輪縮放・拖曳節點排版・Space 播放/暫停・←/→ 單步・↑/↓ 調速・R 重設'}
-        </span>
-      </div>
+          <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex max-w-[calc(100%-16rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-3 w-3 rounded-full border-2 border-indigo-500 bg-indigo-50" />
+              {dict.legendStart}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-3 w-3 rounded-full border-2 border-amber-600 bg-amber-400" />
+              {dict.legendCurrent}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-3 w-3 rounded-full border-2 border-emerald-700 bg-emerald-500" />
+              {dict.legendVisited}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-1 w-4 rounded bg-emerald-500" />
+              {dict.legendTreeEdge}
+            </span>
+            <span className="text-slate-400">
+              {isEn
+                ? 'Drag to pan · Scroll to zoom · Drag node to move · Space Play/Pause · ←/→ Step · ↑/↓ Speed · R Reset'
+                : '拖曳平移・滾輪縮放・拖曳節點排版・Space 播放/暫停・←/→ 單步・↑/↓ 調速・R 重設'}
+            </span>
+          </div>
+        </>
+      ) : null}
 
       {/* 右下角：與樹狀圖完全一致的匯出膠囊（左灰 SVG ｜ 右靛藍 PNG） */}
       <CanvasExportPill
@@ -541,6 +560,8 @@ export function GraphCanvas({
                 textColor = '#312e81';
               }
 
+              const isHoveredNode = hoveredNodeId === node.id;
+
               return (
                 <g
                   key={node.id}
@@ -552,10 +573,78 @@ export function GraphCanvas({
                         ? 'cursor-grabbing'
                         : 'cursor-grab'
                   }
-                  onPointerDown={(e) => handleNodePointerDown(e, node.id)}
-                  onPointerMove={handleNodePointerMove}
-                  onPointerUp={(e) => handleNodePointerUp(e, node.id)}
+                  onMouseEnter={() => setHoveredNodeId(node.id)}
+                  onMouseLeave={() => {
+                    setHoveredNodeId((prev) => (prev === node.id ? null : prev));
+                    longPress.cancelPress();
+                  }}
+                  onPointerDown={(e) => {
+                    handleNodePointerDown(e, node.id);
+                    if (e.button === 0 && onQuickRenameNode) {
+                      longPress.startPress(node.id, e.clientX, e.clientY, () => {
+                        setEditingNode({ id: node.id, label: node.label });
+                        setEditInput(node.label);
+                      });
+                    }
+                  }}
+                  onPointerMove={(e) => {
+                    handleNodePointerMove(e);
+                    longPress.movePress(e.clientX, e.clientY);
+                  }}
+                  onPointerUp={(e) => {
+                    longPress.cancelPress();
+                    handleNodePointerUp(e, node.id);
+                  }}
+                  onPointerCancel={() => longPress.cancelPress()}
+                  onDoubleClick={(e) => {
+                    if (!onQuickRenameNode) return;
+                    e.stopPropagation();
+                    setEditingNode({ id: node.id, label: node.label });
+                    setEditInput(node.label);
+                  }}
                 >
+                  {isHoveredNode && !isDragging ? (
+                    <circle r={NODE_RADIUS + 26} fill="transparent" />
+                  ) : null}
+                  <g
+                    className={
+                      longPress.poppedId === node.id
+                        ? 'node-spring-pop'
+                        : isHoveredNode && !isDragging
+                          ? 'node-hover-breathe'
+                          : ''
+                    }
+                  >
+                    {longPress.pressingId === node.id ? (
+                      <circle
+                        r={NODE_RADIUS + 6}
+                        fill="none"
+                        stroke="#6366f1"
+                        strokeWidth={3}
+                        strokeLinecap="round"
+                        transform="rotate(-90)"
+                        className="node-longpress-ring"
+                      />
+                    ) : null}
+                    {isHoveredNode ? (
+                      <>
+                        <circle
+                          r={NODE_RADIUS + 3}
+                          fill="none"
+                          stroke={strokeColor}
+                          strokeWidth={3}
+                          className="node-hover-halo"
+                        />
+                        <circle
+                          r={NODE_RADIUS + 3}
+                          fill="none"
+                          stroke={strokeColor}
+                          strokeWidth={2}
+                          className="node-hover-halo"
+                          style={{ animationDelay: '0.55s' }}
+                        />
+                      </>
+                    ) : null}
                   {isCurrent && (
                     <circle
                       r={NODE_RADIUS + 6}
@@ -600,6 +689,63 @@ export function GraphCanvas({
                   >
                     {node.label}
                   </text>
+
+                  {/* 低飽和 Canva 風格浮動快捷按鈕：刪除節點（右上）與新增相連節點（右下） */}
+                  {isHoveredNode && !isDragging && onQuickDeleteNode ? (
+                    <g
+                      transform={`translate(${NODE_RADIUS + 6}, ${-NODE_RADIUS - 4})`}
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onQuickDeleteNode(node.id);
+                      }}
+                      className="cursor-pointer"
+                    >
+                      <g className="node-quick-btn node-quick-btn-delete">
+                        <title>{isEn ? 'Delete node' : '刪除此節點'}</title>
+                        <circle r={9.5} fill="#f8fafc" stroke="#e2a8b0" strokeWidth={1.6} />
+                        <text
+                          x={0}
+                          y={0.5}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fontSize={12}
+                          fontWeight={700}
+                          fill="#b45363"
+                        >
+                          ×
+                        </text>
+                      </g>
+                    </g>
+                  ) : null}
+
+                  {isHoveredNode && !isDragging && onQuickAddNeighbor ? (
+                    <g
+                      transform={`translate(${NODE_RADIUS + 6}, ${NODE_RADIUS + 6})`}
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onQuickAddNeighbor(node.id);
+                      }}
+                      className="cursor-pointer"
+                    >
+                      <g className="node-quick-btn">
+                        <title>{isEn ? 'Add connected node' : '新增相連節點'}</title>
+                        <circle r={9.5} fill="#f1f5f9" stroke="#94a3b8" strokeWidth={1.6} />
+                        <text
+                          x={0}
+                          y={0.5}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fontSize={13}
+                          fontWeight={700}
+                          fill="#475569"
+                        >
+                          +
+                        </text>
+                      </g>
+                    </g>
+                  ) : null}
                   {distance !== undefined && (
                     <g transform={`translate(0, ${NODE_RADIUS + 13})`}>
                       <rect
@@ -623,12 +769,66 @@ export function GraphCanvas({
                       </text>
                     </g>
                   )}
+                  </g>
                 </g>
               );
             })}
           </g>
         </svg>
       )}
+
+      {editingNode ? (
+        <div
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+          className="absolute left-1/2 top-3 z-30 w-[min(92%,20rem)] -translate-x-1/2 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/95"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+            <span>
+              {isEn
+                ? `Rename node "${editingNode.label}"`
+                : `修改節點「${editingNode.label}」資料`}
+            </span>
+            <button
+              type="button"
+              onClick={() => setEditingNode(null)}
+              className="rounded-md px-1.5 py-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            >
+              ✕
+            </button>
+          </div>
+          <form
+            className="mt-2 flex items-center gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (editInput.trim()) {
+                onQuickRenameNode?.(editingNode.id, editInput.trim());
+              }
+              setEditingNode(null);
+            }}
+          >
+            <input
+              type="text"
+              autoFocus
+              value={editInput}
+              onChange={(e) => setEditInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.stopPropagation();
+                  setEditingNode(null);
+                }
+              }}
+              className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 outline-none focus:border-slate-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+            />
+            <button
+              type="submit"
+              className="shrink-0 rounded-lg bg-slate-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+            >
+              {isEn ? 'Apply' : '確定'}
+            </button>
+          </form>
+        </div>
+      ) : null}
     </div>
   );
 }

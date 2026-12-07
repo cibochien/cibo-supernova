@@ -5,7 +5,14 @@ import {
   computeBstInsertAnimation,
 } from '../logic/bstMutate';
 import { usePreferences } from '../../../shell/preferences';
+import { PaneToolbarSlot, useWorkspacePane } from '../../../shell/workspacePane';
 import { buildBinaryTreeFromLevelOrder } from '../logic/builder';
+import {
+  addChildToNode,
+  deleteNodeSubtree,
+  editNodeValue,
+  type TreeConstraintMode,
+} from '../logic/nodeDirectMutate';
 import { classifyBinaryTree } from '../logic/classifier';
 import { generateRandomTreeTokens } from '../logic/generator';
 import {
@@ -58,29 +65,51 @@ import { usePlaybackMachine, usePlaybackTimer } from './usePlaybackMachine';
 
 const INITIAL_TREE_TEXT = '10, 5, 15, 3, 7, 12, 20';
 const LARGE_TREE_THRESHOLD = 150;
+let inMemoryTreeClipboard: string | null = null;
 
 type ToolTab = 'build' | 'animate' | 'mutate' | 'inspect';
 
 const TOOL_TABS: ReadonlyArray<{ id: ToolTab; label: string }> = [
   { id: 'build', label: '1. 建立樹' },
   { id: 'animate', label: '2. 走訪與搜尋' },
-  { id: 'mutate', label: '3. 插入與刪除' },
+  { id: 'mutate', label: '3. BST / 堆積' },
   { id: 'inspect', label: '4. 顯示與診斷' },
 ];
 
 export function TreeVisualizerTool() {
   const { locale } = usePreferences();
+  const {
+    isActive: isActivePane,
+    cleanPreview,
+    showCornerLegend,
+    syncPlaybackSignal,
+    initialPreset,
+  } = useWorkspacePane();
   const isEn = locale === 'en';
   const [activeTab, setActiveTab] = useState<ToolTab>('build');
+  const [panelCollapsed, setPanelCollapsed] = useState<boolean>(false);
+  const hideChrome = cleanPreview || panelCollapsed;
+  const effectiveShowZoomBar = !cleanPreview && showCornerLegend;
   const [inputText, setInputText] = useState<string>(INITIAL_TREE_TEXT);
   const [appliedText, setAppliedText] = useState<string>(INITIAL_TREE_TEXT);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [allowLargeRender, setAllowLargeRender] = useState<boolean>(false);
 
-  // 右側常駐可收合結構抽屜狀態
-  const [drawerOpen, setDrawerOpen] = useState<boolean>(true);
-  const [viewMode, setViewMode] = useState<'tree' | 'linked-list' | 'lcrs'>('tree');
-  const [linkedSubMode, setLinkedSubMode] = useState<LinkedSubMode>('binary-pointers');
+  // 右側常駐可收合結構抽屜狀態（若由視窗選擇器指定視圖進入，預設收合留最大畫布）
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(() => {
+    if (initialPreset) return false;
+    return typeof window === 'undefined' ? true : window.innerWidth >= 1024;
+  });
+  const [viewMode, setViewMode] = useState<'tree' | 'linked-list' | 'lcrs'>(() => {
+    if (initialPreset === 'lcrs') return 'lcrs';
+    if (initialPreset === 'binary-pointers' || initialPreset === 'singly-flattened') {
+      return 'linked-list';
+    }
+    return 'tree';
+  });
+  const [linkedSubMode, setLinkedSubMode] = useState<LinkedSubMode>(() =>
+    initialPreset === 'singly-flattened' ? 'singly-flattened' : 'binary-pointers',
+  );
   const [showHeapStrip, setShowHeapStrip] = useState<boolean>(false);
   const [showClassifier, setShowClassifier] = useState<boolean>(false);
 
@@ -152,7 +181,7 @@ export function TreeVisualizerTool() {
   }, [built.root, shouldRenderCanvas]);
 
   const pointerLayout = useMemo(() => {
-    if (!shouldRenderCanvas) {
+    if (!shouldRenderCanvas || viewMode !== 'linked-list' || linkedSubMode !== 'binary-pointers') {
       return layoutBinaryTree(null);
     }
     return layoutBinaryTree(built.root, {
@@ -161,7 +190,7 @@ export function TreeVisualizerTool() {
       paddingX: 90,
       paddingY: 88,
     });
-  }, [built.root, shouldRenderCanvas]);
+  }, [built.root, shouldRenderCanvas, viewMode, linkedSubMode]);
 
   const traversalSteps = useMemo(
     () => computeTraversalSteps(built.root, traversalOrder),
@@ -189,16 +218,25 @@ export function TreeVisualizerTool() {
     return traversalSteps;
   }, [activeMode, mutationResult, searchResult.steps, traversalSteps]);
 
-  const classification = useMemo(() => classifyBinaryTree(built.root), [built.root]);
-  const heapAnalysis = useMemo(() => analyzeHeap(built.root), [built.root]);
+  const classification = useMemo(
+    () => (showClassifier ? classifyBinaryTree(built.root) : null),
+    [built.root, showClassifier],
+  );
+  const heapAnalysis = useMemo(
+    () => (showHeapStrip || activeTab === 'mutate' ? analyzeHeap(built.root) : null),
+    [built.root, showHeapStrip, activeTab],
+  );
   const hasMixedTypes = useMemo(
     () => hasMixedNumericAndText(parsedInput.tokens),
     [parsedInput.tokens],
   );
   const inspectorMap = useMemo(() => buildNodeInspectorMap(built.root), [built.root]);
   const flattenedList = useMemo(
-    () => (shouldRenderCanvas ? flattenTreeToLinkedList(built.root, traversalOrder) : []),
-    [built.root, shouldRenderCanvas, traversalOrder],
+    () =>
+      shouldRenderCanvas && viewMode === 'linked-list' && linkedSubMode === 'singly-flattened'
+        ? flattenTreeToLinkedList(built.root, traversalOrder)
+        : [],
+    [built.root, shouldRenderCanvas, traversalOrder, viewMode, linkedSubMode],
   );
 
   const baseFlatValues = useMemo(
@@ -327,6 +365,129 @@ export function TreeVisualizerTool() {
     );
   };
 
+  const handleCopyTree = async () => {
+    const payload = appliedText.trim();
+    if (!payload) {
+      return;
+    }
+    inMemoryTreeClipboard = payload;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(payload);
+      }
+    } catch {
+      // 瀏覽器未授予剪貼簿權限時仍可透過記憶體剪貼簿跨視窗貼上
+    }
+    setStatusMessage(
+      isEn ? 'Copied tree to clipboard.' : '已複製整棵樹（可在另一視窗按貼上或 Cmd/Ctrl+V）。',
+    );
+  };
+
+  const applyPastedTreeText = (raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      setStatusMessage(isEn ? 'Clipboard is empty.' : '剪貼簿目前為空，請先複製一棵樹。');
+      return;
+    }
+    const parsedCheck = parseTreeText(trimmed);
+    if (parsedCheck.nonNullCount === 0) {
+      setStatusMessage(
+        isEn ? 'Clipboard text is not a valid tree sequence.' : '剪貼簿內容不是有效的樹序列。',
+      );
+      return;
+    }
+    const formatted = formatLevelOrderTokens(parsedCheck.tokens);
+    setInputText(formatted);
+    setAppliedText(formatted);
+    setAllowLargeRender(false);
+    setCustomFlatValues(null);
+    resetPlayback();
+    setStatusMessage(
+      isEn
+        ? `Pasted tree (${parsedCheck.nonNullCount} nodes).`
+        : `已貼上樹狀圖（共 ${parsedCheck.nonNullCount} 個節點）。`,
+    );
+  };
+
+  const handlePasteTree = async () => {
+    let text: string | null = null;
+    try {
+      if (navigator.clipboard?.readText) {
+        const clipText = await navigator.clipboard.readText();
+        if (clipText.trim().length > 0) {
+          text = clipText;
+        }
+      }
+    } catch {
+      // 退回記憶體內跨視窗剪貼簿
+    }
+    applyPastedTreeText(text ?? inMemoryTreeClipboard ?? '');
+  };
+
+  const activeConstraintMode: TreeConstraintMode =
+    activeTab === 'mutate' &&
+    (mutateTarget === 'bst' || mutateTarget === 'max-heap' || mutateTarget === 'min-heap')
+      ? mutateTarget
+      : 'free';
+
+  const handleDirectAddChild = (
+    nodeId: string,
+    side: 'left' | 'right',
+    value: string,
+  ): string | null => {
+    const res = addChildToNode(baseBuilt.root, nodeId, side, value, activeConstraintMode);
+    if (!res.changed) {
+      return isEn ? res.errorEn : res.errorZh;
+    }
+    const formatted = formatLevelOrderTokens(res.tokens);
+    setInputText(formatted);
+    setAppliedText(formatted);
+    setCustomFlatValues(null);
+    resetPlayback();
+    setStatusMessage(
+      isEn
+        ? `Added ${side} child "${res.addedValue ?? ''}".`
+        : `已新增${side === 'left' ? '左' : '右'}子節點「${res.addedValue ?? ''}」。`,
+    );
+    return null;
+  };
+
+  const handleDirectEditNode = (nodeId: string, nextValue: string): string | null => {
+    const res = editNodeValue(baseBuilt.root, nodeId, nextValue, activeConstraintMode);
+    if (!res.changed) {
+      return isEn ? res.errorEn : res.errorZh;
+    }
+    const formatted = formatLevelOrderTokens(res.tokens);
+    setInputText(formatted);
+    setAppliedText(formatted);
+    setCustomFlatValues(null);
+    resetPlayback();
+    setStatusMessage(
+      isEn
+        ? `Updated node value to "${res.updatedValue ?? ''}".`
+        : `已將節點資料修改為「${res.updatedValue ?? ''}」。`,
+    );
+    return null;
+  };
+
+  const handleDirectDeleteNode = (nodeId: string) => {
+    const res = deleteNodeSubtree(baseBuilt.root, nodeId);
+    if (!res.changed) {
+      return;
+    }
+    const formatted = formatLevelOrderTokens(res.tokens);
+    setInputText(formatted);
+    setAppliedText(formatted);
+    setCustomFlatValues(null);
+    setPinnedNodeId((prev) => (prev === nodeId ? null : prev));
+    resetPlayback();
+    setStatusMessage(
+      isEn
+        ? `Deleted node "${res.deletedValue ?? ''}".`
+        : `已刪除節點「${res.deletedValue ?? ''}」。`,
+    );
+  };
+
   const handleFileLoaded = (text: string, fileName: string) => {
     setInputText(text);
     setAppliedText(text);
@@ -367,6 +528,24 @@ export function TreeVisualizerTool() {
     } else {
       setViewMode('tree');
     }
+  };
+
+  const handleListEdit = (index: number, nextValue: string) => {
+    const trimmed = nextValue.trim();
+    if (!trimmed) {
+      return;
+    }
+    const current = customFlatValues ?? baseFlatValues;
+    if (index < 0 || index >= current.length) {
+      return;
+    }
+    const nextValues = current.map((v, i) => (i === index ? trimmed : v));
+    setCustomFlatValues(nextValues);
+    setListAnim(null);
+    dispatchPlayback({ type: 'RESET_CHANNEL', channel: 'list' });
+    setStatusMessage(
+      isEn ? `Updated list node to "${trimmed}".` : `已將鏈結串列節點修改為「${trimmed}」。`,
+    );
   };
 
   const handleListInsert = (value: string, pos?: number) => {
@@ -538,6 +717,32 @@ export function TreeVisualizerTool() {
   const keyDownHandlerRef = useRef<(event: KeyboardEvent) => void>(() => {});
   useEffect(() => {
     keyDownHandlerRef.current = (event: KeyboardEvent) => {
+      if (!isActivePane) {
+        return;
+      }
+      const eventTarget = event.target as HTMLElement | null;
+      const isEditing = Boolean(
+        eventTarget &&
+          (eventTarget.tagName === 'INPUT' ||
+            eventTarget.tagName === 'TEXTAREA' ||
+            eventTarget.tagName === 'SELECT' ||
+            eventTarget.isContentEditable),
+      );
+      if (!isEditing && (event.metaKey || event.ctrlKey) && !event.altKey) {
+        const lowerKey = event.key.toLowerCase();
+        if (lowerKey === 'c') {
+          const selection = window.getSelection()?.toString() ?? '';
+          if (selection.length === 0) {
+            event.preventDefault();
+            void handleCopyTree();
+            return;
+          }
+        } else if (lowerKey === 'v') {
+          event.preventDefault();
+          void handlePasteTree();
+          return;
+        }
+      }
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
         return;
       }
@@ -613,6 +818,37 @@ export function TreeVisualizerTool() {
     return () => window.removeEventListener('keydown', listener);
   }, []);
 
+  // 監聽多視窗「同步播放」廣播訊號
+  const lastSyncSeqRef = useRef<number>(0);
+  useEffect(() => {
+    if (!syncPlaybackSignal || syncPlaybackSignal.seq === lastSyncSeqRef.current) {
+      return;
+    }
+    lastSyncSeqRef.current = syncPlaybackSignal.seq;
+    if (syncPlaybackSignal.action === 'play') {
+      dispatchPlayback({
+        type: 'PLAY_FROM_START',
+        channel: isLcrsActive
+          ? 'lcrs'
+          : viewMode === 'linked-list' && linkedSubMode === 'singly-flattened'
+            ? 'list'
+            : 'tree',
+        totalSteps: unifiedTotalSteps,
+      });
+    } else if (syncPlaybackSignal.action === 'pause') {
+      dispatchPlayback({ type: 'PAUSE', showOverlay: true });
+    } else if (syncPlaybackSignal.action === 'reset') {
+      dispatchPlayback({
+        type: 'RESET_CHANNEL',
+        channel: isLcrsActive
+          ? 'lcrs'
+          : viewMode === 'linked-list' && linkedSubMode === 'singly-flattened'
+            ? 'list'
+            : 'tree',
+      });
+    }
+  }, [syncPlaybackSignal, isLcrsActive, viewMode, linkedSubMode, unifiedTotalSteps, dispatchPlayback]);
+
   const motionDurationMs = computeMotionDurationMs(speedMs);
   const rootStyle = { '--anim-duration': `${motionDurationMs}ms` } as CSSProperties;
   const currentMutateNote =
@@ -626,42 +862,91 @@ export function TreeVisualizerTool() {
       className="flex h-full flex-col overflow-hidden"
       onClickCapture={handleWorkspaceClickCapture}
     >
-      {/* 頂部 4 大精簡動作頁籤列 */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-slate-100/90 px-4 py-2 pr-44">
-        <div className="flex items-center gap-1 rounded-lg bg-slate-200/80 p-0.5 dark:bg-slate-800">
-          {TOOL_TABS.map((tab) => {
-            const isCurrent = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
-                  isCurrent
-                    ? 'bg-white text-indigo-900 shadow-sm dark:bg-slate-700 dark:text-indigo-100'
-                    : 'text-slate-900 hover:bg-white/75 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-700/80 dark:hover:text-white'
-                }`}
-              >
-                {isEn
-                  ? tab.id === 'build'
-                    ? '1. Build Tree'
-                    : tab.id === 'animate'
-                      ? '2. Traverse & Search'
-                      : tab.id === 'mutate'
-                        ? '3. Insert & Delete'
-                        : '4. Display & Inspect'
-                  : tab.label}
-              </button>
-            );
-          })}
+      {/* 頂部控制區（1/2 圖原地顯示；3/4 圖自動投射到上方單一共用 Bar 槽位） */}
+      <PaneToolbarSlot>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-100/90 px-3 py-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded-lg bg-slate-200/80 p-0.5 dark:bg-slate-800">
+            {TOOL_TABS.map((tab) => {
+              const isCurrent = activeTab === tab.id && !panelCollapsed;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    if (activeTab === tab.id && !panelCollapsed) {
+                      setPanelCollapsed(true);
+                    } else {
+                      setActiveTab(tab.id);
+                      setPanelCollapsed(false);
+                    }
+                  }}
+                  className={`rounded-md px-2.5 py-1 text-xs font-bold transition ${
+                    isCurrent
+                      ? 'bg-white text-indigo-900 shadow-sm dark:bg-slate-700 dark:text-indigo-100'
+                      : 'text-slate-900 hover:bg-white/75 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-700/80 dark:hover:text-white'
+                  }`}
+                >
+                  {isEn
+                    ? tab.id === 'build'
+                      ? '1. Build Tree'
+                      : tab.id === 'animate'
+                        ? '2. Traverse & Search'
+                        : tab.id === 'mutate'
+                          ? '3. BST & Heap'
+                          : '4. Display & Inspect'
+                    : tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setPanelCollapsed((prev) => !prev)}
+            title={
+              panelCollapsed
+                ? isEn
+                  ? 'Show control panel'
+                  : '展開上方控制面板'
+                : isEn
+                  ? 'Hide control panel for larger canvas'
+                  : '隱藏上方控制面板（留更多空間給畫布）'
+            }
+            aria-label={panelCollapsed ? (isEn ? 'Show panel' : '展開面板') : isEn ? 'Hide panel' : '隱藏面板'}
+            className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+          >
+            {panelCollapsed ? '▾' : '▴'}
+          </button>
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
-          <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow-sm ring-1 ring-slate-300">
+        <div className="flex items-center gap-1.5 text-xs">
+          <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow-sm ring-1 ring-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-600">
             {isEn
-              ? `Nodes ${built.nodeCount} · Height ${built.height}`
+              ? `Nodes ${built.nodeCount} · H ${built.height}`
               : `節點 ${built.nodeCount}・樹高 ${built.height}`}
           </span>
+          <div className="inline-flex items-center rounded-full bg-white p-0.5 shadow-sm ring-1 ring-slate-300 dark:bg-slate-800 dark:ring-slate-600">
+            <button
+              type="button"
+              onClick={() => void handleCopyTree()}
+              disabled={built.nodeCount === 0}
+              title={isEn ? 'Copy tree (Cmd/Ctrl+C)' : '複製整棵樹（Cmd/Ctrl+C）'}
+              aria-label={isEn ? 'Copy tree' : '複製樹'}
+              className="rounded-full px-2 py-0.5 text-[11px] font-semibold text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              📋
+            </button>
+            <button
+              type="button"
+              onClick={() => void handlePasteTree()}
+              title={isEn ? 'Paste tree (Cmd/Ctrl+V)' : '貼上樹狀圖（Cmd/Ctrl+V）'}
+              aria-label={isEn ? 'Paste tree' : '貼上樹'}
+              className="rounded-full px-2 py-0.5 text-[11px] font-semibold text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              📥
+            </button>
+          </div>
           {anyPlaying ? (
             <button
               type="button"
@@ -674,8 +959,8 @@ export function TreeVisualizerTool() {
         </div>
       </div>
 
-      {/* 依頁籤顯示對應單一控制面板 */}
-      {activeTab === 'build' ? (
+      {/* 依頁籤顯示對應單一控制面板（可收合以最大化畫布） */}
+      {!hideChrome && activeTab === 'build' ? (
         <InputPanel
           inputText={inputText}
           onInputTextChange={setInputText}
@@ -686,7 +971,7 @@ export function TreeVisualizerTool() {
         />
       ) : null}
 
-      {activeTab === 'animate' ? (
+      {!hideChrome && activeTab === 'animate' ? (
         <TraversalPanel
           activeMode={activeMode}
           order={traversalOrder}
@@ -707,7 +992,7 @@ export function TreeVisualizerTool() {
         />
       ) : null}
 
-      {activeTab === 'mutate' ? (
+      {!hideChrome && activeTab === 'mutate' ? (
         <MutatePanel
           targetMode={mutateTarget}
           onTargetModeChange={handleMutateTargetChange}
@@ -761,7 +1046,7 @@ export function TreeVisualizerTool() {
         />
       ) : null}
 
-      {activeTab === 'inspect' ? (
+      {!hideChrome && activeTab === 'inspect' ? (
         <div>
           <DisplayOptionsBar options={displayOptions} onChange={setDisplayOptions} />
           <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-1.5 text-xs">
@@ -791,8 +1076,9 @@ export function TreeVisualizerTool() {
         </div>
       ) : null}
 
-      {/* 常駐共用動畫播放控制列（統一控制樹走訪／搜尋／增刪、單向鏈結串列與 LCRS 4 步驟） */}
-      <PlaybackBar
+      {/* 常駐共用動畫播放控制列（隨面板一鍵收合以最大化畫布） */}
+      {!hideChrome ? (
+        <PlaybackBar
         contextLabel={unifiedContextLabel}
         isPlaying={unifiedIsPlaying}
         currentIndex={unifiedCurrentIndex}
@@ -812,7 +1098,9 @@ export function TreeVisualizerTool() {
         onStepNext={unifiedStepNext}
         onReset={unifiedReset}
         onSkipToEnd={unifiedSkipToEnd}
-      />
+        />
+      ) : null}
+      </PaneToolbarSlot>
 
       {/* 中央畫布區 ＋ 右側常駐可收合結構切換抽屜 */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -820,8 +1108,9 @@ export function TreeVisualizerTool() {
           ref={canvasContainerRef}
           className="relative flex min-w-0 flex-1 flex-col overflow-hidden"
         >
-          {/* 右下角：全視圖一鍵匯出 SVG / PNG */}
-          <CanvasExportPill
+          {/* 右下角：全視圖一鍵匯出 SVG / PNG（純淨預覽模式隱藏） */}
+          {!cleanPreview ? (
+            <CanvasExportPill
             exportingFormat={exportingFormat}
             disabled={viewMode !== 'lcrs' && built.nodeCount === 0}
             onExport={(format) => {
@@ -840,7 +1129,8 @@ export function TreeVisualizerTool() {
                   setExportingFormat(null);
                 });
             }}
-          />
+            />
+          ) : null}
           <PlayStateOverlay overlay={playOverlay} />
 
           {isLargeTree && !allowLargeRender ? (
@@ -868,6 +1158,7 @@ export function TreeVisualizerTool() {
           ) : viewMode === 'lcrs' ? (
             <LcrsView
               stage={lcrsStage}
+              showZoomBar={effectiveShowZoomBar}
               onStageChange={(stage) => dispatchPlayback({ type: 'SET_LCRS_STAGE', stage })}
               onStopPlaying={() => dispatchPlayback({ type: 'PAUSE' })}
               onApplyBinaryTokens={(tokens) => {
@@ -896,10 +1187,21 @@ export function TreeVisualizerTool() {
               displayOptions={displayOptions}
               pinnedNodeId={pinnedNodeId}
               onPinnedNodeChange={setPinnedNodeId}
+              showZoomBar={effectiveShowZoomBar}
+              onQuickAddChild={handleDirectAddChild}
+              onQuickEditNode={handleDirectEditNode}
+              onQuickDeleteNode={handleDirectDeleteNode}
             />
           ) : (
             <LinkedListView
               subMode={linkedSubMode}
+              showZoomBar={effectiveShowZoomBar}
+              onQuickAddChild={handleDirectAddChild}
+              onQuickEditNode={handleDirectEditNode}
+              onQuickDeleteNode={handleDirectDeleteNode}
+              onQuickInsertListNode={handleListInsert}
+              onQuickEditListNode={handleListEdit}
+              onQuickDeleteListNode={handleListDelete}
               pointerLayout={pointerLayout}
               flattenedList={flattenedList}
               displayedFlatValues={displayedFlatValues}
@@ -909,13 +1211,16 @@ export function TreeVisualizerTool() {
             />
           )}
 
-          {showHeapStrip ? (
+          {showHeapStrip && heapAnalysis ? (
             <HeapView analysis={heapAnalysis} hasMixedTypes={hasMixedTypes} />
           ) : null}
-          {showClassifier ? <ClassifierPanel classification={classification} /> : null}
+          {showClassifier && classification ? (
+            <ClassifierPanel classification={classification} />
+          ) : null}
         </div>
 
-        <StructureDrawer
+        {!cleanPreview ? (
+          <StructureDrawer
           open={drawerOpen}
           onToggleOpen={() => setDrawerOpen((prev) => !prev)}
           viewMode={viewMode}
@@ -934,7 +1239,8 @@ export function TreeVisualizerTool() {
           onSelectLcrs={() => setViewMode('lcrs')}
           onToggleHeapStrip={() => setShowHeapStrip((prev) => !prev)}
           onToggleClassifier={() => setShowClassifier((prev) => !prev)}
-        />
+          />
+        ) : null}
       </div>
     </div>
   );

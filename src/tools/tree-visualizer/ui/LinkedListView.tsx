@@ -2,6 +2,7 @@ import type { PointerEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CanvasZoomBar } from '../../../shell/CanvasZoomBar';
 import { usePreferences } from '../../../shell/preferences';
+import { useLongPressEdit } from '../../../shell/useLongPressEdit';
 import type { LinkedListAnimationFrame } from '../logic/linkedList';
 import type {
   FlattenedListNode,
@@ -18,6 +19,17 @@ interface LinkedListViewProps {
   readonly activeListFrame: LinkedListAnimationFrame | null;
   readonly activeNodeId: string | null;
   readonly visitedNodeIds: ReadonlySet<string>;
+  readonly showZoomBar?: boolean;
+  readonly onQuickAddChild?: (
+    nodeId: string,
+    side: 'left' | 'right',
+    value: string,
+  ) => string | null;
+  readonly onQuickEditNode?: (nodeId: string, nextValue: string) => string | null;
+  readonly onQuickDeleteNode?: (nodeId: string) => void;
+  readonly onQuickInsertListNode?: (value: string, pos: number) => void;
+  readonly onQuickEditListNode?: (index: number, nextValue: string) => void;
+  readonly onQuickDeleteListNode?: (value: string) => void;
 }
 
 interface Viewport {
@@ -55,12 +67,78 @@ export function LinkedListView({
   activeListFrame,
   activeNodeId,
   visitedNodeIds,
+  showZoomBar = true,
+  onQuickAddChild,
+  onQuickEditNode,
+  onQuickDeleteNode,
+  onQuickInsertListNode,
+  onQuickEditListNode,
+  onQuickDeleteListNode,
 }: LinkedListViewProps) {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [viewport, setViewport] = useState<Viewport>({ x: 0, y: 0, scale: 1 });
   const [isDragging, setIsDragging] = useState(false);
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const [inlinePrompt, setInlinePrompt] = useState<{
+    readonly mode: 'add-left' | 'add-right' | 'edit' | 'list-insert' | 'list-edit';
+    readonly targetId: string;
+    readonly label: string;
+    readonly insertIndex?: number;
+  } | null>(null);
+  const [inlineInput, setInlineInput] = useState<string>('');
+  const [inlineError, setInlineError] = useState<string | null>(null);
+  const longPress = useLongPressEdit();
+
+  const openInlinePrompt = (
+    mode: 'add-left' | 'add-right' | 'edit' | 'list-insert' | 'list-edit',
+    targetId: string,
+    label: string,
+    insertIndex?: number,
+  ) => {
+    setInlinePrompt({ mode, targetId, label, insertIndex });
+    setInlineInput(mode === 'edit' || mode === 'list-edit' ? label : '');
+    setInlineError(null);
+  };
+
+  const handleInlineSubmit = () => {
+    if (!inlinePrompt) {
+      return;
+    }
+    const trimmed = inlineInput.trim();
+    if (!trimmed) {
+      setInlineError(isEn ? 'Please enter a number or text.' : '請輸入數字或資料。');
+      return;
+    }
+    if (inlinePrompt.mode === 'list-insert') {
+      onQuickInsertListNode?.(trimmed, inlinePrompt.insertIndex ?? 0);
+      setInlinePrompt(null);
+      setInlineInput('');
+      setInlineError(null);
+      return;
+    }
+    if (inlinePrompt.mode === 'list-edit') {
+      onQuickEditListNode?.(inlinePrompt.insertIndex ?? 0, trimmed);
+      setInlinePrompt(null);
+      setInlineInput('');
+      setInlineError(null);
+      return;
+    }
+    const error =
+      inlinePrompt.mode === 'edit'
+        ? (onQuickEditNode?.(inlinePrompt.targetId, trimmed) ?? null)
+        : inlinePrompt.mode === 'add-left'
+          ? (onQuickAddChild?.(inlinePrompt.targetId, 'left', trimmed) ?? null)
+          : (onQuickAddChild?.(inlinePrompt.targetId, 'right', trimmed) ?? null);
+    if (error) {
+      setInlineError(error);
+      return;
+    }
+    setInlinePrompt(null);
+    setInlineInput('');
+    setInlineError(null);
+  };
   const dragOriginRef = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
 
   const childEdgeMap = useMemo(() => {
@@ -77,6 +155,42 @@ export function LinkedListView({
     return map;
   }, [pointerLayout.edges]);
 
+  // 從根節點到目前 Hover 節點的路徑集合（O(H) 迭代回溯，零遞迴）
+  const pointerHoverPath = useMemo(() => {
+    const nodeIds = new Set<string>();
+    const edgeIds = new Set<string>();
+    if (!hoveredKey || subMode !== 'binary-pointers') {
+      return { nodeIds, edgeIds };
+    }
+    const parentEdgeByChild = new Map<string, { readonly fromId: string; readonly edgeId: string }>();
+    for (const edge of pointerLayout.edges) {
+      parentEdgeByChild.set(edge.toId, { fromId: edge.fromId, edgeId: edge.id });
+    }
+    let current: string | null = hoveredKey;
+    while (current) {
+      if (nodeIds.has(current)) {
+        break;
+      }
+      nodeIds.add(current);
+      const parentInfo = parentEdgeByChild.get(current);
+      if (!parentInfo) {
+        break;
+      }
+      edgeIds.add(parentInfo.edgeId);
+      current = parentInfo.fromId;
+    }
+    return { nodeIds, edgeIds };
+  }, [hoveredKey, pointerLayout.edges, subMode]);
+
+  const hoveredFlatIndex = useMemo(() => {
+    if (!hoveredKey || !hoveredKey.startsWith('flat-')) {
+      return -1;
+    }
+    const parts = hoveredKey.split('-');
+    const parsed = Number(parts[1]);
+    return Number.isInteger(parsed) ? parsed : -1;
+  }, [hoveredKey]);
+
   const flatTotalWidth = useMemo(() => {
     if (displayedFlatValues.length === 0) {
       return 240;
@@ -90,9 +204,12 @@ export function LinkedListView({
   const contentHeight =
     subMode === 'binary-pointers' ? pointerLayout.height + 60 : 200;
 
+  const hasContent =
+    subMode === 'binary-pointers' ? pointerLayout.nodeCount > 0 : displayedFlatValues.length > 0;
+
   const fitToView = useCallback(() => {
     const container = containerRef.current;
-    if (!container || pointerLayout.nodeCount === 0) {
+    if (!container || !hasContent) {
       setViewport({ x: 0, y: 0, scale: 1 });
       return;
     }
@@ -106,7 +223,7 @@ export function LinkedListView({
     const nextX = (rect.width - contentWidth * nextScale) / 2;
     const nextY = (rect.height - contentHeight * nextScale) / 2;
     setViewport({ x: nextX, y: nextY, scale: nextScale });
-  }, [contentHeight, contentWidth, pointerLayout.nodeCount]);
+  }, [contentHeight, contentWidth, hasContent]);
 
   useEffect(() => {
     fitToView();
@@ -183,28 +300,31 @@ export function LinkedListView({
         isDragging ? 'cursor-grabbing' : 'cursor-grab'
       }`}
     >
-      {/* 右上角：縮放控制 */}
-      <CanvasZoomBar
-        scale={viewport.scale}
-        onZoomOut={() => zoomBy(0.85)}
-        onZoomIn={() => zoomBy(1.15)}
-        onFitToView={fitToView}
-      />
+      {/* 右上角：縮放控制與左下角圖例 */}
+      {showZoomBar ? (
+        <>
+          <CanvasZoomBar
+            scale={viewport.scale}
+            onZoomOut={() => zoomBy(0.85)}
+            onZoomIn={() => zoomBy(1.15)}
+            onFitToView={fitToView}
+          />
 
-      {/* 左下角圖例 */}
-      <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex max-w-[calc(100%-16rem)] flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
-        <span className="font-mono font-semibold text-indigo-700">
-          {isEn ? '●──▶ Pointer to child/next' : '●──▶ 指標指向子節點'}
-        </span>
-        <span className="font-mono font-semibold text-slate-500">
-          {isEn ? '╱ = NULL pointer' : '╱ 代表 NULL（空指標）'}
-        </span>
-        <span className="text-slate-400">
-          {isEn ? 'Drag to pan · Scroll to zoom' : '拖曳平移・滾輪縮放'}
-        </span>
-      </div>
+          <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex max-w-[calc(100%-16rem)] flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
+            <span className="font-mono font-semibold text-indigo-700">
+              {isEn ? '●──▶ Pointer to child/next' : '●──▶ 指標指向子節點'}
+            </span>
+            <span className="font-mono font-semibold text-slate-500">
+              {isEn ? '╱ = NULL pointer' : '╱ 代表 NULL（空指標）'}
+            </span>
+            <span className="text-slate-400">
+              {isEn ? 'Drag to pan · Scroll to zoom' : '拖曳平移・滾輪縮放'}
+            </span>
+          </div>
+        </>
+      ) : null}
 
-      {pointerLayout.nodeCount === 0 ? (
+      {!hasContent ? (
         <div className="flex h-full w-full items-center justify-center p-8 text-center">
           <div className="rounded-xl border border-dashed border-slate-300 bg-white px-8 py-6">
             <p className="text-sm font-semibold text-slate-700">
@@ -297,13 +417,16 @@ export function LinkedListView({
                 const topY = -BOX_H / 2;
                 const label = truncateLabel(node.value);
 
+                const isOnHoverPath = pointerHoverPath.nodeIds.has(node.id);
                 const borderColor = isActive
                   ? '#047857'
-                  : isVisited
-                    ? '#10b981'
-                    : node.isRoot
-                      ? '#d97706'
-                      : '#4f46e5';
+                  : isOnHoverPath
+                    ? '#f59e0b'
+                    : isVisited
+                      ? '#10b981'
+                      : node.isRoot
+                        ? '#d97706'
+                        : '#4f46e5';
                 const valBg = isActive
                   ? '#10b981'
                   : isVisited
@@ -313,11 +436,98 @@ export function LinkedListView({
                       : '#ffffff';
                 const valText = isActive ? '#ffffff' : '#0f172a';
 
-                return (
-                  <g key={node.id} transform={`translate(${node.x}, ${node.y})`}>
-                    <title>{`val: ${node.value} | left: ${children.left ? '指向左子節點' : 'NULL'} | right: ${children.right ? '指向右子節點' : 'NULL'}`}</title>
+                const isHovered = hoveredKey === node.id;
 
-                    {/* 外框底色 */}
+                return (
+                  <g
+                    key={node.id}
+                    transform={`translate(${node.x}, ${node.y})`}
+                    onMouseEnter={() => setHoveredKey(node.id)}
+                    onMouseLeave={() => {
+                      setHoveredKey((prev) => (prev === node.id ? null : prev));
+                      longPress.cancelPress();
+                    }}
+                    onPointerDown={(event) => {
+                      if (event.button !== 0 || !onQuickEditNode) return;
+                      event.stopPropagation();
+                      longPress.startPress(node.id, event.clientX, event.clientY, () =>
+                        openInlinePrompt('edit', node.id, node.value),
+                      );
+                    }}
+                    onPointerMove={(event) => longPress.movePress(event.clientX, event.clientY)}
+                    onPointerUp={() => longPress.cancelPress()}
+                    onPointerCancel={() => longPress.cancelPress()}
+                    onDoubleClick={(event) => {
+                      if (!onQuickEditNode) {
+                        return;
+                      }
+                      event.stopPropagation();
+                      openInlinePrompt('edit', node.id, node.value);
+                    }}
+                    className="cursor-pointer"
+                  >
+                    {isHovered ? (
+                      <rect
+                        x={leftX - 20}
+                        y={topY - 20}
+                        width={BOX_W + 40}
+                        height={BOX_H + 40}
+                        fill="transparent"
+                      />
+                    ) : null}
+                    <g
+                      className={
+                        longPress.poppedId === node.id
+                          ? 'node-spring-pop'
+                          : isHovered
+                            ? 'node-hover-breathe'
+                            : ''
+                      }
+                    >
+                      {longPress.pressingId === node.id ? (
+                        <rect
+                          x={leftX - 5}
+                          y={topY - 5}
+                          width={BOX_W + 10}
+                          height={BOX_H + 10}
+                          rx={9}
+                          fill="none"
+                          stroke="#6366f1"
+                          strokeWidth={2.5}
+                          className="node-longpress-ring"
+                        />
+                      ) : null}
+                      <title>{`val: ${node.value} | left: ${children.left ? '指向左子節點' : 'NULL'} | right: ${children.right ? '指向右子節點' : 'NULL'}`}</title>
+
+                      {isHovered ? (
+                        <>
+                          <rect
+                            x={leftX - 3}
+                            y={topY - 3}
+                            width={BOX_W + 6}
+                            height={BOX_H + 6}
+                            rx={8}
+                            fill="none"
+                            stroke={borderColor}
+                            strokeWidth={2.5}
+                            className="node-hover-halo"
+                          />
+                          <rect
+                            x={leftX - 3}
+                            y={topY - 3}
+                            width={BOX_W + 6}
+                            height={BOX_H + 6}
+                            rx={8}
+                            fill="none"
+                            stroke={borderColor}
+                            strokeWidth={1.8}
+                            className="node-hover-halo"
+                            style={{ animationDelay: '0.55s' }}
+                          />
+                        </>
+                      ) : null}
+
+                      {/* 外框底色 */}
                     <rect
                       x={leftX}
                       y={topY}
@@ -408,6 +618,92 @@ export function LinkedListView({
                     >
                       {label}
                     </text>
+
+                    {/* 低飽和 Canva 風格浮動快捷按鈕 */}
+                    {isHovered && onQuickDeleteNode ? (
+                      <g
+                        transform={`translate(${BOX_W / 2 + 4}, ${-BOX_H / 2 - 4})`}
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onQuickDeleteNode(node.id);
+                        }}
+                        className="cursor-pointer"
+                      >
+                        <g className="node-quick-btn node-quick-btn-delete">
+                          <title>{isEn ? 'Delete node' : '刪除此節點'}</title>
+                          <circle r={9.5} fill="#f8fafc" stroke="#e2a8b0" strokeWidth={1.6} />
+                          <text
+                            x={0}
+                            y={0.5}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fontSize={12}
+                            fontWeight={700}
+                            fill="#b45363"
+                          >
+                            ×
+                          </text>
+                        </g>
+                      </g>
+                    ) : null}
+
+                    {isHovered && !children.left && onQuickAddChild ? (
+                      <g
+                        transform={`translate(${-BOX_W / 2 + 6}, ${BOX_H / 2 + 12})`}
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          openInlinePrompt('add-left', node.id, node.value);
+                        }}
+                        className="cursor-pointer"
+                      >
+                        <g className="node-quick-btn">
+                          <title>{isEn ? 'Add left child' : '新增左子節點'}</title>
+                          <circle r={9.5} fill="#f1f5f9" stroke="#94a3b8" strokeWidth={1.6} />
+                          <text
+                            x={0}
+                            y={0.5}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fontSize={13}
+                            fontWeight={700}
+                            fill="#475569"
+                          >
+                            +
+                          </text>
+                        </g>
+                      </g>
+                    ) : null}
+
+                    {isHovered && !children.right && onQuickAddChild ? (
+                      <g
+                        transform={`translate(${BOX_W / 2 - 6}, ${BOX_H / 2 + 12})`}
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          openInlinePrompt('add-right', node.id, node.value);
+                        }}
+                        className="cursor-pointer"
+                      >
+                        <g className="node-quick-btn">
+                          <title>{isEn ? 'Add right child' : '新增右子節點'}</title>
+                          <circle r={9.5} fill="#f1f5f9" stroke="#94a3b8" strokeWidth={1.6} />
+                          <text
+                            x={0}
+                            y={0.5}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fontSize={13}
+                            fontWeight={700}
+                            fill="#475569"
+                          >
+                            +
+                          </text>
+                        </g>
+                      </g>
+                    ) : null}
+                    </g>
                   </g>
                 );
               })}
@@ -423,14 +719,16 @@ export function LinkedListView({
                 const endY = edge.y2 - BOX_H / 2 - 3;
                 const midY = (startY + endY) / 2;
 
+                const isPathEdge = pointerHoverPath.edgeIds.has(edge.id);
+
                 return (
                   <path
                     key={edge.id}
                     d={`M ${startX} ${startY} C ${startX} ${midY}, ${endX} ${midY}, ${endX} ${endY}`}
                     fill="none"
-                    stroke="#4f46e5"
-                    strokeWidth={2}
-                    markerEnd="url(#ptr-arrow)"
+                    stroke={isPathEdge ? '#f59e0b' : '#4f46e5'}
+                    strokeWidth={isPathEdge ? 3.5 : 2}
+                    markerEnd={isPathEdge ? 'url(#root-arrow)' : 'url(#ptr-arrow)'}
                   />
                 );
               })}
@@ -477,13 +775,16 @@ export function LinkedListView({
                   treeNodeId !== null &&
                   visitedNodeIds.has(treeNodeId);
 
+                const isOnFlatPath = hoveredFlatIndex >= 0 && idx <= hoveredFlatIndex;
                 const borderColor = isMatched
                   ? '#be185d'
                   : isActive
                     ? '#047857'
-                    : isVisited
-                      ? '#10b981'
-                      : '#4f46e5';
+                    : isOnFlatPath
+                      ? '#f59e0b'
+                      : isVisited
+                        ? '#10b981'
+                        : '#4f46e5';
                 const valBg = isMatched
                   ? '#ec4899'
                   : isActive
@@ -496,12 +797,96 @@ export function LinkedListView({
                 const label = truncateLabel(val);
                 const boxScale = isMatched ? 1.14 : isActive ? 1.06 : 1;
 
+                const flatKey = `flat-${idx}-${val}`;
+                const isHovered = hoveredKey === flatKey;
+
                 return (
-                  <g key={`${idx}-${val}`} transform={`translate(${x}, 0)`}>
+                  <g
+                    key={`${idx}-${val}`}
+                    transform={`translate(${x}, 0)`}
+                    onMouseEnter={() => setHoveredKey(flatKey)}
+                    onMouseLeave={() => {
+                      setHoveredKey((prev) => (prev === flatKey ? null : prev));
+                      longPress.cancelPress();
+                    }}
+                    onPointerDown={(event) => {
+                      if (event.button !== 0 || !onQuickEditListNode) return;
+                      event.stopPropagation();
+                      longPress.startPress(flatKey, event.clientX, event.clientY, () =>
+                        openInlinePrompt('list-edit', flatKey, val, idx),
+                      );
+                    }}
+                    onPointerMove={(event) => longPress.movePress(event.clientX, event.clientY)}
+                    onPointerUp={() => longPress.cancelPress()}
+                    onPointerCancel={() => longPress.cancelPress()}
+                    onDoubleClick={(event) => {
+                      if (!onQuickEditListNode) {
+                        return;
+                      }
+                      event.stopPropagation();
+                      openInlinePrompt('list-edit', flatKey, val, idx);
+                    }}
+                    className="cursor-pointer"
+                  >
+                    {isHovered ? (
+                      <rect
+                        x={-16}
+                        y={-FLAT_H / 2 - 20}
+                        width={FLAT_W + 32}
+                        height={FLAT_H + 40}
+                        fill="transparent"
+                      />
+                    ) : null}
                     <g
-                      className="tree-node-anim"
+                      className={`tree-node-anim ${
+                        longPress.poppedId === flatKey
+                          ? 'node-spring-pop'
+                          : isHovered
+                            ? 'node-hover-breathe'
+                            : ''
+                      }`}
                       style={{ transform: `scale(${boxScale})` }}
                     >
+                      {longPress.pressingId === flatKey ? (
+                        <rect
+                          x={-5}
+                          y={-FLAT_H / 2 - 5}
+                          width={FLAT_W + 10}
+                          height={FLAT_H + 10}
+                          rx={9}
+                          fill="none"
+                          stroke="#6366f1"
+                          strokeWidth={2.5}
+                          className="node-longpress-ring"
+                        />
+                      ) : null}
+                      {isHovered ? (
+                        <>
+                          <rect
+                            x={-3}
+                            y={-FLAT_H / 2 - 3}
+                            width={FLAT_W + 6}
+                            height={FLAT_H + 6}
+                            rx={8}
+                            fill="none"
+                            stroke={borderColor}
+                            strokeWidth={2.5}
+                            className="node-hover-halo"
+                          />
+                          <rect
+                            x={-3}
+                            y={-FLAT_H / 2 - 3}
+                            width={FLAT_W + 6}
+                            height={FLAT_H + 6}
+                            rx={8}
+                            fill="none"
+                            stroke={borderColor}
+                            strokeWidth={1.8}
+                            className="node-hover-halo"
+                            style={{ animationDelay: '0.55s' }}
+                          />
+                        </>
+                      ) : null}
                       <rect
                         x={0}
                         y={-FLAT_H / 2}
@@ -583,6 +968,62 @@ export function LinkedListView({
                         </>
                       )}
                     </g>
+
+                    {isHovered && onQuickDeleteListNode ? (
+                      <g
+                        transform={`translate(${FLAT_W + 4}, ${-FLAT_H / 2 - 4})`}
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onQuickDeleteListNode(val);
+                        }}
+                        className="cursor-pointer"
+                      >
+                        <g className="node-quick-btn node-quick-btn-delete">
+                          <title>{isEn ? 'Delete node' : '刪除此節點'}</title>
+                          <circle r={9.5} fill="#f8fafc" stroke="#e2a8b0" strokeWidth={1.6} />
+                          <text
+                            x={0}
+                            y={0.5}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fontSize={12}
+                            fontWeight={700}
+                            fill="#b45363"
+                          >
+                            ×
+                          </text>
+                        </g>
+                      </g>
+                    ) : null}
+
+                    {isHovered && onQuickInsertListNode ? (
+                      <g
+                        transform={`translate(${FLAT_W + 4}, ${FLAT_H / 2 + 4})`}
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          openInlinePrompt('list-insert', flatKey, val, idx + 1);
+                        }}
+                        className="cursor-pointer"
+                      >
+                        <g className="node-quick-btn">
+                          <title>{isEn ? 'Insert node after' : '在此節點後方插入'}</title>
+                          <circle r={9.5} fill="#f1f5f9" stroke="#94a3b8" strokeWidth={1.6} />
+                          <text
+                            x={0}
+                            y={0.5}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fontSize={13}
+                            fontWeight={700}
+                            fill="#475569"
+                          >
+                            +
+                          </text>
+                        </g>
+                      </g>
+                    ) : null}
                   </g>
                 );
               })}
@@ -639,6 +1080,84 @@ export function LinkedListView({
           )}
         </svg>
       )}
+
+      {inlinePrompt ? (
+        <div
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
+          className="absolute left-1/2 top-3 z-30 w-[min(92%,22rem)] -translate-x-1/2 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/95"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+            <span>
+              {inlinePrompt.mode === 'edit' || inlinePrompt.mode === 'list-edit'
+                ? isEn
+                  ? `Edit node "${inlinePrompt.label}"`
+                  : `修改節點「${inlinePrompt.label}」資料`
+                : inlinePrompt.mode === 'list-insert'
+                  ? isEn
+                    ? `Insert node after "${inlinePrompt.label}"`
+                    : `在「${inlinePrompt.label}」後方插入節點`
+                  : inlinePrompt.mode === 'add-left'
+                    ? isEn
+                      ? `Add left child to "${inlinePrompt.label}"`
+                      : `新增「${inlinePrompt.label}」的左子節點`
+                    : isEn
+                      ? `Add right child to "${inlinePrompt.label}"`
+                      : `新增「${inlinePrompt.label}」的右子節點`}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setInlinePrompt(null);
+                setInlineError(null);
+              }}
+              aria-label={isEn ? 'Close' : '關閉'}
+              className="rounded-md px-1.5 py-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+            >
+              ✕
+            </button>
+          </div>
+          <form
+            className="mt-2 flex items-center gap-1.5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleInlineSubmit();
+            }}
+          >
+            <input
+              type="text"
+              autoFocus
+              value={inlineInput}
+              onChange={(event) => {
+                setInlineInput(event.target.value);
+                if (inlineError) {
+                  setInlineError(null);
+                }
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.stopPropagation();
+                  setInlinePrompt(null);
+                  setInlineError(null);
+                }
+              }}
+              placeholder={isEn ? 'Enter number or label…' : '輸入數字或資料…'}
+              className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 outline-none focus:border-slate-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+            />
+            <button
+              type="submit"
+              className="shrink-0 rounded-lg bg-slate-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+            >
+              {isEn ? 'Apply' : '確定'}
+            </button>
+          </form>
+          {inlineError ? (
+            <p className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 dark:border-rose-500/40 dark:bg-rose-950/60 dark:text-rose-200">
+              ⚠ {inlineError}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

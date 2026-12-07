@@ -2,6 +2,7 @@ import type { PointerEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CanvasZoomBar } from '../../../shell/CanvasZoomBar';
 import { usePreferences } from '../../../shell/preferences';
+import { useLongPressEdit } from '../../../shell/useLongPressEdit';
 import { getPathToNode } from '../logic/inspector';
 import { resolveInspectedNodeId } from '../logic/shortcuts';
 import type {
@@ -21,6 +22,14 @@ interface TreeCanvasProps {
   readonly displayOptions?: CanvasDisplayOptions;
   readonly pinnedNodeId?: string | null;
   readonly onPinnedNodeChange?: (nodeId: string | null) => void;
+  readonly showZoomBar?: boolean;
+  readonly onQuickAddChild?: (
+    nodeId: string,
+    side: 'left' | 'right',
+    value: string,
+  ) => string | null;
+  readonly onQuickEditNode?: (nodeId: string, nextValue: string) => string | null;
+  readonly onQuickDeleteNode?: (nodeId: string) => void;
 }
 
 const DEFAULT_DISPLAY_OPTIONS: CanvasDisplayOptions = {
@@ -58,6 +67,10 @@ export function TreeCanvas({
   displayOptions = DEFAULT_DISPLAY_OPTIONS,
   pinnedNodeId = null,
   onPinnedNodeChange,
+  showZoomBar = true,
+  onQuickAddChild,
+  onQuickEditNode,
+  onQuickDeleteNode,
 }: TreeCanvasProps) {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
@@ -65,6 +78,14 @@ export function TreeCanvas({
   const [viewport, setViewport] = useState<Viewport>({ x: 0, y: 0, scale: 1 });
   const [isDragging, setIsDragging] = useState(false);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [inlinePrompt, setInlinePrompt] = useState<{
+    readonly mode: 'add-left' | 'add-right' | 'edit';
+    readonly nodeId: string;
+    readonly nodeValue: string;
+  } | null>(null);
+  const [inlineInput, setInlineInput] = useState<string>('');
+  const [inlineError, setInlineError] = useState<string | null>(null);
+  const longPress = useLongPressEdit();
   const dragOriginRef = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
   const dragMovedRef = useRef<boolean>(false);
 
@@ -106,6 +127,40 @@ export function TreeCanvas({
       value: incomingNode.value,
     };
   }, [incomingNode, layout.nodes, nodeMap]);
+
+  const openInlinePrompt = (
+    mode: 'add-left' | 'add-right' | 'edit',
+    nodeId: string,
+    nodeValue: string,
+  ) => {
+    setInlinePrompt({ mode, nodeId, nodeValue });
+    setInlineInput(mode === 'edit' ? nodeValue : '');
+    setInlineError(null);
+  };
+
+  const handleInlineSubmit = () => {
+    if (!inlinePrompt) {
+      return;
+    }
+    const trimmed = inlineInput.trim();
+    if (!trimmed) {
+      setInlineError(isEn ? 'Please enter a number or text.' : '請輸入數字或資料。');
+      return;
+    }
+    const error =
+      inlinePrompt.mode === 'edit'
+        ? (onQuickEditNode?.(inlinePrompt.nodeId, trimmed) ?? null)
+        : inlinePrompt.mode === 'add-left'
+          ? (onQuickAddChild?.(inlinePrompt.nodeId, 'left', trimmed) ?? null)
+          : (onQuickAddChild?.(inlinePrompt.nodeId, 'right', trimmed) ?? null);
+    if (error) {
+      setInlineError(error);
+      return;
+    }
+    setInlinePrompt(null);
+    setInlineInput('');
+    setInlineError(null);
+  };
 
   const fitToView = useCallback(() => {
     const container = containerRef.current;
@@ -330,16 +385,19 @@ export function TreeCanvas({
         </div>
       ) : null}
 
-      {/* 畫布縮放控制列 */}
-      <CanvasZoomBar
-        scale={viewport.scale}
-        onZoomOut={() => zoomBy(0.85)}
-        onZoomIn={() => zoomBy(1.15)}
-        onFitToView={fitToView}
-      />
+      {/* 畫布縮放控制列與左下角圖例（可由頂部 Bar 一鍵隱藏，留更多空間給畫布） */}
+      {showZoomBar ? (
+        <CanvasZoomBar
+          scale={viewport.scale}
+          onZoomOut={() => zoomBy(0.85)}
+          onZoomIn={() => zoomBy(1.15)}
+          onFitToView={fitToView}
+        />
+      ) : null}
 
       {/* 圖例 */}
-      <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex max-w-[calc(100%-16rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
+      {showZoomBar ? (
+        <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex max-w-[calc(100%-16rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-3 w-3 rounded-full border-2 border-amber-500 bg-amber-100" />
           {isEn ? 'Root' : '根節點 (ROOT)'}
@@ -366,6 +424,7 @@ export function TreeCanvas({
             : '拖曳平移・滾輪縮放・點擊節點鎖定・Space 播放/暫停・←/→ 單步・↑/↓ 調速・R 重設'}
         </span>
       </div>
+      ) : null}
 
       {layout.nodeCount === 0 ? (
         <div className="flex h-full w-full items-center justify-center p-8 text-center">
@@ -418,6 +477,12 @@ export function TreeCanvas({
               const isMatched = matchedNodeId === node.id;
               const isActive = activeNodeId === node.id;
               const isPinnedNode = isPinned && pinnedNodeId === node.id;
+              const isHoveredNode = hoveredNodeId === node.id;
+              const showQuickActions =
+                (isHoveredNode || isPinnedNode) &&
+                Boolean(onQuickAddChild || onQuickDeleteNode);
+              const canAddLeft = Boolean(onQuickAddChild) && info?.leftChildValue === null;
+              const canAddRight = Boolean(onQuickAddChild) && info?.rightChildValue === null;
               const isVisited = visitedNodeIds?.has(node.id) ?? false;
               const isOnPath =
                 displayOptions.showPathHighlight && hoveredPath.nodeIdSet.has(node.id);
@@ -450,9 +515,20 @@ export function TreeCanvas({
                   key={node.id}
                   transform={`translate(${node.x}, ${node.y})`}
                   onMouseEnter={() => setHoveredNodeId(node.id)}
-                  onMouseLeave={() =>
-                    setHoveredNodeId((prev) => (prev === node.id ? null : prev))
-                  }
+                  onMouseLeave={() => {
+                    setHoveredNodeId((prev) => (prev === node.id ? null : prev));
+                    longPress.cancelPress();
+                  }}
+                  onPointerDown={(event) => {
+                    if (event.button !== 0 || !onQuickEditNode) return;
+                    event.stopPropagation();
+                    longPress.startPress(node.id, event.clientX, event.clientY, () =>
+                      openInlinePrompt('edit', node.id, node.value),
+                    );
+                  }}
+                  onPointerMove={(event) => longPress.movePress(event.clientX, event.clientY)}
+                  onPointerUp={() => longPress.cancelPress()}
+                  onPointerCancel={() => longPress.cancelPress()}
                   onClick={(event) => {
                     if (dragMovedRef.current) {
                       return;
@@ -460,14 +536,62 @@ export function TreeCanvas({
                     event.stopPropagation();
                     onPinnedNodeChange?.(pinnedNodeId === node.id ? null : node.id);
                   }}
+                  onDoubleClick={(event) => {
+                    if (!onQuickEditNode) {
+                      return;
+                    }
+                    event.stopPropagation();
+                    openInlinePrompt('edit', node.id, node.value);
+                  }}
                   className="cursor-pointer"
                 >
                   <title>{node.isRoot ? `ROOT: ${node.value}` : node.value}</title>
 
+                  {/* 擴大滑鼠感應熱區，讓滑鼠從節點移往 Canva 風格浮動按鈕時不閃爍消失 */}
+                  {showQuickActions ? (
+                    <circle r={NODE_RADIUS + 26} fill="transparent" />
+                  ) : null}
+
                   <g
-                    className="tree-node-anim"
+                    className={`tree-node-anim ${
+                      longPress.poppedId === node.id
+                        ? 'node-spring-pop'
+                        : isHoveredNode
+                          ? 'node-hover-breathe'
+                          : ''
+                    }`}
                     style={{ transform: `scale(${nodeScale})` }}
                   >
+                    {longPress.pressingId === node.id ? (
+                      <circle
+                        r={NODE_RADIUS + 6}
+                        fill="none"
+                        stroke="#6366f1"
+                        strokeWidth={3}
+                        strokeLinecap="round"
+                        transform="rotate(-90)"
+                        className="node-longpress-ring"
+                      />
+                    ) : null}
+                    {isHoveredNode ? (
+                      <>
+                        <circle
+                          r={NODE_RADIUS + 3}
+                          fill="none"
+                          stroke={strokeColor}
+                          strokeWidth={3}
+                          className="node-hover-halo"
+                        />
+                        <circle
+                          r={NODE_RADIUS + 3}
+                          fill="none"
+                          stroke={strokeColor}
+                          strokeWidth={2}
+                          className="node-hover-halo"
+                          style={{ animationDelay: '0.55s' }}
+                        />
+                      </>
+                    ) : null}
                     {isMatched ? (
                       <circle
                         r={NODE_RADIUS + 8}
@@ -544,6 +668,106 @@ export function TreeCanvas({
                     >
                       {displayLabel}
                     </text>
+
+                    {/* Canva 風格浮動快捷按鈕（含滑鼠呼吸浮動動畫）：刪除（右上）與新增左右子節點（左下／右下） */}
+                    {showQuickActions && onQuickDeleteNode ? (
+                      <g
+                        transform={`translate(${NODE_RADIUS + 6}, ${-NODE_RADIUS - 4})`}
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onQuickDeleteNode(node.id);
+                        }}
+                        className="cursor-pointer"
+                      >
+                        <g className="node-quick-btn node-quick-btn-delete">
+                          <title>{isEn ? 'Delete node' : '刪除此節點'}</title>
+                          <circle
+                            r={10}
+                            fill="#f8fafc"
+                            stroke="#e2a8b0"
+                            strokeWidth={1.6}
+                          />
+                          <text
+                            x={0}
+                            y={0.5}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fontSize={12}
+                            fontWeight={700}
+                            fill="#b45363"
+                          >
+                            ×
+                          </text>
+                        </g>
+                      </g>
+                    ) : null}
+
+                    {showQuickActions && canAddLeft && onQuickAddChild ? (
+                      <g
+                        transform={`translate(${-NODE_RADIUS - 6}, ${NODE_RADIUS + 6})`}
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          openInlinePrompt('add-left', node.id, node.value);
+                        }}
+                        className="cursor-pointer"
+                      >
+                        <g className="node-quick-btn">
+                          <title>{isEn ? 'Add left child' : '新增左子節點'}</title>
+                          <circle
+                            r={10}
+                            fill="#f1f5f9"
+                            stroke="#94a3b8"
+                            strokeWidth={1.6}
+                          />
+                          <text
+                            x={0}
+                            y={0.5}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fontSize={13}
+                            fontWeight={700}
+                            fill="#475569"
+                          >
+                            +
+                          </text>
+                        </g>
+                      </g>
+                    ) : null}
+
+                    {showQuickActions && canAddRight && onQuickAddChild ? (
+                      <g
+                        transform={`translate(${NODE_RADIUS + 6}, ${NODE_RADIUS + 6})`}
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          openInlinePrompt('add-right', node.id, node.value);
+                        }}
+                        className="cursor-pointer"
+                      >
+                        <g className="node-quick-btn">
+                          <title>{isEn ? 'Add right child' : '新增右子節點'}</title>
+                          <circle
+                            r={10}
+                            fill="#f1f5f9"
+                            stroke="#94a3b8"
+                            strokeWidth={1.6}
+                          />
+                          <text
+                            x={0}
+                            y={0.5}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fontSize={13}
+                            fontWeight={700}
+                            fill="#475569"
+                          >
+                            +
+                          </text>
+                        </g>
+                      </g>
+                    ) : null}
 
                     {displayOptions.showDegree && info ? (
                       <g transform={`translate(${NODE_RADIUS - 2}, ${NODE_RADIUS - 2})`}>
@@ -655,6 +879,81 @@ export function TreeCanvas({
           </g>
         </svg>
       )}
+
+      {/* 就地新增／編輯節點浮動輸入小膠囊（含結構約束報錯提示） */}
+      {inlinePrompt ? (
+        <div
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => event.stopPropagation()}
+          className="absolute left-1/2 top-3 z-30 w-[min(92%,22rem)] -translate-x-1/2 rounded-2xl border border-indigo-200 bg-white/95 p-3 shadow-lg backdrop-blur dark:border-indigo-500/40 dark:bg-slate-900/95"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+            <span>
+              {inlinePrompt.mode === 'edit'
+                ? isEn
+                  ? `Edit node "${inlinePrompt.nodeValue}"`
+                  : `修改節點「${inlinePrompt.nodeValue}」資料`
+                : inlinePrompt.mode === 'add-left'
+                  ? isEn
+                    ? `Add left child to "${inlinePrompt.nodeValue}"`
+                    : `新增「${inlinePrompt.nodeValue}」的左子節點`
+                  : isEn
+                    ? `Add right child to "${inlinePrompt.nodeValue}"`
+                    : `新增「${inlinePrompt.nodeValue}」的右子節點`}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setInlinePrompt(null);
+                setInlineError(null);
+              }}
+              aria-label={isEn ? 'Close' : '關閉'}
+              className="rounded-md px-1.5 py-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+            >
+              ✕
+            </button>
+          </div>
+          <form
+            className="mt-2 flex items-center gap-1.5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleInlineSubmit();
+            }}
+          >
+            <input
+              type="text"
+              autoFocus
+              value={inlineInput}
+              onChange={(event) => {
+                setInlineInput(event.target.value);
+                if (inlineError) {
+                  setInlineError(null);
+                }
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.stopPropagation();
+                  setInlinePrompt(null);
+                  setInlineError(null);
+                }
+              }}
+              placeholder={isEn ? 'Enter number or label…' : '輸入數字或資料…'}
+              className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+            />
+            <button
+              type="submit"
+              className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700"
+            >
+              {isEn ? 'Apply' : '確定'}
+            </button>
+          </form>
+          {inlineError ? (
+            <p className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 dark:border-rose-500/40 dark:bg-rose-950/60 dark:text-rose-200">
+              ⚠ {inlineError}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

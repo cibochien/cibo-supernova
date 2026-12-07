@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useIsActivePane } from './workspacePane';
 
 interface UsePlaybackShortcutsOptions {
   readonly enabled?: boolean;
@@ -36,8 +37,10 @@ export function usePlaybackShortcuts({
   onSpeedFaster,
   onSpeedSlower,
 }: UsePlaybackShortcutsOptions): void {
+  const isActivePane = useIsActivePane();
+
   useEffect(() => {
-    if (!enabled) {
+    if (!enabled || !isActivePane) {
       return;
     }
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -74,5 +77,5 @@ export function usePlaybackShortcuts({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [enabled, onTogglePlay, onNext, onPrev, onReset, onSpeedFaster, onSpeedSlower]);
+  }, [enabled, isActivePane, onTogglePlay, onNext, onPrev, onReset, onSpeedFaster, onSpeedSlower]);
 }

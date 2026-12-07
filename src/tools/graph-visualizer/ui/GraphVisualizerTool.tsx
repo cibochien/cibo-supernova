@@ -5,6 +5,7 @@ import { PlayStateOverlay } from '../../../shell/PlayStateOverlay';
 import type { PlayOverlayBadge } from '../../../shell/PlayStateOverlay';
 import { adjustAnimationSpeedMs, computeMotionDurationMs } from '../../../shell/playbackSpeed';
 import { usePreferences } from '../../../shell/preferences';
+import { PaneToolbarSlot, useWorkspacePane } from '../../../shell/workspacePane';
 import { playStepTone, playUiClick } from '../../../shell/sound';
 import { usePlaybackShortcuts } from '../../../shell/usePlaybackShortcuts';
 import { useStepPlayback } from '../../../shell/useStepPlayback';
@@ -67,6 +68,7 @@ function nextNodeLabel(existingIds: readonly string[]): string {
 
 export function GraphVisualizerTool() {
   const { locale } = usePreferences();
+  const { cleanPreview, showCornerLegend, syncPlaybackSignal, initialPreset } = useWorkspacePane();
   const isEn = locale === 'en';
   const dict = getGraphDictionary(locale);
 
@@ -76,18 +78,32 @@ export function GraphVisualizerTool() {
   );
 
   const [activeTab, setActiveTab] = useState<ControlTab>('simulate');
-  const [presetId, setPresetId] = useState<GraphPresetId>('undirected-connected');
+  const [panelCollapsed, setPanelCollapsed] = useState<boolean>(false);
+  const hideChrome = cleanPreview || panelCollapsed;
+  const effectiveShowZoomBar = !cleanPreview && showCornerLegend;
+  const [presetId, setPresetId] = useState<GraphPresetId>(() =>
+    initialPreset === 'dijkstra' ? 'directed-weighted' : 'undirected-connected',
+  );
   // 將「拓撲結構」與「節點畫布座標」分離：拖曳節點（120Hz）時僅 O(1) 更新座標，完全不重算演算法步驟
   const [topology, setTopology] = useState<GraphTopology>(initialSplit.topology);
   const [positions, setPositions] = useState<NodePositions>(initialSplit.positions);
   const [fitTrigger, setFitTrigger] = useState<number>(0);
 
-  const [algorithm, setAlgorithm] = useState<GraphAlgorithmId>('bfs');
+  const [algorithm, setAlgorithm] = useState<GraphAlgorithmId>(() =>
+    initialPreset === 'dijkstra'
+      ? 'dijkstra'
+      : initialPreset === 'prim'
+        ? 'prim'
+        : 'bfs',
+  );
   const [startNodeId, setStartNodeId] = useState<string>(
     GRAPH_PRESETS['undirected-connected'].defaultStartNodeId,
   );
 
-  const [drawerOpen, setDrawerOpen] = useState<boolean>(true);
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(() => {
+    if (initialPreset) return false;
+    return typeof window === 'undefined' ? true : window.innerWidth >= 1024;
+  });
   const [speedMs, setSpeedMs] = useState<number>(550);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [soundVolume, setSoundVolume] = useState<number>(0.75);
@@ -268,6 +284,56 @@ export function GraphVisualizerTool() {
     }
   };
 
+  const handleQuickAddNeighbor = (sourceNodeId: string) => {
+    const sourcePos = positions[sourceNodeId] ?? { x: 200, y: 200 };
+    const label = nextNodeLabel(topology.nodes.map((n) => n.id));
+    const angle = ((topology.nodes.length * 1.15) % (Math.PI * 2));
+    const nextX = Math.round(sourcePos.x + Math.cos(angle) * 110);
+    const nextY = Math.round(sourcePos.y + Math.sin(angle) * 110);
+    const edgeId = `e-${sourceNodeId}-${label}-${Date.now()}`;
+    setPositions((prev) => ({ ...prev, [label]: { x: nextX, y: nextY } }));
+    setTopology((prev) => ({
+      ...prev,
+      nodes: [...prev.nodes, { id: label, label }],
+      edges: [
+        ...prev.edges,
+        {
+          id: edgeId,
+          from: sourceNodeId,
+          to: label,
+          weight: Number.isFinite(newEdgeWeight) ? newEdgeWeight : 1,
+        },
+      ],
+    }));
+    setSelectedNodeId(label);
+    stopAndResetPlayback();
+  };
+
+  const handleQuickRenameNode = (nodeId: string, nextLabel: string) => {
+    const trimmed = nextLabel.trim();
+    if (!trimmed) return;
+    setTopology((prev) => ({
+      ...prev,
+      nodes: prev.nodes.map((n) => (n.id === nodeId ? { ...n, label: trimmed } : n)),
+    }));
+  };
+
+  const handleQuickDeleteNode = (nodeId: string) => {
+    setTopology((prev) => ({
+      ...prev,
+      nodes: prev.nodes.filter((n) => n.id !== nodeId),
+      edges: prev.edges.filter((e) => e.from !== nodeId && e.to !== nodeId),
+    }));
+    setPositions((prev) => {
+      const copy = { ...prev };
+      delete copy[nodeId];
+      return copy;
+    });
+    setSelectedNodeId((prev) => (prev === nodeId ? null : prev));
+    setEdgeSourceNodeId((prev) => (prev === nodeId ? null : prev));
+    stopAndResetPlayback();
+  };
+
   const handleDeleteSelectedNode = () => {
     if (!selectedNodeId) return;
     setTopology((prev) => ({
@@ -292,6 +358,25 @@ export function GraphVisualizerTool() {
     setEdgeSourceNodeId(null);
     stopAndResetPlayback();
   };
+
+  // 監聽多視窗「同步播放」廣播訊號
+  const lastSyncSeqRef = useRef<number>(0);
+  useEffect(() => {
+    if (!syncPlaybackSignal || syncPlaybackSignal.seq === lastSyncSeqRef.current) {
+      return;
+    }
+    lastSyncSeqRef.current = syncPlaybackSignal.seq;
+    if (syncPlaybackSignal.action === 'play') {
+      if (steps.length > 0) {
+        playback.reset();
+        playback.play();
+      }
+    } else if (syncPlaybackSignal.action === 'pause') {
+      playback.pause();
+    } else if (syncPlaybackSignal.action === 'reset') {
+      stopAndResetPlayback();
+    }
+  });
 
   const formatError = (error: GraphAlgoError): string => {
     switch (error.code) {
@@ -326,18 +411,24 @@ export function GraphVisualizerTool() {
       style={{ '--anim-duration': `${animDurationMs}ms` } as CSSProperties}
       onClickCapture={handleWorkspaceClickCapture}
     >
+      <PaneToolbarSlot>
       {/* 頂部主頁籤列（完全對齊樹狀圖模擬器結構） */}
-      <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-slate-100/90 px-4 py-2 pr-44">
+      <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-slate-100/90 px-4 py-2">
         <div className="flex items-center gap-1 rounded-lg bg-slate-200/80 p-0.5 dark:bg-slate-800">
           <button
             type="button"
             onClick={() => {
-              setActiveTab('simulate');
-              setEditMode('drag');
-              setEdgeSourceNodeId(null);
+              if (activeTab === 'simulate' && !panelCollapsed) {
+                setPanelCollapsed(true);
+              } else {
+                setActiveTab('simulate');
+                setPanelCollapsed(false);
+                setEditMode('drag');
+                setEdgeSourceNodeId(null);
+              }
             }}
             className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
-              activeTab === 'simulate'
+              activeTab === 'simulate' && !panelCollapsed
                 ? 'bg-white text-indigo-900 shadow-sm dark:bg-slate-700 dark:text-indigo-100'
                 : 'text-slate-900 hover:bg-white/75 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-700/80 dark:hover:text-white'
             }`}
@@ -347,14 +438,19 @@ export function GraphVisualizerTool() {
           <button
             type="button"
             onClick={() => {
-              setActiveTab('edit');
-              if (isPlaying) {
-                triggerPlayOverlay('pause');
+              if (activeTab === 'edit' && !panelCollapsed) {
+                setPanelCollapsed(true);
+              } else {
+                setActiveTab('edit');
+                setPanelCollapsed(false);
+                if (isPlaying) {
+                  triggerPlayOverlay('pause');
+                }
+                playback.pause();
               }
-              playback.pause();
             }}
             className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${
-              activeTab === 'edit'
+              activeTab === 'edit' && !panelCollapsed
                 ? 'bg-white text-indigo-900 shadow-sm dark:bg-slate-700 dark:text-indigo-100'
                 : 'text-slate-900 hover:bg-white/75 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-700/80 dark:hover:text-white'
             }`}
@@ -362,6 +458,24 @@ export function GraphVisualizerTool() {
             {dict.tabEdit}
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setPanelCollapsed((prev) => !prev)}
+          title={
+            panelCollapsed
+              ? isEn
+                ? 'Show control panel'
+                : '展開上方控制面板'
+              : isEn
+                ? 'Hide control panel for larger canvas'
+                : '隱藏上方控制面板（留更多空間給畫布）'
+          }
+          aria-label={panelCollapsed ? (isEn ? 'Show panel' : '展開面板') : isEn ? 'Hide panel' : '隱藏面板'}
+          className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+        >
+          {panelCollapsed ? '▾' : '▴'}
+        </button>
 
         <div className="flex items-center gap-2 text-xs">
           <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow-sm ring-1 ring-slate-300">
@@ -384,8 +498,8 @@ export function GraphVisualizerTool() {
         </div>
       </div>
 
-      {/* 依頁籤顯示對應單一滿版控制面板（標題與高度統一對齊樹狀圖） */}
-      {activeTab === 'simulate' ? (
+      {/* 依頁籤顯示對應單一滿版控制面板（標題與高度統一對齊樹狀圖，可收合以最大化畫布） */}
+      {!hideChrome && activeTab === 'simulate' ? (
         <div className="border-b border-slate-200 bg-white px-5 py-3">
           <h2 className="mb-2 text-base font-bold text-slate-900">{dict.toolName}</h2>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -502,7 +616,7 @@ export function GraphVisualizerTool() {
             <p className="mt-2 text-xs font-medium text-indigo-700">{statusMessage}</p>
           ) : null}
         </div>
-      ) : (
+      ) : !hideChrome ? (
         <div className="border-b border-slate-200 bg-white px-5 py-3 text-xs">
           <h2 className="mb-2 text-base font-bold text-slate-900">{dict.toolName}</h2>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -569,10 +683,11 @@ export function GraphVisualizerTool() {
             <p className="mt-2 text-xs font-medium text-indigo-700">{statusMessage}</p>
           ) : null}
         </div>
-      )}
+      ) : null}
 
-      {/* 滿版共用播放控制列（對齊樹狀圖模擬器） */}
-      <PlaybackBar
+      {/* 滿版共用播放控制列（隨面板一鍵收合以最大化畫布） */}
+      {!hideChrome ? (
+        <PlaybackBar
         contextLabel={glossaryEntry.title}
         isPlaying={isPlaying}
         currentIndex={algoResult.ok ? clampedStepIndex : -1}
@@ -610,7 +725,9 @@ export function GraphVisualizerTool() {
           label: isEn ? 'Reset Graph' : '重設圖形',
           onClick: () => handlePresetChange(presetId),
         }}
-      />
+        />
+      ) : null}
+      </PaneToolbarSlot>
 
       {/* 錯誤或編輯提示條 */}
       {!algoResult.ok && (
@@ -625,7 +742,7 @@ export function GraphVisualizerTool() {
       )}
 
       {/* 中央滿版畫布區 ＋ 右側常駐可收合資料結構抽屜（與樹狀圖 100% 同構） */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
           <PlayStateOverlay overlay={playOverlay} />
           <GraphCanvas
@@ -641,16 +758,22 @@ export function GraphVisualizerTool() {
             onSelectNode={handleSelectNode}
             onCanvasAddNode={handleCanvasAddNode}
             onStatusMessage={setStatusMessage}
+            showZoomBar={effectiveShowZoomBar}
+            onQuickAddNeighbor={handleQuickAddNeighbor}
+            onQuickRenameNode={handleQuickRenameNode}
+            onQuickDeleteNode={handleQuickDeleteNode}
           />
         </div>
 
-        <GraphStructurePanel
-          open={drawerOpen}
-          onToggleOpen={() => setDrawerOpen((prev) => !prev)}
-          nodes={topology.nodes}
-          step={currentStep}
-          dict={dict}
-        />
+        {!cleanPreview ? (
+          <GraphStructurePanel
+            open={drawerOpen}
+            onToggleOpen={() => setDrawerOpen((prev) => !prev)}
+            nodes={topology.nodes}
+            step={currentStep}
+            dict={dict}
+          />
+        ) : null}
       </div>
     </div>
   );
