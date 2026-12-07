@@ -12,6 +12,22 @@ export interface ReleaseLogEntry {
  */
 export const RELEASE_NOTES: readonly ReleaseLogEntry[] = [
   {
+    version: '0.4.2',
+    date: '2026-12-08',
+    titleZh: '圖論流光脈衝邊 × 自由樹 ID 確定性修正',
+    titleEn: 'Graph Pulse Edge · Deterministic Free-Tree IDs',
+    highlightsZh: [
+      '圖論走訪／最短路徑時，目前活動邊新增流動光點虛線，一眼看出演算法正走過哪條邊（僅活動邊、尊重減少動態效果）。',
+      '自由一般樹新增節點 ID 改為確定性序號，杜絕極端情況下的 ID 衝突。',
+      '補強自由樹拉線防成環測試，鎖死邊界行為。',
+    ],
+    highlightsEn: [
+      'Graph traversal and shortest paths now show a flowing pulse on the active edge (active edge only, respects reduced motion).',
+      'Free-tree node IDs are now deterministic, removing rare ID collisions.',
+      'Added tests for free-tree link cycle guard to lock edge-case behavior.',
+    ],
+  },
+  {
     version: '0.4.1',
     date: '2026-12-08',
     titleZh: '下載修復 × 四大主題結構再分化 × 液態果凍回彈',

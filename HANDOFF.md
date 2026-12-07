@@ -7,7 +7,7 @@
 ---
 
 ## 1. 目前專案狀態與驗證基線
-- **版本**：`v0.4.1`（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Tauri）
+- **版本**：`v0.4.2`（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Tauri）
 - **驗證指令**：`npm run verify`（`tsc --noEmit && eslint . && vitest run`）
 - **目前測試基線**：**25 個測試檔 / 107 項測試全數通過**（含 6 處版本同步與下載連結定錨防呆測試），TypeScript 與 ESLint（含模組隔間鎖）零警告。
 - **開發伺服器**：本機試玩可用 `npm run dev -- --port 5180`（避免與舊版快取或預設 `5173` 衝突）。
