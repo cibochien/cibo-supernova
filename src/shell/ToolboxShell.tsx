@@ -79,6 +79,8 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
   });
   const [layoutCount, setLayoutCount] = useState<WorkspaceLayoutCount>(1);
   const [layoutMenuOpen, setLayoutMenuOpen] = useState<boolean>(false);
+  const [layoutHoverPreview, setLayoutHoverPreview] = useState<WorkspaceLayoutCount | null>(null);
+  const layoutCycleTimerRef = useRef<number | null>(null);
   const [cleanPreview, setCleanPreview] = useState<boolean>(false);
   const [activePane, setActivePane] = useState<WorkspacePaneId>('pane-1');
   const [maximizedPane, setMaximizedPane] = useState<WorkspacePaneId | null>(null);
@@ -118,8 +120,27 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
       if (splitRafRef.current !== null) cancelAnimationFrame(splitRafRef.current);
       if (rowRafRef.current !== null) cancelAnimationFrame(rowRafRef.current);
       if (themeCurtainTimerRef.current !== null) window.clearTimeout(themeCurtainTimerRef.current);
+      if (layoutCycleTimerRef.current !== null) window.clearInterval(layoutCycleTimerRef.current);
     };
   }, []);
+
+  const startLayoutHoverCycle = () => {
+    if (layoutCycleTimerRef.current !== null) return;
+    let next = ((layoutCount % 4) + 1) as WorkspaceLayoutCount;
+    setLayoutHoverPreview(next);
+    layoutCycleTimerRef.current = window.setInterval(() => {
+      next = ((next % 4) + 1) as WorkspaceLayoutCount;
+      setLayoutHoverPreview(next);
+    }, 420);
+  };
+
+  const stopLayoutHoverCycle = () => {
+    if (layoutCycleTimerRef.current !== null) {
+      window.clearInterval(layoutCycleTimerRef.current);
+      layoutCycleTimerRef.current = null;
+    }
+    setLayoutHoverPreview(null);
+  };
 
   useEffect(() => {
     const handleBeforeInstall = (event: Event) => {
@@ -339,11 +360,17 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
     const interactive = target.closest('button, input[type="checkbox"]');
     if (!interactive) return;
 
-    // 液態玻璃按鍵彈性回彈觸發（純 DOM class 重置，零 React 重繪 O(1)）
+    // 液態玻璃按鍵＋整顆玻璃膠囊彈性果凍回彈觸發（純 DOM class 重置，零 React 重繪 O(1)）
     if (interactive.classList.contains('liquid-glass-btn') && interactive instanceof HTMLElement) {
       interactive.classList.remove('liquid-glass-rebound');
       void interactive.offsetWidth;
       interactive.classList.add('liquid-glass-rebound');
+    }
+    const glassCapsule = interactive.closest('.liquid-glass');
+    if (glassCapsule instanceof HTMLElement) {
+      glassCapsule.classList.remove('liquid-capsule-rebound');
+      void glassCapsule.offsetWidth;
+      glassCapsule.classList.add('liquid-capsule-rebound');
     }
 
     if (interactive.getAttribute('data-skip-ui-click') === 'true') return;
@@ -639,7 +666,12 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
             >
               <button
                 type="button"
-                onClick={() => setLayoutMenuOpen((prev) => !prev)}
+                onClick={() => {
+                  stopLayoutHoverCycle();
+                  setLayoutMenuOpen((prev) => !prev);
+                }}
+                onMouseEnter={startLayoutHoverCycle}
+                onMouseLeave={stopLayoutHoverCycle}
                 aria-expanded={layoutMenuOpen}
                 title={t.splitViewTitle}
                 className={`liquid-glass-btn inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
@@ -648,8 +680,13 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
                     : 'text-zinc-800 hover:bg-zinc-900/5 dark:text-zinc-100 dark:hover:bg-white/10'
                 }`}
               >
-                <LayoutGlyph count={layoutCount} />
-                <span className="font-mono">{layoutCount}</span>
+                <span
+                  key={layoutHoverPreview ?? layoutCount}
+                  className="animate-layout-glyph-pop inline-flex items-center gap-1"
+                >
+                  <LayoutGlyph count={layoutHoverPreview ?? layoutCount} />
+                  <span className="font-mono">{layoutHoverPreview ?? layoutCount}</span>
+                </span>
               </button>
             </BeginnerTip>
             {layoutMenuOpen ? (
@@ -1497,44 +1534,59 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
                 return (
                   <div
                     key={item.id}
-                    className={`flex flex-col justify-between rounded-xl p-4 ${
-                      isPrimary
-                        ? 'border-2 border-indigo-200 bg-indigo-50/40'
-                        : isAvailable
-                          ? 'border border-emerald-200 bg-emerald-50/30'
-                          : 'border border-slate-200 bg-slate-50/70'
+                    className={`liquid-glass-soft flex flex-col justify-between rounded-2xl p-4 ${
+                      isPrimary ? 'ring-1 ring-zinc-900/20 dark:ring-zinc-100/20' : ''
                     }`}
                   >
                     <div>
                       <span
-                        className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        className={`inline-block rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
                           isPrimary
-                            ? 'bg-indigo-600 text-white'
+                            ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
                             : isAvailable
-                              ? 'bg-emerald-600 text-white'
+                              ? 'bg-emerald-600/90 text-white'
                               : 'bg-amber-100 text-amber-800'
                         }`}
                       >
                         {item.badge}
                       </span>
-                      <h3 className="mt-2 text-sm font-bold text-slate-900">{item.name}</h3>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                      <h3 className="mt-2 text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                        {item.name}
+                      </h3>
+                      <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
                         {item.description}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void handlePlatformAction(item)}
-                      className={`mt-4 w-full rounded-lg px-3 py-2 text-xs font-semibold transition ${
-                        isPrimary
-                          ? 'bg-indigo-600 text-white hover:bg-indigo-700'
-                          : isAvailable
-                            ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                            : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
-                      }`}
-                    >
-                      {item.actionLabel}
-                    </button>
+                    {item.id !== 'pwa' && item.downloadUrl && isAvailable ? (
+                      <a
+                        href={item.downloadUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => {
+                          const targetName = item.filename ?? item.name;
+                          setInstallTip(
+                            item.note
+                              ? `${t.downloadStartedPrefix} ${targetName}. ${item.note}`
+                              : `${t.downloadStartedPrefix} ${targetName}.`,
+                          );
+                        }}
+                        className="btn-craft-linear mt-4 block w-full rounded-lg border border-zinc-900 bg-zinc-900 px-3 py-2 text-center text-xs font-semibold text-white hover:bg-zinc-800 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
+                      >
+                        {item.actionLabel}
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void handlePlatformAction(item)}
+                        className={`mt-4 w-full rounded-lg px-3 py-2 text-xs font-semibold ${
+                          isPrimary
+                            ? 'btn-craft-sheen bg-zinc-900 text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white'
+                            : 'btn-craft-linear border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200'
+                        }`}
+                      >
+                        {item.actionLabel}
+                      </button>
+                    )}
                   </div>
                 );
               })}

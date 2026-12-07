@@ -137,7 +137,7 @@ export function MutatePanel({
           <button
             type="submit"
             disabled={valueInput.trim().length === 0}
-            className="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
+            className="btn-craft-linear rounded-lg border border-zinc-900 bg-zinc-900 px-3 py-1 text-xs font-semibold text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950"
           >
             {isHeap
               ? isEn
@@ -150,9 +150,10 @@ export function MutatePanel({
 
           <button
             type="button"
+            data-sound-layer="danger"
             disabled={isHeap ? nodeCount === 0 : valueInput.trim().length === 0}
             onClick={handleDelete}
-            className="rounded-lg bg-rose-600 px-3 py-1 text-xs font-semibold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40"
+            className="btn-craft-linear rounded-lg border border-rose-600 bg-rose-600 px-3 py-1 text-xs font-semibold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {isHeap
               ? isEn
@@ -170,15 +171,17 @@ export function MutatePanel({
             type="button"
             disabled={nodeCount === 0}
             onClick={() => onConvertHeap(heapKind)}
-            className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-40"
+            className="btn-craft-swiss rounded-lg border border-zinc-900 px-2.5 py-1 font-mono text-xs font-semibold text-zinc-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-200 dark:text-zinc-100 dark:hover:text-zinc-950"
           >
-            {heapKind === 'max'
-              ? isEn
-                ? 'Animate Build Max-Heap'
-                : '整樹轉最大堆積動畫'
-              : isEn
-                ? 'Animate Build Min-Heap'
-                : '整樹轉最小堆積動畫'}
+            <span className="relative z-10">
+              {heapKind === 'max'
+                ? isEn
+                  ? 'Animate Build Max-Heap'
+                  : '整樹轉最大堆積動畫'
+                : isEn
+                  ? 'Animate Build Min-Heap'
+                  : '整樹轉最小堆積動畫'}
+            </span>
           </button>
         ) : null}
 
@@ -186,7 +189,7 @@ export function MutatePanel({
           <button
             type="button"
             onClick={onResetCustomList}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+            className="btn-craft-linear rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
           >
             {isEn ? 'Reset to Tree List' : '重設回樹狀串列'}
           </button>

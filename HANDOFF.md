@@ -59,6 +59,7 @@
 ---
 
 ## 4. 下一步優先目標（新聊天室直接從這裡接續）
-1. **進階動畫與觸覺音效研究（最高優先）**：
-   - 依 `UI_DESIGN_REFERENCES.md` 研究與導入高質感微互動、物理彈簧過渡（CSS Spring / Cubic Bezier）與 Multi-sampled 觸覺音效（Web Audio API 隨機微調音高 $\pm 3\%$，嚴守 $O(1)$ 時間／空間複雜度）。
-2. **其他待復盤項目**：詳見 `IDEAS_BACKLOG.md`。
+1. **畫布演算法進階動效（下一階段重點）**：
+   - 演算法走訪／最短路徑「流光脈衝邊（Moving Pulse Edge）」（SVG `stroke-dashoffset`，$O(1)$ 僅掛載於當前活動邊）。
+   - 節點新增／改值「物理彈出與數字平滑滾動」（嚴守 $O(1)$ GPU 合成層）。
+2. **其他待復盤項目**：詳見 `IDEAS_BACKLOG.md`（與設定中心內的「開發人員選項 → UI Craft Lab」）。

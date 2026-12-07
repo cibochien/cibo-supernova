@@ -161,6 +161,21 @@
   animation: download-arrow-bob 720ms var(--ease-spring) infinite;
 }
 
+@keyframes layout-glyph-pop {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.76);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-layout-glyph-pop {
+  animation: layout-glyph-pop 220ms var(--ease-spring);
+}
+
 /* 太陽 ↔ 月亮 靠近預覽切換 */
 .theme-glyph-curr,
 .theme-glyph-next {
@@ -471,16 +486,32 @@
 
   @keyframes liquid-glass-rebound {
     0% {
-      transform: scale(0.91);
+      transform: scale(0.9, 0.88);
     }
-    45% {
-      transform: scale(1.07);
+    40% {
+      transform: scale(1.08, 1.06);
     }
-    75% {
-      transform: scale(0.985);
+    70% {
+      transform: scale(0.98, 0.99);
     }
     100% {
-      transform: scale(1);
+      transform: scale(1, 1);
+    }
+  }
+
+  /* 整顆液態玻璃膠囊受壓與彈性回彈（果凍水滴感，純 GPU transform，O(1)） */
+  @keyframes liquid-capsule-bounce {
+    0% {
+      transform: scale(0.975, 0.94);
+    }
+    38% {
+      transform: scale(1.03, 1.045);
+    }
+    68% {
+      transform: scale(0.992, 0.99);
+    }
+    100% {
+      transform: scale(1, 1);
     }
   }
 
@@ -494,7 +525,7 @@
   }
 
   .liquid-glass-btn:hover {
-    transform: scale(1.04);
+    transform: scale(1.045);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
   }
 
@@ -503,12 +534,16 @@
   }
 
   .liquid-glass-btn:active {
-    transform: scale(0.91);
+    transform: scale(0.9, 0.88);
     transition-duration: 70ms;
   }
 
   .liquid-glass-rebound {
-    animation: liquid-glass-rebound 380ms var(--ease-spring);
+    animation: liquid-glass-rebound 420ms var(--ease-spring);
+  }
+
+  .liquid-capsule-rebound {
+    animation: liquid-capsule-bounce 440ms var(--ease-spring);
   }
 
   /* Tier 2：微液態柔霧玻璃（Satin Soft Glass）— 專為大顆按鍵／大卡片設計，低調有層次不搶戲 */
@@ -571,47 +606,54 @@
    透過 html[data-skin] 即時切換，純 CSS 變數零重算 O(1)
    ========================================================================== */
 
-/* 方案 1：Apple Precision / Warm Paper（溫潤象牙紙白 × 曜石黑 × SF Pro × 蘋果藍單點） */
+/* 方案 1：Apple 紙白（溫潤奶油珍珠紙 × 深海曜石藍黑 × 全圓潤膠囊按鈕 × 蘋果藍柔光） */
 html[data-skin='apple'] {
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang TC', 'Noto Sans TC', sans-serif;
   letter-spacing: -0.012em;
   font-variant-numeric: tabular-nums;
 }
-html[data-skin='apple'] .btn-craft-linear {
-  border-radius: 0.75rem;
+html[data-skin='apple'] .btn-craft-linear,
+html[data-skin='apple'] .btn-craft-swiss,
+html[data-skin='apple'] .btn-craft-keycap {
+  border-radius: 9999px !important;
+  box-shadow: 0 4px 14px -6px rgba(0, 113, 227, 0.22);
 }
 html[data-skin='apple'] header {
-  backdrop-filter: blur(22px) saturate(190%);
-  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  backdrop-filter: blur(26px) saturate(210%);
+  -webkit-backdrop-filter: blur(26px) saturate(210%);
+  border-bottom-color: rgba(0, 113, 227, 0.12) !important;
 }
 html[data-skin='apple']:not(.dark) header {
-  background-color: rgba(247, 245, 240, 0.8) !important;
+  background-color: rgba(245, 243, 238, 0.72) !important;
 }
 html[data-skin='apple'].dark header {
-  background-color: rgba(9, 9, 11, 0.8) !important;
+  background-color: rgba(11, 14, 20, 0.78) !important;
+  border-bottom-color: rgba(41, 151, 255, 0.18) !important;
 }
 html[data-skin='apple']:not(.dark) body,
 html[data-skin='apple']:not(.dark) .bg-slate-50,
 html[data-skin='apple']:not(.dark) .bg-slate-100 {
-  background-color: #f7f5f0 !important;
+  background-color: #f5f3ee !important;
   color: #1d1d1f;
 }
 html[data-skin='apple']:not(.dark) main,
 html[data-skin='apple']:not(.dark) [data-export-canvas='true'] {
-  background-image: radial-gradient(rgba(29, 29, 31, 0.09) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background-image:
+    radial-gradient(60% 45% at 15% 0%, rgba(0, 113, 227, 0.06), transparent 70%),
+    radial-gradient(50% 40% at 85% 100%, rgba(251, 191, 36, 0.07), transparent 70%);
 }
 html[data-skin='apple'].dark body,
 html[data-skin='apple'].dark .bg-slate-50,
 html[data-skin='apple'].dark .bg-slate-100,
 html[data-skin='apple'].dark .dark\:bg-slate-900 {
-  background-color: #09090b !important;
+  background-color: #0b0e14 !important;
   color: #f5f5f7;
 }
 html[data-skin='apple'].dark main,
 html[data-skin='apple'].dark [data-export-canvas='true'] {
-  background-image: radial-gradient(rgba(245, 245, 247, 0.09) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background-image:
+    radial-gradient(60% 45% at 20% 0%, rgba(41, 151, 255, 0.1), transparent 70%),
+    radial-gradient(50% 40% at 85% 100%, rgba(99, 102, 241, 0.08), transparent 70%);
 }
 html[data-skin='apple']:not(.dark) .text-indigo-600,
 html[data-skin='apple']:not(.dark) .text-indigo-700 {
@@ -623,28 +665,35 @@ html[data-skin='apple'].dark .text-indigo-400,
 html[data-skin='apple'].dark .text-indigo-300 {
   color: #2997ff !important;
 }
+html[data-skin='apple'] .bg-indigo-600 {
+  background-color: #0071e3 !important;
+}
 
-/* 方案 2：Linear / Vercel Geist（極致純白 × 純黑高對比 × 銳利 1px 髮絲線） */
+/* 方案 2：Linear 極致（純白／純黑極客單色 × 24px 銳利建築方格線 × 極小直角 3px × 0 陰影） */
 html[data-skin='geist'] {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang TC', sans-serif;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.024em;
   font-variant-numeric: tabular-nums;
 }
-html[data-skin='geist'] .btn-craft-linear {
-  border-radius: 0.375rem;
-  box-shadow: none;
-}
-html[data-skin='geist'].dark .btn-craft-linear {
-  border-color: rgba(255, 255, 255, 0.14);
-}
-html[data-skin='geist'].dark .btn-craft-linear:hover {
-  border-color: rgba(255, 255, 255, 0.32);
+html[data-skin='geist'] .btn-craft-linear,
+html[data-skin='geist'] .btn-craft-swiss,
+html[data-skin='geist'] .btn-craft-keycap,
+html[data-skin='geist'] .liquid-glass-soft {
+  border-radius: 3px !important;
+  box-shadow: none !important;
 }
 html[data-skin='geist']:not(.dark) body,
 html[data-skin='geist']:not(.dark) .bg-slate-50,
 html[data-skin='geist']:not(.dark) .bg-slate-100 {
   background-color: #ffffff !important;
   color: #09090b;
+}
+html[data-skin='geist']:not(.dark) main,
+html[data-skin='geist']:not(.dark) [data-export-canvas='true'] {
+  background-image:
+    linear-gradient(to right, rgba(9, 9, 11, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(9, 9, 11, 0.05) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 html[data-skin='geist']:not(.dark) .bg-slate-100\/90 {
   background-color: #f4f4f5 !important;
@@ -656,9 +705,22 @@ html[data-skin='geist'].dark .dark\:bg-slate-900 {
   background-color: #000000 !important;
   color: #fafafa;
 }
+html[data-skin='geist'].dark main,
+html[data-skin='geist'].dark [data-export-canvas='true'] {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
 html[data-skin='geist'].dark .border-slate-200,
 html[data-skin='geist'].dark .dark\:border-slate-700 {
-  border-color: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+html[data-skin='geist'].dark .btn-craft-linear {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+html[data-skin='geist'].dark .btn-craft-linear:hover {
+  border-color: rgba(255, 255, 255, 0.45);
 }
 html[data-skin='geist']:not(.dark) .text-indigo-600,
 html[data-skin='geist']:not(.dark) .text-indigo-700 {

@@ -1002,6 +1002,16 @@ export function TreeVisualizerTool() {
               onInputTextChange={setInputText}
               onApplyText={handleApplyText}
               onGenerateRandom={handleGenerateRandom}
+              onClearCanvas={() => {
+                setInputText('');
+                setAppliedText('');
+                setAllowLargeRender(false);
+                setCustomFlatValues(null);
+                setListAnim(null);
+                setMutationResult(null);
+                resetPlayback();
+                setStatusMessage(isEn ? 'Canvas cleared.' : '已安全清空畫布。');
+              }}
               onFileLoaded={handleFileLoaded}
               statusMessage={statusMessage}
             />

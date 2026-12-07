@@ -67,10 +67,10 @@ export function TraversalPanel({
                 key={opt.value}
                 type="button"
                 onClick={() => onOrderChange(opt.value)}
-                className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                className={`btn-craft-linear rounded-md border px-2.5 py-1 text-xs font-semibold ${
                   active
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:bg-slate-200/70'
+                    ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                    : 'border-transparent text-zinc-600 hover:border-zinc-200 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:bg-zinc-800'
                 }`}
               >
                 {isEn ? opt.labelEn : opt.labelZh}
@@ -109,7 +109,7 @@ export function TraversalPanel({
           <button
             type="submit"
             disabled={searchQuery.trim().length === 0}
-            className="rounded-md bg-sky-600 px-2.5 py-0.5 text-xs font-semibold text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-40"
+            className="btn-craft-linear rounded-md border border-zinc-900 bg-zinc-900 px-2.5 py-0.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950"
           >
             {isEn ? 'Search' : '搜尋'}
           </button>
