@@ -54,7 +54,7 @@
 - **嚴格分層**：`src/tools/*/logic/` 禁止 import React/DOM，ESLint 隔間鎖會自動檢查；樹與圖演算法全面採迭代式（零遞迴爆棧）。
 - **效能底線**：所有微互動與動效維持 $O(1)$ 時間／空間，零演算法重算。
 - **雙語同步**：修改 `src/shell/i18n.ts` 時中英文鍵集合必須 100% 一致（Vitest 自動驗證）。
-- **發版同步鐵律**：每次升版必同步更新 `package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`public/sw.js`、`CHANGELOG.md`、`src/shell/releaseNotes.ts`（`downloads.ts` 會自動定錨 `v${APP_VERSION}`），並推送 `main`（觸發 GitHub Pages 更新網頁）與 `v*` 標籤（觸發全平台安裝包打包）。
+- **發版同步與 Release Log 鐵律**：每次升版必同步更新 `package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`public/sw.js`、`CHANGELOG.md`、`src/shell/releaseNotes.ts`（`downloads.ts` 自動定錨 `v${APP_VERSION}`），推送 `main`（更新 GitHub Pages 網頁）與 `v*` 標籤（觸發全平台安裝包），並**在回覆中直接提供可複製貼上至 GitHub Releases 的精簡 Release Log**。
 - **隱私規範**：嚴禁寫入本機絕對路徑、真實姓名或私密資訊。
 
 ---
