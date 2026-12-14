@@ -42,7 +42,7 @@ export function SettingsAppearanceSection({
     setGlassStyle,
   } = usePreferences();
   const isEn = locale === 'en';
-  const [showGlassPreview, setShowGlassPreview] = useState(true);
+  const [showGlassPreview, setShowGlassPreview] = useState(false);
 
   return (
     <div className="space-y-3.5">
@@ -129,7 +129,13 @@ export function SettingsAppearanceSection({
           max={100}
           step={2}
           value={Math.round(glassDepth * 100)}
-          onChange={(e) => setGlassDepth(Number(e.target.value) / 100)}
+          onPointerDown={() => {
+            if (!showGlassPreview) setShowGlassPreview(true);
+          }}
+          onChange={(e) => {
+            if (!showGlassPreview) setShowGlassPreview(true);
+            setGlassDepth(Number(e.target.value) / 100);
+          }}
           aria-label={isEn ? 'Liquid Glass Opacity' : '液態玻璃深淺度'}
           className="mt-2 h-1.5 w-full cursor-pointer accent-zinc-900 dark:accent-zinc-100"
         />
@@ -153,16 +159,29 @@ export function SettingsAppearanceSection({
             );
           })}
         </div>
-        {showGlassPreview ? (
-          <div className="relative mt-2.5 flex h-10 items-center justify-center overflow-hidden rounded-lg border border-slate-300/80 bg-gradient-to-r from-slate-700/85 via-indigo-500/75 to-sky-500/70 dark:border-zinc-700/80 dark:from-slate-800 dark:via-indigo-800/85 dark:to-sky-900/85">
-            <span className="pointer-events-none absolute left-5 h-5 w-5 rounded-full bg-amber-300/75" />
-            <span className="pointer-events-none absolute right-7 h-6 w-6 rotate-12 rounded-md bg-violet-300/70" />
-            <div className="liquid-glass relative z-10 flex items-center gap-2 rounded-full px-3.5 py-1 text-[10px] font-bold text-zinc-900 dark:text-zinc-100">
-              <span>{isEn ? 'Live Glass Preview' : '即時液態玻璃預覽'}</span>
-              <span className="font-mono opacity-75">blur {Math.round(4 + glassDepth * 30)}px</span>
+        <div
+          aria-hidden={!showGlassPreview}
+          className={`grid transition-all duration-300 ease-out ${
+            showGlassPreview
+              ? 'mt-2.5 grid-rows-[1fr] opacity-100'
+              : 'pointer-events-none mt-0 grid-rows-[0fr] opacity-0'
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div
+              className={`relative flex h-10 items-center justify-center overflow-hidden rounded-lg border border-slate-300/80 bg-gradient-to-r from-slate-700/85 via-indigo-500/75 to-sky-500/70 transition-transform duration-300 ease-out dark:border-zinc-700/80 dark:from-slate-800 dark:via-indigo-800/85 dark:to-sky-900/85 ${
+                showGlassPreview ? 'scale-100' : 'scale-95'
+              }`}
+            >
+              <span className="pointer-events-none absolute left-5 h-5 w-5 rounded-full bg-amber-300/75" />
+              <span className="pointer-events-none absolute right-7 h-6 w-6 rotate-12 rounded-md bg-violet-300/70" />
+              <div className="liquid-glass relative z-10 flex items-center gap-2 rounded-full px-3.5 py-1 text-[10px] font-bold text-zinc-900 dark:text-zinc-100">
+                <span>{isEn ? 'Live Glass Preview' : '即時液態玻璃預覽'}</span>
+                <span className="font-mono opacity-75">blur {Math.round(4 + glassDepth * 30)}px</span>
+              </div>
             </div>
           </div>
-        ) : null}
+        </div>
       </div>
     </div>
   );
