@@ -24,7 +24,25 @@ export function InputPanel({
   const isEn = locale === 'en';
   const [randomCount, setRandomCount] = useState<number>(11);
   const [randomShape, setRandomShape] = useState<RandomTreeShape>('random');
+  const [importModalOpen, setImportModalOpen] = useState<boolean>(false);
+  const [promptCopied, setPromptCopied] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const aiTreePrompt = isEn
+    ? 'Generate a binary tree in compact level-order JSON array format (use null for missing children), e.g. [50, 30, 70, 20, 40, null, 80]. Output ONLY the raw JSON array (no markdown fences or explanation) so I can save it as a .json/.txt file and import it into Cibo Supernova. Topic / requirements: <describe your tree here, e.g., 12-node balanced BST>.'
+    : '請幫我產生一棵二元樹，格式必須是「精簡層序 JSON 陣列」（空子節點請用 null 表示），例如：[50, 30, 70, 20, 40, null, 80]。請只輸出純 JSON 陣列內容（不要加程式碼區塊標記或多餘說明），方便我直接存成 .txt / .json 匯入 Cibo Supernova。我的需求：<在這裡填入需求，例如：12 個節點的二元搜尋樹 / 紅黑樹範例>。';
+
+  const handleCopyAiPrompt = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(aiTreePrompt);
+      }
+      setPromptCopied(true);
+      window.setTimeout(() => setPromptCopied(false), 2000);
+    } catch {
+      // 忽略剪貼簿權限限制
+    }
+  };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -140,13 +158,76 @@ export function InputPanel({
           />
           <button
             type="button"
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => setImportModalOpen(true)}
             className="btn-craft-linear w-full rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-700 hover:border-zinc-500 hover:bg-white dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200"
           >
             {isEn ? 'Import (.txt/.csv/.json)' : '匯入檔案 (.txt/.csv/.json)'}
           </button>
         </div>
       </div>
+
+      {importModalOpen ? (
+        <div
+          className="cbs-modal-backdrop-enter fixed inset-0 z-[65] flex items-center justify-center bg-zinc-950/55 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={isEn ? 'Import Tree File' : '匯入樹檔案與 AI 建樹提示詞'}
+          onClick={() => setImportModalOpen(false)}
+        >
+          <div
+            className="cbs-modal-sheet-enter liquid-glass w-full max-w-md rounded-2xl p-5 text-zinc-900 shadow-2xl dark:text-zinc-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold">
+                {isEn ? 'Import Tree File (.txt / .csv / .json)' : '匯入樹檔案（.txt / .csv / .json）'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setImportModalOpen(false)}
+                className="rounded-lg border border-zinc-300/80 px-2 py-0.5 text-xs font-semibold text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              >
+                ✕
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setImportModalOpen(false);
+                fileInputRef.current?.click();
+              }}
+              className="mt-4 w-full rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+            >
+              {isEn ? '📂 Choose Local File to Import' : '📂 直接選擇本機檔案匯入'}
+            </button>
+
+            <div className="mt-4 rounded-xl border border-indigo-200/80 bg-indigo-50/60 p-3 dark:border-indigo-500/30 dark:bg-indigo-950/35">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+                  {isEn ? '✨ Optional: AI Tree Prompt' : '✨ 選用：丟給 AI 幫你建樹的提示詞'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyAiPrompt()}
+                  className="rounded-lg bg-indigo-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-indigo-500"
+                >
+                  {promptCopied
+                    ? isEn
+                      ? '✓ Copied!'
+                      : '✓ 已複製！'
+                    : isEn
+                      ? 'Copy Prompt'
+                      : '複製提示詞'}
+                </button>
+              </div>
+              <p className="mt-2 select-all rounded-lg border border-indigo-200/60 bg-white/80 p-2 font-mono text-[10px] leading-relaxed text-zinc-700 dark:border-indigo-500/20 dark:bg-zinc-900/70 dark:text-zinc-300">
+                {aiTreePrompt}
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {statusMessage ? (
         <p className="mt-2 text-xs font-medium text-indigo-700">{statusMessage}</p>

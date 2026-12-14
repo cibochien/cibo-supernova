@@ -143,6 +143,8 @@ export function TreeVisualizerTool() {
   const [classifyColors, setClassifyColors] = useState<boolean>(false);
   const [autoFocusSubtree, setAutoFocusSubtree] = useState<boolean>(false);
   const [bloomSeq, setBloomSeq] = useState<number>(0);
+  const [isWipingTree, setIsWipingTree] = useState<boolean>(false);
+  const wipeTimerRef = useRef<number | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [appliedSearchQuery, setAppliedSearchQuery] = useState<string>('');
   const [searchMode, setSearchMode] = useState<SearchMode>('bst');
@@ -454,24 +456,50 @@ export function TreeVisualizerTool() {
     setAppliedText(text);
     setAllowLargeRender(false);
     setCustomFlatValues(null);
+    setBloomSeq((s) => s + 1);
     resetPlayback();
     setStatusMessage(isEn ? 'Tree updated.' : '已更新樹狀圖。');
   };
 
   const handleGenerateRandom = (nodeCount: number, shape: RandomTreeShape) => {
-    const tokens = generateRandomTreeTokens({ nodeCount, shape });
-    const formatted = formatLevelOrderTokens(tokens);
-    setInputText(formatted);
-    setAppliedText(formatted);
-    setAllowLargeRender(false);
-    setCustomFlatValues(null);
-    setBloomSeq((s) => s + 1);
-    resetPlayback();
-    setStatusMessage(
-      isEn
-        ? `Generated ${nodeCount} random nodes (${shape}).`
-        : `已隨機產生 ${nodeCount} 個節點（${shape}）。`,
-    );
+    let formatted = '';
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const tokens = generateRandomTreeTokens({ nodeCount, shape, randomizeValues: true });
+      formatted = formatLevelOrderTokens(tokens);
+      if (formatted !== appliedText) {
+        break;
+      }
+    }
+
+    const applyNextTree = () => {
+      setInputText(formatted);
+      setAppliedText(formatted);
+      setAllowLargeRender(false);
+      setCustomFlatValues(null);
+      setIsWipingTree(false);
+      setBloomSeq((s) => s + 1);
+      resetPlayback();
+      setStatusMessage(
+        isEn
+          ? `Generated ${nodeCount} random nodes (${shape}).`
+          : `已隨機產生 ${nodeCount} 個節點（${shape}）。`,
+      );
+    };
+
+    if (wipeTimerRef.current !== null) {
+      window.clearTimeout(wipeTimerRef.current);
+      wipeTimerRef.current = null;
+    }
+
+    if (baseBuilt.nodeCount > 0) {
+      setIsWipingTree(true);
+      wipeTimerRef.current = window.setTimeout(() => {
+        wipeTimerRef.current = null;
+        applyNextTree();
+      }, 140);
+    } else {
+      applyNextTree();
+    }
   };
 
   const handleCopyTree = async () => {
@@ -552,6 +580,7 @@ export function TreeVisualizerTool() {
     setInputText(formatted);
     setAppliedText(formatted);
     setCustomFlatValues(null);
+    setBloomSeq((s) => s + 1);
     resetPlayback();
     setStatusMessage(
       isEn
@@ -1360,6 +1389,7 @@ export function TreeVisualizerTool() {
                   nodeClassifyColors={nodeClassifyColors}
                   dimOutsideClassify={isSubtreeFocused}
                   bloomSeq={bloomSeq}
+                  isWipingTree={isWipingTree}
                   completionWaveNodeId={
                     activeMode === 'search' && matchedNodeId
                       ? matchedNodeId

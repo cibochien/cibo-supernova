@@ -27,7 +27,23 @@ export function generateRandomTreeTokens(
   }
 
   const rng = createRng(options.seed);
-  const makeValue = (index: number): string => String(index + 1);
+  let valuePool: readonly string[] | null = null;
+  if (options.randomizeValues) {
+    const maxVal = Math.max(99, count * 2);
+    const nums = Array.from({ length: maxVal }, (_, idx) => idx + 1);
+    for (let i = 0; i < count; i += 1) {
+      const swapIdx = i + Math.floor(rng() * (maxVal - i));
+      const current = nums[i];
+      const swapped = nums[swapIdx];
+      if (current !== undefined && swapped !== undefined) {
+        nums[i] = swapped;
+        nums[swapIdx] = current;
+      }
+    }
+    valuePool = nums.slice(0, count).map((n) => String(n));
+  }
+  const makeValue = (index: number): string =>
+    valuePool?.[index] ?? String(index + 1);
 
   if (options.shape === 'balanced') {
     const tokens: LevelOrderToken[] = [];

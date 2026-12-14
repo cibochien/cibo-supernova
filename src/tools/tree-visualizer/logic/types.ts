@@ -60,6 +60,8 @@ export interface RandomTreeOptions {
   readonly nodeCount: number;
   readonly shape: RandomTreeShape;
   readonly seed?: number;
+  /** 為 true 時以 Fisher-Yates 洗牌產生不重複隨機整數；未指定時維持 1..N 確定性數值 */
+  readonly randomizeValues?: boolean;
 }
 
 export type TraversalOrder = 'preorder' | 'inorder' | 'postorder' | 'levelorder';

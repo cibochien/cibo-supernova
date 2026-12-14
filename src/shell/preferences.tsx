@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { Locale, Theme } from './i18n';
 
 export type UiSkin = 'default' | 'apple' | 'geist' | 'swiss';
+export type GlassStyle = 'apple' | 'prism' | 'minimal';
 
 const THEME_STORAGE_KEY = 'ai-kitchen-theme';
 const LOCALE_STORAGE_KEY = 'ai-kitchen-locale';
@@ -10,7 +11,30 @@ const BEGINNER_HINTS_STORAGE_KEY = 'cibo-beginner-hints';
 const UI_SKIN_STORAGE_KEY = 'cibo-ui-skin';
 const CANVAS_LEGEND_STORAGE_KEY = 'cibo-canvas-legend';
 const GLASS_DEPTH_STORAGE_KEY = 'cibo-glass-depth';
+const GLASS_STYLE_STORAGE_KEY = 'cibo-glass-style';
+const ONBOARDING_STARTUP_STORAGE_KEY = 'cibo-onboarding-startup';
 export const DEFAULT_GLASS_DEPTH = 0.78;
+export const DEFAULT_GLASS_STYLE: GlassStyle = 'apple';
+
+export function readStoredOnboardingOnStartup(): boolean {
+  try {
+    return window.localStorage.getItem(ONBOARDING_STARTUP_STORAGE_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+export function readStoredGlassStyle(): GlassStyle {
+  try {
+    const saved = window.localStorage.getItem(GLASS_STYLE_STORAGE_KEY);
+    if (saved === 'apple' || saved === 'prism' || saved === 'minimal') {
+      return saved;
+    }
+  } catch {
+    // 忽略儲存限制
+  }
+  return DEFAULT_GLASS_STYLE;
+}
 
 export function readStoredGlassDepth(): number {
   try {
@@ -88,6 +112,8 @@ interface PreferencesContextValue {
   readonly showCanvasLegend: boolean;
   readonly helpButtonPulse: boolean;
   readonly glassDepth: number;
+  readonly glassStyle: GlassStyle;
+  readonly showOnboardingOnStartup: boolean;
   readonly toggleTheme: () => void;
   readonly toggleLocale: () => void;
   readonly toggleBeginnerHints: () => void;
@@ -95,6 +121,8 @@ interface PreferencesContextValue {
   readonly toggleCanvasLegend: () => void;
   readonly setShowCanvasLegend: (show: boolean) => void;
   readonly setGlassDepth: (depth: number) => void;
+  readonly setGlassStyle: (style: GlassStyle) => void;
+  readonly setShowOnboardingOnStartup: (show: boolean) => void;
   readonly pulseHelpButton: () => void;
 }
 
@@ -106,6 +134,8 @@ const PreferencesContext = createContext<PreferencesContextValue>({
   showCanvasLegend: true,
   helpButtonPulse: false,
   glassDepth: DEFAULT_GLASS_DEPTH,
+  glassStyle: DEFAULT_GLASS_STYLE,
+  showOnboardingOnStartup: true,
   toggleTheme: () => {},
   toggleLocale: () => {},
   toggleBeginnerHints: () => {},
@@ -113,6 +143,8 @@ const PreferencesContext = createContext<PreferencesContextValue>({
   toggleCanvasLegend: () => {},
   setShowCanvasLegend: () => {},
   setGlassDepth: () => {},
+  setGlassStyle: () => {},
+  setShowOnboardingOnStartup: () => {},
   pulseHelpButton: () => {},
 });
 
@@ -123,6 +155,10 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
   const [uiSkin, setUiSkin] = useState<UiSkin>(() => readStoredUiSkin());
   const [showCanvasLegend, setShowCanvasLegend] = useState<boolean>(() => readStoredCanvasLegend());
   const [glassDepth, setGlassDepthState] = useState<number>(() => readStoredGlassDepth());
+  const [glassStyle, setGlassStyle] = useState<GlassStyle>(() => readStoredGlassStyle());
+  const [showOnboardingOnStartup, setShowOnboardingOnStartup] = useState<boolean>(() =>
+    readStoredOnboardingOnStartup(),
+  );
   const [helpButtonPulse, setHelpButtonPulse] = useState<boolean>(false);
   const helpPulseTimerRef = useRef<number | null>(null);
 
@@ -207,6 +243,26 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
     }
   }, [glassDepth]);
 
+  useEffect(() => {
+    document.documentElement.dataset.glassStyle = glassStyle;
+    try {
+      window.localStorage.setItem(GLASS_STYLE_STORAGE_KEY, glassStyle);
+    } catch {
+      // 忽略儲存限制
+    }
+  }, [glassStyle]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        ONBOARDING_STARTUP_STORAGE_KEY,
+        String(showOnboardingOnStartup),
+      );
+    } catch {
+      // 忽略儲存限制
+    }
+  }, [showOnboardingOnStartup]);
+
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   const toggleLocale = () => setLocale((prev) => (prev === 'zh-TW' ? 'en' : 'zh-TW'));
   const toggleBeginnerHints = () => setBeginnerHints((prev) => !prev);
@@ -222,6 +278,8 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
         showCanvasLegend,
         helpButtonPulse,
         glassDepth,
+        glassStyle,
+        showOnboardingOnStartup,
         toggleTheme,
         toggleLocale,
         toggleBeginnerHints,
@@ -229,6 +287,8 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
         toggleCanvasLegend,
         setShowCanvasLegend,
         setGlassDepth,
+        setGlassStyle,
+        setShowOnboardingOnStartup,
         pulseHelpButton,
       }}
     >

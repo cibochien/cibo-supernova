@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { DevOptionsSection } from './DevOptionsSection';
 import { APP_VERSION } from './downloads';
 import { buildGithubIssueUrl, TROUBLESHOOTING_DOC_URL } from './errorCodes';
-import { DEFAULT_GLASS_DEPTH, usePreferences, type UiSkin } from './preferences';
+import {
+  DEFAULT_GLASS_DEPTH,
+  usePreferences,
+  type GlassStyle,
+  type UiSkin,
+} from './preferences';
 import { RELEASE_NOTES } from './releaseNotes';
 import { triggerStarlightEasterEgg } from './supernovaEvents';
 
@@ -15,6 +20,7 @@ interface SettingsModalProps {
   readonly onOpenPerfSandbox: () => void;
   readonly onOpenArchInspector: () => void;
   readonly onToggleThemeWithCurtain: () => void;
+  readonly onReplayTour: () => void;
 }
 
 const SKIN_CHOICES: ReadonlyArray<{ readonly id: UiSkin; readonly zh: string; readonly en: string }> = [
@@ -22,6 +28,16 @@ const SKIN_CHOICES: ReadonlyArray<{ readonly id: UiSkin; readonly zh: string; re
   { id: 'apple', zh: 'Apple 紙白', en: 'Apple Paper' },
   { id: 'geist', zh: 'Linear 極致', en: 'Linear Geist' },
   { id: 'swiss', zh: 'Swiss 工業', en: 'Swiss Orange' },
+];
+
+const GLASS_STYLE_CHOICES: ReadonlyArray<{
+  readonly id: GlassStyle;
+  readonly zh: string;
+  readonly en: string;
+}> = [
+  { id: 'apple', zh: '原生液態', en: 'Apple Liquid' },
+  { id: 'prism', zh: '微色散水晶', en: 'Prism' },
+  { id: 'minimal', zh: '極簡柔霧', en: 'Minimal' },
 ];
 
 export function SettingsModal({
@@ -33,6 +49,7 @@ export function SettingsModal({
   onOpenPerfSandbox,
   onOpenArchInspector,
   onToggleThemeWithCurtain,
+  onReplayTour,
 }: SettingsModalProps) {
   const {
     locale,
@@ -40,10 +57,14 @@ export function SettingsModal({
     uiSkin,
     beginnerHints,
     glassDepth,
+    glassStyle,
+    showOnboardingOnStartup,
     toggleLocale,
     setUiSkin,
     toggleBeginnerHints,
     setGlassDepth,
+    setGlassStyle,
+    setShowOnboardingOnStartup,
   } = usePreferences();
   const isEn = locale === 'en';
   const [section, setSection] = useState<'general' | 'changelog'>('general');
@@ -224,6 +245,27 @@ export function SettingsModal({
                     aria-label={isEn ? 'Liquid Glass Opacity' : '液態玻璃深淺度'}
                     className="mt-2 h-1.5 w-full cursor-pointer accent-zinc-900 dark:accent-zinc-100"
                   />
+                  {/* 液態玻璃光學風格切換（原生液態 / 微色散水晶 / 極簡柔霧） */}
+                  <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+                    {GLASS_STYLE_CHOICES.map((opt) => {
+                      const active = glassStyle === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setGlassStyle(opt.id)}
+                          aria-pressed={active}
+                          className={`rounded-lg border px-2 py-1 text-[10px] font-semibold transition ${
+                            active
+                              ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                              : 'border-zinc-200 bg-white/70 text-zinc-600 hover:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-300'
+                          }`}
+                        >
+                          {isEn ? opt.en : opt.zh}
+                        </button>
+                      );
+                    })}
+                  </div>
                   {/* 即時玻璃通透／磨砂預覽條（讓滑桿拉動當下肉眼立即有感） */}
                   <div className="relative mt-2.5 flex h-10 items-center justify-center overflow-hidden rounded-lg border border-zinc-200/80 bg-gradient-to-r from-sky-400 via-indigo-500 to-fuchsia-500 dark:border-zinc-700/80">
                     <span className="pointer-events-none absolute left-4 h-6 w-6 rounded-full bg-amber-300/90" />
@@ -262,6 +304,46 @@ export function SettingsModal({
                 >
                   {beginnerHints ? 'ON' : 'OFF'}
                 </button>
+              </div>
+
+              {/* 啟動歡迎導覽與黑畫面教學開關 */}
+              <div className="rounded-xl border border-zinc-200 px-3 py-2.5 dark:border-zinc-800">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="font-semibold text-zinc-800 dark:text-zinc-100">
+                      {isEn ? 'Show Welcome Guide on Startup' : '啟動時顯示歡迎導覽'}
+                    </div>
+                    <div className="mt-0.5 text-[11px] leading-relaxed text-zinc-500">
+                      {isEn
+                        ? 'Turn off to skip the startup modal next time. You can still open the manual via "?" at top-right or replay the tour here.'
+                        : '關閉後下次開啟不自動提示；之後仍可點右上角「?」說明欄查說明書，或隨時於此重新開啟。'}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowOnboardingOnStartup(!showOnboardingOnStartup)}
+                    aria-pressed={showOnboardingOnStartup}
+                    className={`shrink-0 rounded-full px-3 py-1 font-mono text-[11px] font-bold transition ${
+                      showOnboardingOnStartup
+                        ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                        : 'bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'
+                    }`}
+                  >
+                    {showOnboardingOnStartup ? 'ON' : 'OFF'}
+                  </button>
+                </div>
+                <div className="mt-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onReplayTour();
+                    }}
+                    className="rounded-lg border border-indigo-300 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-700/60 dark:bg-indigo-950/50 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
+                  >
+                    {isEn ? '🎮 Replay Interactive Spotlight Tour' : '🎮 立即重玩黑畫面互動教學'}
+                  </button>
+                </div>
               </div>
 
               {/* 開發人員選項（附密碼鎖與開鎖／上鎖／錯誤搖晃動畫） */}

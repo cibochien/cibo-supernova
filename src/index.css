@@ -438,51 +438,60 @@ body,
   .liquid-glass {
     position: relative;
     background: linear-gradient(
-      138deg,
-      rgba(255, 255, 255, calc(var(--glass-depth, 0.78) * 1.02)) 0%,
-      rgba(248, 250, 252, calc(var(--glass-depth, 0.78) * 0.86)) 48%,
-      rgba(238, 242, 255, calc(var(--glass-depth, 0.78) * 0.92)) 100%
+      145deg,
+      rgba(255, 255, 255, calc(0.32 + var(--glass-depth, 0.78) * 0.44)) 0%,
+      rgba(252, 252, 254, calc(0.24 + var(--glass-depth, 0.78) * 0.36)) 52%,
+      rgba(248, 250, 252, calc(0.28 + var(--glass-depth, 0.78) * 0.4)) 100%
     );
-    backdrop-filter: blur(calc(4px + var(--glass-depth, 0.78) * 30px))
-      saturate(calc(120% + var(--glass-depth, 0.78) * 140%)) brightness(1.06) contrast(1.03);
-    -webkit-backdrop-filter: blur(calc(4px + var(--glass-depth, 0.78) * 30px))
-      saturate(calc(120% + var(--glass-depth, 0.78) * 140%)) brightness(1.06) contrast(1.03);
-    border: 1px solid rgba(255, 255, 255, calc(0.28 + var(--glass-depth, 0.78) * 0.58));
+    backdrop-filter: blur(calc(6px + var(--glass-depth, 0.78) * 28px))
+      saturate(calc(135% + var(--glass-depth, 0.78) * 110%)) brightness(1.03);
+    -webkit-backdrop-filter: blur(calc(6px + var(--glass-depth, 0.78) * 28px))
+      saturate(calc(135% + var(--glass-depth, 0.78) * 110%)) brightness(1.03);
+    border: 1px solid rgba(255, 255, 255, calc(0.45 + var(--glass-depth, 0.78) * 0.42));
     box-shadow:
-      inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.98),
-      inset 1.5px 0 1.5px 0 rgba(255, 255, 255, 0.65),
-      inset 0 -1.5px 2.5px 0 rgba(15, 23, 42, 0.1),
-      inset -1.5px 0 1.5px 0 rgba(199, 210, 254, 0.36),
-      0 14px 34px -10px rgba(15, 23, 42, 0.2),
-      0 3px 10px -2px rgba(15, 23, 42, 0.08);
+      0 0 0 0.5px rgba(15, 23, 42, 0.09),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.94),
+      inset 1px 0 0 0 rgba(255, 255, 255, 0.58),
+      inset 0 -1px 1.5px 0 rgba(15, 23, 42, 0.06),
+      0 14px 36px -12px rgba(15, 23, 42, 0.16),
+      0 3px 10px -2px rgba(15, 23, 42, 0.06);
   }
 
   .liquid-glass::before {
     content: '';
     position: absolute;
-    inset: 0 12px auto 12px;
+    inset: 0 14px auto 14px;
     height: 1px;
     background: linear-gradient(
       90deg,
       transparent 0%,
-      rgba(255, 255, 255, 0.9) 50%,
+      rgba(255, 255, 255, 0.96) 50%,
       transparent 100%
     );
     pointer-events: none;
   }
 
-  /* 追尋滑鼠的動態折射光斑（透過 --lg-x / --lg-y 直接驅動 GPU，零 React 重繪 O(1)） */
+  /* 僅於 1px 玻璃倒角邊框流動的滑鼠折射高光（Specular Border Rim，不於面板中央產生假白斑） */
   .liquid-glass::after {
     content: '';
     position: absolute;
-    inset: 0;
+    inset: -1px;
+    padding: 1.25px;
     border-radius: inherit;
     background: radial-gradient(
-      130px circle at var(--lg-x, 50%) var(--lg-y, 25%),
-      rgba(255, 255, 255, 0.78) 0%,
-      rgba(224, 231, 255, 0.26) 40%,
+      140px circle at var(--lg-x, 50%) var(--lg-y, 20%),
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(148, 163, 184, 0.28) 45%,
       transparent 74%
     );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
     opacity: 0;
     transition: opacity 220ms ease;
     pointer-events: none;
@@ -494,21 +503,22 @@ body,
 
   .dark .liquid-glass {
     background: linear-gradient(
-      138deg,
-      rgba(24, 24, 27, calc(var(--glass-depth, 0.78) * 0.98)) 0%,
-      rgba(15, 23, 42, calc(var(--glass-depth, 0.78) * 0.92)) 52%,
-      rgba(30, 41, 59, calc(var(--glass-depth, 0.78) * 0.88)) 100%
+      145deg,
+      rgba(30, 32, 38, calc(0.38 + var(--glass-depth, 0.78) * 0.44)) 0%,
+      rgba(18, 22, 30, calc(0.34 + var(--glass-depth, 0.78) * 0.42)) 52%,
+      rgba(26, 30, 40, calc(0.36 + var(--glass-depth, 0.78) * 0.4)) 100%
     );
-    backdrop-filter: blur(calc(4px + var(--glass-depth, 0.78) * 30px))
-      saturate(calc(120% + var(--glass-depth, 0.78) * 135%)) brightness(1.12);
-    -webkit-backdrop-filter: blur(calc(4px + var(--glass-depth, 0.78) * 30px))
-      saturate(calc(120% + var(--glass-depth, 0.78) * 135%)) brightness(1.12);
-    border: 1px solid rgba(255, 255, 255, calc(0.1 + var(--glass-depth, 0.78) * 0.24));
+    backdrop-filter: blur(calc(6px + var(--glass-depth, 0.78) * 28px))
+      saturate(calc(130% + var(--glass-depth, 0.78) * 115%)) brightness(1.08);
+    -webkit-backdrop-filter: blur(calc(6px + var(--glass-depth, 0.78) * 28px))
+      saturate(calc(130% + var(--glass-depth, 0.78) * 115%)) brightness(1.08);
+    border: 1px solid rgba(255, 255, 255, calc(0.12 + var(--glass-depth, 0.78) * 0.2));
     box-shadow:
-      inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.44),
-      inset 1.5px 0 1.5px 0 rgba(255, 255, 255, 0.2),
-      inset 0 -1.5px 2.5px 0 rgba(0, 0, 0, 0.52),
-      0 16px 38px -10px rgba(0, 0, 0, 0.78);
+      0 0 0 0.5px rgba(255, 255, 255, 0.08),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.34),
+      inset 1px 0 0 0 rgba(255, 255, 255, 0.14),
+      inset 0 -1px 2px 0 rgba(0, 0, 0, 0.48),
+      0 18px 40px -12px rgba(0, 0, 0, 0.72);
   }
 
   @media (max-width: 640px) {
@@ -521,19 +531,63 @@ body,
 
   .dark .liquid-glass::before {
     background: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.22) 0%,
-      rgba(255, 255, 255, 0.02) 100%
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.38) 50%,
+      transparent 100%
     );
   }
 
   .dark .liquid-glass::after {
     background: radial-gradient(
-      120px circle at var(--lg-x, 50%) var(--lg-y, 25%),
-      rgba(255, 255, 255, 0.32) 0%,
-      rgba(255, 255, 255, 0.08) 42%,
-      transparent 72%
+      140px circle at var(--lg-x, 50%) var(--lg-y, 20%),
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(186, 230, 253, 0.24) 45%,
+      transparent 74%
     );
+  }
+
+  /* 液態玻璃風格 B：微色散水晶（Optical Prism） */
+  html[data-glass-style='prism'] .liquid-glass {
+    box-shadow:
+      0 0 0 0.5px rgba(15, 23, 42, 0.1),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.96),
+      inset 1.5px 0 2px 0 rgba(125, 211, 252, 0.34),
+      inset -1.5px 0 2px 0 rgba(216, 180, 254, 0.32),
+      inset 0 -1px 2px 0 rgba(251, 191, 36, 0.16),
+      0 16px 38px -12px rgba(15, 23, 42, 0.18),
+      0 3px 10px -2px rgba(15, 23, 42, 0.06);
+  }
+
+  html[data-glass-style='prism'].dark .liquid-glass {
+    box-shadow:
+      0 0 0 0.5px rgba(255, 255, 255, 0.1),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.42),
+      inset 1.5px 0 2px 0 rgba(56, 189, 248, 0.26),
+      inset -1.5px 0 2px 0 rgba(192, 132, 252, 0.24),
+      inset 0 -1px 2px 0 rgba(0, 0, 0, 0.52),
+      0 18px 42px -12px rgba(0, 0, 0, 0.76);
+  }
+
+  /* 液態玻璃風格 C：極簡柔霧（Minimal Frosted — 關閉滑鼠追光、強調清晰度） */
+  html[data-glass-style='minimal'] .liquid-glass {
+    background: rgba(255, 255, 255, calc(0.46 + var(--glass-depth, 0.78) * 0.42));
+    box-shadow:
+      0 0 0 0.5px rgba(15, 23, 42, 0.1),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.85),
+      0 12px 28px -12px rgba(15, 23, 42, 0.14);
+  }
+
+  html[data-glass-style='minimal'].dark .liquid-glass {
+    background: rgba(24, 24, 27, calc(0.5 + var(--glass-depth, 0.78) * 0.38));
+    box-shadow:
+      0 0 0 0.5px rgba(255, 255, 255, 0.1),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
+      0 14px 32px -12px rgba(0, 0, 0, 0.68);
+  }
+
+  html[data-glass-style='minimal'] .liquid-glass::after {
+    display: none;
   }
 
   @keyframes liquid-glass-rebound {
@@ -1231,6 +1285,120 @@ html.dark textarea::placeholder {
   pointer-events: none;
 }
 
+.apple-glass-node:not(.apple-glass-node-rect) {
+  background: radial-gradient(
+    circle at 32% 28%,
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(255, 255, 255, 0.22) 52%,
+    rgba(241, 245, 249, 0.34) 100%
+  );
+  backdrop-filter: blur(14px) saturate(195%) brightness(1.04);
+  -webkit-backdrop-filter: blur(14px) saturate(195%) brightness(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 0 0 0.5px rgba(15, 23, 42, 0.11),
+    inset 0 1.5px 2px 0 rgba(255, 255, 255, 0.98),
+    inset 1px 0 1.5px 0 rgba(255, 255, 255, 0.62),
+    inset 0 -1.5px 2.5px 0 rgba(15, 23, 42, 0.08),
+    0 8px 20px -8px rgba(15, 23, 42, 0.18),
+    0 2px 5px -1px rgba(15, 23, 42, 0.08);
+}
+
+/* 圓形節點移除舊式 44% 白月牙，改為 360° 菲涅爾極細折射內環（中心澄澈不干擾文字） */
+.apple-glass-node:not(.apple-glass-node-rect)::before {
+  inset: 1px;
+  height: auto;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.85),
+    inset 0 -1px 1px rgba(148, 163, 184, 0.18);
+}
+
+.apple-glass-node:not(.apple-glass-node-rect)::after {
+  inset: -1px;
+  padding: 1.5px;
+  background: radial-gradient(
+    52px circle at var(--lg-x, 50%) var(--lg-y, 30%),
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(148, 163, 184, 0.25) 55%,
+    transparent 82%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+.dark .apple-glass-node:not(.apple-glass-node-rect) {
+  background: radial-gradient(
+    circle at 32% 28%,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(24, 24, 27, 0.42) 56%,
+    rgba(30, 41, 59, 0.46) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.08),
+    inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.44),
+    inset 0 -1.5px 2.5px 0 rgba(0, 0, 0, 0.46),
+    0 10px 22px -8px rgba(0, 0, 0, 0.58);
+}
+
+.dark .apple-glass-node:not(.apple-glass-node-rect)::before {
+  background: transparent;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.38),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.34);
+}
+
+/* 圓形節點風格 B：微色散水晶透鏡（水珠厚壁感 + 冷暖微色散） */
+html[data-glass-style='prism'] .apple-glass-node:not(.apple-glass-node-rect) {
+  box-shadow:
+    0 0 0 0.5px rgba(15, 23, 42, 0.12),
+    inset 0 1.5px 2px 0 rgba(255, 255, 255, 0.98),
+    inset 2px 0 3px 0 rgba(125, 211, 252, 0.42),
+    inset -2px 0 3px 0 rgba(216, 180, 254, 0.38),
+    inset 0 -2px 3px 0 rgba(251, 191, 36, 0.2),
+    0 10px 22px -8px rgba(15, 23, 42, 0.2),
+    0 2px 5px -1px rgba(15, 23, 42, 0.08);
+}
+
+html[data-glass-style='prism'].dark .apple-glass-node:not(.apple-glass-node-rect) {
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.12),
+    inset 0 1.5px 2px 0 rgba(255, 255, 255, 0.5),
+    inset 2px 0 3px 0 rgba(56, 189, 248, 0.34),
+    inset -2px 0 3px 0 rgba(192, 132, 252, 0.3),
+    inset 0 -2px 3px 0 rgba(0, 0, 0, 0.5),
+    0 10px 24px -8px rgba(0, 0, 0, 0.65);
+}
+
+/* 圓形節點風格 C：極簡柔霧（關閉滑鼠光斑，高對比單層細邊） */
+html[data-glass-style='minimal'] .apple-glass-node:not(.apple-glass-node-rect) {
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 0 0 0.5px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
+    0 6px 14px -6px rgba(15, 23, 42, 0.14);
+}
+
+html[data-glass-style='minimal'].dark .apple-glass-node:not(.apple-glass-node-rect) {
+  background: rgba(30, 32, 38, 0.72);
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.12),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.25),
+    0 8px 18px -6px rgba(0, 0, 0, 0.54);
+}
+
+html[data-glass-style='minimal'] .apple-glass-node:not(.apple-glass-node-rect)::after {
+  display: none;
+}
+
 .apple-glass-node-rect::before {
   inset: 1px 3px auto 3px;
   height: 46%;
@@ -1497,6 +1665,16 @@ html.dark textarea::placeholder {
   will-change: transform, opacity;
   animation: cbs-node-bloom 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   animation-delay: calc(var(--bloom-depth, 0) * 45ms);
+}
+
+.cbs-tree-wipe-out {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  transform: scale(0.94);
+  transition:
+    opacity 140ms ease-out,
+    transform 140ms ease-out;
 }
 
 @keyframes cbs-modal-backdrop-enter {

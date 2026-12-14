@@ -12,6 +12,7 @@ import { TreePerfSandboxModal } from '../ui/sandbox/TreePerfSandboxModal';
 import { ExportStudioModal, type ExportPaneEntry } from './ExportStudioModal';
 import { HelpManualModal } from './HelpManualModal';
 import { LocaleMagicOverlay } from './LocaleMagicOverlay';
+import { SpotlightTourOverlay, StartupGuideModal } from './OnboardingTour';
 import { SHELL_MESSAGES, TOOL_NAME_EN } from './i18n';
 import { usePreferences } from './preferences';
 import { SettingsModal } from './SettingsModal';
@@ -68,7 +69,15 @@ function handleGlobalGlassLight(event: ReactPointerEvent<HTMLDivElement>) {
 }
 
 export function ToolboxShell({ tools }: ToolboxShellProps) {
-  const { theme, locale, uiSkin, toggleTheme, toggleLocale, setUiSkin } = usePreferences();
+  const {
+    theme,
+    locale,
+    uiSkin,
+    showOnboardingOnStartup,
+    toggleTheme,
+    toggleLocale,
+    setUiSkin,
+  } = usePreferences();
   const t = SHELL_MESSAGES[locale];
   const layout = useWorkspaceLayout(tools);
   const modals = useShellModals(theme, toggleTheme, t, uiSkin);
@@ -76,6 +85,8 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
   const isDesktopApp = isRunningInTauriDesktop();
   const platformDownloads = getPlatformDownloads(locale);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [startupGuideOpen, setStartupGuideOpen] = useState<boolean>(() => showOnboardingOnStartup);
+  const [spotlightTourOpen, setSpotlightTourOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const isEditable = (target: EventTarget | null): boolean => {
@@ -207,7 +218,8 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
           t={t}
         />
 
-        <WorkspacePaneGrid
+        <div data-tour="workspace-canvas" className="flex min-h-0 flex-1 flex-col">
+          <WorkspacePaneGrid
           layoutCount={layout.layoutCount}
           cleanPreview={layout.cleanPreview}
           locale={locale}
@@ -238,6 +250,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
           setToolForPane={layout.setToolForPane}
           t={t}
         />
+        </div>
       </div>
 
       <InstallCenterModal
@@ -276,6 +289,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
           onOpenPerfSandbox={() => modals.setPerfSandboxOpen(true)}
           onOpenArchInspector={() => modals.setArchInspectorOpen(true)}
           onToggleThemeWithCurtain={modals.handleToggleThemeWithCurtain}
+          onReplayTour={() => setSpotlightTourOpen(true)}
         />
       ) : null}
       <ButtonLabModal
@@ -337,6 +351,18 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
       ) : null}
       <ThemeDelightOverlay onOpenCommandPalette={() => setCommandPaletteOpen(true)} />
       <LocaleMagicOverlay />
+      <StartupGuideModal
+        open={startupGuideOpen}
+        onClose={() => setStartupGuideOpen(false)}
+        onOpenManual={() => modals.setHelpManualOpen(true)}
+        onStartTour={() => setSpotlightTourOpen(true)}
+      />
+      {spotlightTourOpen ? (
+        <SpotlightTourOverlay
+          open={spotlightTourOpen}
+          onClose={() => setSpotlightTourOpen(false)}
+        />
+      ) : null}
       {modals.exportStudioOpen ? (
         <ExportStudioModal
           open={modals.exportStudioOpen}

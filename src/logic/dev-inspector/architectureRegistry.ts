@@ -268,6 +268,7 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
       'src/shell/HoldToClearButton.tsx',
       'src/shell/LocaleMagicOverlay.tsx',
       'src/shell/NodeLabModal.tsx',
+      'src/shell/OnboardingTour.tsx',
       'src/shell/PaneEmptyPicker.tsx',
       'src/shell/PlayPauseButton.tsx',
       'src/shell/PlayStateOverlay.tsx',

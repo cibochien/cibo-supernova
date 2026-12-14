@@ -44,6 +44,7 @@ interface TreeCanvasProps {
   ) => string | null;
   readonly onQuickEditNode?: (nodeId: string, nextValue: string) => string | null;
   readonly onQuickDeleteNode?: (nodeId: string) => void;
+  readonly isWipingTree?: boolean;
 }
 
 const DEFAULT_DISPLAY_OPTIONS: CanvasDisplayOptions = {
@@ -79,6 +80,7 @@ export function TreeCanvas({
   nodeClassifyColors,
   dimOutsideClassify = false,
   bloomSeq = 0,
+  isWipingTree = false,
   completionWaveNodeId = null,
   incomingNode = null,
   inspectorMap,
@@ -471,6 +473,7 @@ export function TreeCanvas({
           <g
             data-export-content="true"
             transform={`translate(${viewport.x}, ${viewport.y}) scale(${viewport.scale})`}
+            className={isWipingTree ? 'cbs-tree-wipe-out' : undefined}
           >
             {/* 邊線層（端點內縮至節點圓周外緣，避免 Apple 液態玻璃節點內部透出底層線段） */}
             {layout.edges.map((edge) => {

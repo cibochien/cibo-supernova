@@ -240,7 +240,7 @@ export function ShellTopBar(props: ShellTopBarProps) {
 
         <span className="hidden h-3.5 w-px bg-slate-200 dark:bg-slate-700 sm:inline-block" aria-hidden="true" />
 
-        <div className="inline-flex items-center gap-1">
+        <div data-tour="tools-nav" className="inline-flex items-center gap-1">
           {tools.map((tool) => {
             const localized = locale === 'en' ? TOOL_NAME_EN[tool.id] : undefined;
             const isSelected = activeToolId === tool.id;

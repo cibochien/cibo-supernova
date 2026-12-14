@@ -120,6 +120,7 @@ export function ShellActionCapsule({
         >
           <button
             type="button"
+            data-tour="layout-switch"
             onClick={() => {
               onStopLayoutHoverCycle();
               onToggleLayoutMenu();
@@ -173,6 +174,7 @@ export function ShellActionCapsule({
 
       <button
         type="button"
+        data-tour="theme-toggle"
         onClick={onToggleThemeWithCurtain}
         aria-label={theme === 'dark' ? t.themeToLight : t.themeToDark}
         title={theme === 'dark' ? t.themeToLightTitle : t.themeToDarkTitle}
@@ -251,6 +253,7 @@ export function ShellActionCapsule({
 
       <button
         type="button"
+        data-tour="help-button"
         onClick={onOpenHelpManual}
         aria-label={locale === 'en' ? 'Open user manual' : '開啟操作說明書'}
         title={locale === 'en' ? 'User Manual & Info Switches' : '操作說明書與資訊開關'}
@@ -273,6 +276,7 @@ export function ShellActionCapsule({
 
       <button
         type="button"
+        data-tour="settings-button"
         onClick={onOpenSettings}
         aria-label={locale === 'en' ? 'Settings' : '設定'}
         title={locale === 'en' ? 'Settings & Developer Options' : '系統設定（含開發人員選項）'}
