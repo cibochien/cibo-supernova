@@ -20,6 +20,13 @@ function getTauriInvoke(): TauriInternals['invoke'] | null {
 }
 
 /**
+ * 偵測目前是否執行於 Tauri 原生桌面環境（純瀏覽器／PWA／Node 測試皆安全回傳 false）。
+ */
+export function isNativeTauriRuntime(): boolean {
+  return getTauriInvoke() !== null;
+}
+
+/**
  * 查詢原生 Rust 桌面執行環境；於純網頁／PWA 環境安全回傳 null，不拋錯。
  */
 export async function fetchNativeRuntimeInfo(): Promise<NativeRuntimeInfo | null> {

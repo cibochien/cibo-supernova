@@ -242,3 +242,11 @@ jobs:
             -H "Content-Type: application/vnd.android.package-archive" \
             --data-binary "@${APK_NAME}" \
             "https://uploads.github.com/repos/${{ github.repository }}/releases/${RELEASE_ID}/assets?name=${APK_NAME}"
+
+          # 4 平台資產皆已上傳完畢，自動將 Draft Release 轉為正式公開（避免下載連結 404）
+          curl -fsSL -X PATCH \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"draft":false}' \
+            "https://api.github.com/repos/${{ github.repository }}/releases/${RELEASE_ID}"

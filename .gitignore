@@ -14,6 +14,12 @@ public/downloads/*.ipa
 # Local secrets, editor & OS metadata
 .env
 .env.*
+!.env.example
 .vscode/
 .DS_Store
 *.log
+
+# Local automation runs, ad-hoc engine configs & non-ASCII staging inbox
+.cbs-runs/
+_inbox/
+optimize*.toml

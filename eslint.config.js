@@ -105,7 +105,21 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       '@typescript-eslint/no-explicit-any': 'error',
+      'max-lines': ['warn', { max: 400, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['warn', { max: 150, skipBlankLines: true, skipComments: true }],
     },
   },
   ...toolIsolationConfigs,
+  {
+    files: ['src/logic/sandbox/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: logicRestrictedPaths,
+          patterns: logicRestrictedPatterns,
+        },
+      ],
+    },
+  },
 );
