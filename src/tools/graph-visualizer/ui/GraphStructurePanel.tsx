@@ -1,11 +1,14 @@
 import { usePreferences } from '../../../shell/preferences';
+import { formatGraphSets } from '../logic/edgeNotation';
 import type { GraphDictionary } from '../logic/i18n';
-import type { GraphNode, GraphStep } from '../logic/types';
+import type { GraphEdge, GraphNode, GraphStep } from '../logic/types';
 
 interface GraphStructurePanelProps {
   readonly open: boolean;
   readonly onToggleOpen: () => void;
   readonly nodes: readonly Pick<GraphNode, 'id' | 'label'>[];
+  readonly edges?: readonly Pick<GraphEdge, 'from' | 'to' | 'weight'>[];
+  readonly directed?: boolean;
   readonly step: GraphStep | null;
   readonly dict: GraphDictionary;
 }
@@ -38,10 +41,13 @@ export function GraphStructurePanel({
   open,
   onToggleOpen,
   nodes,
+  edges = [],
+  directed = false,
   step,
   dict,
 }: GraphStructurePanelProps) {
   const { locale } = usePreferences();
+  const { vertexSetText, edgeSetText } = formatGraphSets(nodes, edges, directed);
   const isEn = locale === 'en';
   const structureTitle = getStructureTitle(step, dict);
   const stepMessage = formatStepMessage(step, dict);
@@ -84,6 +90,20 @@ export function GraphStructurePanel({
       </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto p-3 text-xs">
+        {/* 課本標準記法：V 頂點集與 E 邊集（無向 (u, v) / 有向 <u, v>） */}
+        <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-[11px] leading-relaxed text-slate-700">
+          <div className="mb-1 font-sans text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            {directed
+              ? locale === 'en'
+                ? 'Directed Graph · G = (V, E)'
+                : '有向圖記法 · G = (V, E)'
+              : locale === 'en'
+                ? 'Undirected Graph · G = (V, E)'
+                : '無向圖記法 · G = (V, E)'}
+          </div>
+          <div className="break-all">{vertexSetText}</div>
+          <div className="mt-0.5 break-all">{edgeSetText}</div>
+        </div>
         {/* 目前步驟說明與 MST 總權重 */}
         {stepMessage && (
           <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2.5 text-xs font-medium text-indigo-900">

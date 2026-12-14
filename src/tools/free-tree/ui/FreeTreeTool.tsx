@@ -1,10 +1,21 @@
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BeginnerTip } from '../../../shell/BeginnerTip';
+import { CanvasLegendBox } from '../../../shell/CanvasLegendBox';
 import { CanvasZoomBar } from '../../../shell/CanvasZoomBar';
+import { HoldToClearButton } from '../../../shell/HoldToClearButton';
+import { RuleViolationBanner } from '../../../shell/RuleViolationBanner';
+import {
+  AppleGlassNodeOrb,
+  AppleLiquidRipple,
+  NodeHoldHintPill,
+  NodeLongPressRing,
+} from '../../../shell/AppleGlassNodeEffects';
 import { usePreferences } from '../../../shell/preferences';
-import { playDangerThud, playSoftSnap } from '../../../shell/sound';
+import { useSupernovaFitListener } from '../../../shell/supernovaEvents';
+import { playSoftSnap } from '../../../shell/sound';
 import { useLongPressEdit } from '../../../shell/useLongPressEdit';
+import { setGeneralTreeClipboard } from '../../../shell/treeClipboard';
 import { PaneToolbarSlot, useWorkspacePane } from '../../../shell/workspacePane';
 import {
   addFreeTreeChild,
@@ -33,7 +44,9 @@ interface MarqueeBox {
 }
 
 export function FreeTreeTool() {
-  const { locale } = usePreferences();
+  const { locale, uiSkin, theme } = usePreferences();
+  const isAppleSkin = uiSkin === 'apple';
+  const isDark = theme === 'dark';
   const { isActive: isActivePane, cleanPreview, showCornerLegend } = useWorkspacePane();
   const isEn = locale === 'en';
   const longPress = useLongPressEdit();
@@ -53,13 +66,11 @@ export function FreeTreeTool() {
   const [isPanning, setIsPanning] = useState<boolean>(false);
   const [layoutSpinSeq, setLayoutSpinSeq] = useState<number>(0);
   const [copiedFeedback, setCopiedFeedback] = useState<boolean>(false);
-  const [isHoldingClear, setIsHoldingClear] = useState<boolean>(false);
   const [newTreeMag, setNewTreeMag] = useState<{ readonly x: number; readonly y: number }>({
     x: 0,
     y: 0,
   });
   const copyFeedbackTimerRef = useRef<number | null>(null);
-  const holdClearTimerRef = useRef<number | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const [inlinePrompt, setInlinePrompt] = useState<{
@@ -139,6 +150,13 @@ export function FreeTreeTool() {
     });
   }, [nodes]);
 
+  const handleSupernovaAlign = useCallback(() => {
+    setNodes((prev) => autoLayoutFreeTree(prev));
+    window.requestAnimationFrame(() => fitToView());
+  }, [fitToView]);
+
+  useSupernovaFitListener(handleSupernovaAlign);
+
   const handleCopyNodes = useCallback(() => {
     const targetNodes =
       selectedIds.size > 0 ? nodes.filter((n) => selectedIds.has(n.id)) : nodes;
@@ -151,6 +169,7 @@ export function FreeTreeTool() {
       parentId: n.parentId && included.has(n.parentId) ? n.parentId : null,
     }));
     inMemoryFreeTreeClipboard = snapshot;
+    setGeneralTreeClipboard(snapshot);
     setCopiedFeedback(true);
     if (copyFeedbackTimerRef.current !== null) window.clearTimeout(copyFeedbackTimerRef.current);
     copyFeedbackTimerRef.current = window.setTimeout(() => setCopiedFeedback(false), 1400);
@@ -192,9 +211,6 @@ export function FreeTreeTool() {
     return () => {
       if (copyFeedbackTimerRef.current !== null) {
         window.clearTimeout(copyFeedbackTimerRef.current);
-      }
-      if (holdClearTimerRef.current !== null) {
-        window.clearTimeout(holdClearTimerRef.current);
       }
     };
   }, []);
@@ -647,77 +663,16 @@ export function FreeTreeTool() {
                 <span>{isEn ? 'Auto Layout' : '自動整理'}</span>
               </button>
             </BeginnerTip>
-            <div className="inline-flex items-center rounded-lg border border-slate-300 bg-white p-0.5 dark:border-slate-600 dark:bg-slate-800">
-              <button
-                type="button"
-                onClick={() => {
-                  setNodes(INITIAL_FREE_TREE_NODES);
-                  setSelectedIds(new Set());
-                }}
-                className="rounded-md px-2 py-0.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
-              >
-                {isEn ? 'Demo' : '範例'}
-              </button>
-              {/* G. 長按 0.8s 防誤刪蓄力清空鍵 */}
-              <button
-                type="button"
-                data-skip-ui-click="true"
-                disabled={nodes.length === 0}
-                title={isEn ? 'Hold 0.8s to clear canvas safely' : '長按 0.8 秒安全清空畫布（防止誤觸）'}
-                onPointerDown={() => {
-                  if (nodes.length === 0) return;
-                  setIsHoldingClear(true);
-                  if (holdClearTimerRef.current !== null) window.clearTimeout(holdClearTimerRef.current);
-                  holdClearTimerRef.current = window.setTimeout(() => {
-                    setIsHoldingClear(false);
-                    setNodes([]);
-                    setSelectedIds(new Set());
-                    playDangerThud(0.8);
-                    setStatusMessage(isEn ? 'Canvas cleared.' : '已安全清空畫布。');
-                  }, 780);
-                }}
-                onPointerUp={() => {
-                  setIsHoldingClear(false);
-                  if (holdClearTimerRef.current !== null) {
-                    window.clearTimeout(holdClearTimerRef.current);
-                    holdClearTimerRef.current = null;
-                  }
-                }}
-                onPointerLeave={() => {
-                  setIsHoldingClear(false);
-                  if (holdClearTimerRef.current !== null) {
-                    window.clearTimeout(holdClearTimerRef.current);
-                    holdClearTimerRef.current = null;
-                  }
-                }}
-                onPointerCancel={() => {
-                  setIsHoldingClear(false);
-                  if (holdClearTimerRef.current !== null) {
-                    window.clearTimeout(holdClearTimerRef.current);
-                    holdClearTimerRef.current = null;
-                  }
-                }}
-                className="relative overflow-hidden rounded-md px-2 py-0.5 text-xs font-semibold text-rose-700 select-none disabled:opacity-40 dark:text-rose-300"
-              >
-                <span
-                  aria-hidden="true"
-                  className="btn-hold-fill pointer-events-none absolute inset-0 bg-rose-600/90"
-                  style={{
-                    transform: isHoldingClear ? 'scaleX(1)' : 'scaleX(0)',
-                    transitionDuration: isHoldingClear ? '780ms' : '160ms',
-                  }}
-                />
-                <span className={`relative z-10 transition-colors ${isHoldingClear ? 'text-white' : ''}`}>
-                  {isHoldingClear
-                    ? isEn
-                      ? 'Hold…'
-                      : '按住…'
-                    : isEn
-                      ? 'Hold Clear'
-                      : '長按清空'}
-                </span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setNodes(INITIAL_FREE_TREE_NODES);
+                setSelectedIds(new Set());
+              }}
+              className="btn-craft-linear rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200"
+            >
+              {isEn ? 'Demo' : '範例'}
+            </button>
           </div>
           <div className="flex items-center gap-2">
             {statusMessage ? (
@@ -725,6 +680,16 @@ export function FreeTreeTool() {
                 {statusMessage}
               </span>
             ) : null}
+            <HoldToClearButton
+              variant="pill"
+              onConfirm={() => {
+                setNodes([]);
+                setSelectedIds(new Set());
+                setStatusMessage(isEn ? 'Canvas cleared.' : '已安全清空畫布。');
+              }}
+              isEn={isEn}
+              disabled={nodes.length === 0}
+            />
             <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 shadow-sm ring-1 ring-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-600">
               {isEn
                 ? `${treeCount} Tree${treeCount === 1 ? '' : 's'} · ${nodes.length} Nodes`
@@ -733,6 +698,10 @@ export function FreeTreeTool() {
           </div>
         </div>
       </PaneToolbarSlot>
+
+      {statusMessage && /(成環|自環|無法|不可|cycle|self|cannot)/i.test(statusMessage) ? (
+        <RuleViolationBanner message={statusMessage} onDismiss={() => setStatusMessage(null)} />
+      ) : null}
 
       <div
         ref={containerRef}
@@ -761,13 +730,13 @@ export function FreeTreeTool() {
               onZoomIn={() => zoomBy(1.15)}
               onFitToView={fitToView}
             />
-            <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
+            <CanvasLegendBox visible={effectiveShowZoomBar}>
               <span>
                 {isEn
                   ? 'Left-drag to select · Right-drag to pan · Drag 🔗 handle to connect nodes · Long-press 2s to rename'
                   : '左鍵長按框選・右鍵拖曳拉圖・拖曳左下 🔗 圓點拉線接節點・長按節點 2 秒回彈改名'}
               </span>
-            </div>
+            </CanvasLegendBox>
           </>
         ) : null}
 
@@ -887,14 +856,10 @@ export function FreeTreeTool() {
                       }
                     >
                       {longPress.pressingId === node.id ? (
-                        <circle
-                          r={NODE_RADIUS + 6}
-                          fill="none"
-                          stroke="#6366f1"
-                          strokeWidth={3}
-                          strokeLinecap="round"
-                          transform="rotate(-90)"
-                          className="node-longpress-ring"
+                        <NodeLongPressRing
+                          radius={NODE_RADIUS}
+                          isAppleSkin={isAppleSkin}
+                          isDark={isDark}
                         />
                       ) : null}
                       {isSelected ? (
@@ -909,31 +874,52 @@ export function FreeTreeTool() {
                       ) : null}
 
                       {isHovered && !isDragging ? (
-                        <>
-                          <circle
-                            r={NODE_RADIUS + 3}
-                            fill="none"
-                            stroke={strokeColor}
-                            strokeWidth={3}
-                            className="node-hover-halo"
-                          />
-                          <circle
-                            r={NODE_RADIUS + 3}
-                            fill="none"
-                            stroke={strokeColor}
-                            strokeWidth={2}
-                            className="node-hover-halo"
-                            style={{ animationDelay: '0.55s' }}
-                          />
-                        </>
+                        isAppleSkin ? (
+                          <AppleLiquidRipple />
+                        ) : (
+                          <>
+                            <circle
+                              r={NODE_RADIUS + 3}
+                              fill="none"
+                              stroke={strokeColor}
+                              strokeWidth={3}
+                              className="node-hover-halo"
+                            />
+                            <circle
+                              r={NODE_RADIUS + 3}
+                              fill="none"
+                              stroke={strokeColor}
+                              strokeWidth={2}
+                              className="node-hover-halo"
+                              style={{ animationDelay: '0.55s' }}
+                            />
+                          </>
+                        )
                       ) : null}
 
                       <circle
                         r={NODE_RADIUS}
-                        fill={isSelected ? '#eef2ff' : isRoot ? '#fef3c7' : '#ffffff'}
-                        stroke={strokeColor}
+                        fill={
+                          isAppleSkin
+                            ? 'transparent'
+                            : isSelected
+                              ? '#eef2ff'
+                              : isRoot
+                                ? '#fef3c7'
+                                : '#ffffff'
+                        }
+                        stroke={isAppleSkin ? 'none' : strokeColor}
                         strokeWidth={isSelected || isOnPath || isRoot ? 3 : 2.25}
                       />
+                      {isAppleSkin ? (
+                        <AppleGlassNodeOrb
+                          radius={NODE_RADIUS}
+                          accentColor={isSelected || isOnPath || isRoot ? strokeColor : undefined}
+                        />
+                      ) : null}
+                      {isHovered && !isDragging && longPress.pressingId !== node.id ? (
+                        <NodeHoldHintPill y={NODE_RADIUS + 22} isEn={isEn} />
+                      ) : null}
                       <text
                         x={0}
                         y={0}
@@ -941,7 +927,7 @@ export function FreeTreeTool() {
                         dominantBaseline="central"
                         fontSize={node.label.length > 4 ? 11 : 13}
                         fontWeight={700}
-                        fill="#0f172a"
+                        fill={isAppleSkin ? (isDark ? '#f8fafc' : '#0f172a') : '#0f172a'}
                         pointerEvents="none"
                       >
                         {node.label.length > 6 ? `${node.label.slice(0, 5)}…` : node.label}
@@ -1083,10 +1069,12 @@ export function FreeTreeTool() {
 
         {inlinePrompt ? (
           <div
+            key={`${inlinePrompt.mode}-${inlinePrompt.nodeId}`}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
-            className="absolute left-1/2 top-3 z-30 w-[min(92%,21rem)] -translate-x-1/2 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/95"
+            className="absolute left-1/2 top-3 z-30 w-[min(92%,21rem)] -translate-x-1/2"
           >
+            <div className="animate-node-prompt-pop liquid-glass origin-top rounded-2xl border border-slate-200/80 p-3 shadow-xl dark:border-slate-700/80">
             <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
               <span>
                 {inlinePrompt.mode === 'edit'
@@ -1133,6 +1121,7 @@ export function FreeTreeTool() {
                 {isEn ? 'Apply' : '確定'}
               </button>
             </form>
+            </div>
           </div>
         ) : null}
       </div>

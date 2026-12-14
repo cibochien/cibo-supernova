@@ -1,11 +1,20 @@
 import type { PointerEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CanvasLegendBox } from '../../../shell/CanvasLegendBox';
 import { CanvasZoomBar } from '../../../shell/CanvasZoomBar';
+import {
+  AppleGlassNodeOrb,
+  AppleLiquidRipple,
+  NodeHoldHintPill,
+  NodeLongPressRing,
+} from '../../../shell/AppleGlassNodeEffects';
 import { usePreferences } from '../../../shell/preferences';
+import { useSupernovaFitListener } from '../../../shell/supernovaEvents';
 import { useLongPressEdit } from '../../../shell/useLongPressEdit';
 import type { LinkedListAnimationFrame } from '../logic/linkedList';
 import type {
   FlattenedListNode,
+  NodeClassifyColor,
   TreeLayoutResult,
 } from '../logic/types';
 
@@ -19,6 +28,8 @@ interface LinkedListViewProps {
   readonly activeListFrame: LinkedListAnimationFrame | null;
   readonly activeNodeId: string | null;
   readonly visitedNodeIds: ReadonlySet<string>;
+  readonly nodeClassifyColors?: ReadonlyMap<string, NodeClassifyColor>;
+  readonly dimOutsideClassify?: boolean;
   readonly showZoomBar?: boolean;
   readonly onQuickAddChild?: (
     nodeId: string,
@@ -67,6 +78,8 @@ export function LinkedListView({
   activeListFrame,
   activeNodeId,
   visitedNodeIds,
+  nodeClassifyColors,
+  dimOutsideClassify = false,
   showZoomBar = true,
   onQuickAddChild,
   onQuickEditNode,
@@ -75,7 +88,9 @@ export function LinkedListView({
   onQuickEditListNode,
   onQuickDeleteListNode,
 }: LinkedListViewProps) {
-  const { locale } = usePreferences();
+  const { locale, uiSkin, theme } = usePreferences();
+  const isAppleSkin = uiSkin === 'apple';
+  const isDark = theme === 'dark';
   const isEn = locale === 'en';
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [viewport, setViewport] = useState<Viewport>({ x: 0, y: 0, scale: 1 });
@@ -142,13 +157,13 @@ export function LinkedListView({
   const dragOriginRef = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
 
   const childEdgeMap = useMemo(() => {
-    const map = new Map<string, { left: boolean; right: boolean }>();
+    const map = new Map<string, { leftEdgeId: string | null; rightEdgeId: string | null }>();
     for (const edge of pointerLayout.edges) {
-      const entry = map.get(edge.fromId) ?? { left: false, right: false };
+      const entry = map.get(edge.fromId) ?? { leftEdgeId: null, rightEdgeId: null };
       if (edge.side === 'left') {
-        entry.left = true;
+        entry.leftEdgeId = edge.id;
       } else {
-        entry.right = true;
+        entry.rightEdgeId = edge.id;
       }
       map.set(edge.fromId, entry);
     }
@@ -234,6 +249,8 @@ export function LinkedListView({
     fitToView();
   }, [fitToView]);
 
+  useSupernovaFitListener(fitToView);
+
   useEffect(() => {
     const container = containerRef.current;
     if (!container) {
@@ -315,17 +332,19 @@ export function LinkedListView({
             onFitToView={fitToView}
           />
 
-          <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex max-w-[calc(100%-16rem)] flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
-            <span className="font-mono font-semibold text-indigo-700">
-              {isEn ? '●──▶ Pointer to child/next' : '●──▶ 指標指向子節點'}
-            </span>
-            <span className="font-mono font-semibold text-slate-500">
-              {isEn ? '╱ = NULL pointer' : '╱ 代表 NULL（空指標）'}
-            </span>
-            <span className="text-slate-400">
-              {isEn ? 'Drag to pan · Scroll to zoom' : '拖曳平移・滾輪縮放'}
-            </span>
-          </div>
+          <CanvasLegendBox visible={showZoomBar}>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-mono font-semibold text-indigo-700 dark:text-indigo-300">
+                {isEn ? '●──▶ Pointer to child/next' : '●──▶ 指標指向子節點'}
+              </span>
+              <span className="font-mono font-semibold text-slate-500 dark:text-slate-400">
+                {isEn ? '╱ = NULL pointer' : '╱ 代表 NULL（空指標）'}
+              </span>
+              <span className="text-slate-400">
+                {isEn ? 'Drag to pan · Scroll to zoom' : '拖曳平移・滾輪縮放'}
+              </span>
+            </div>
+          </CanvasLegendBox>
         </>
       ) : null}
 
@@ -417,25 +436,38 @@ export function LinkedListView({
               {pointerLayout.nodes.map((node) => {
                 const isActive = activeNodeId === node.id;
                 const isVisited = visitedNodeIds.has(node.id);
-                const children = childEdgeMap.get(node.id) ?? { left: false, right: false };
+                const children = childEdgeMap.get(node.id) ?? { leftEdgeId: null, rightEdgeId: null };
+                const isLeftPtrHot =
+                  children.leftEdgeId !== null && pointerHoverPath.edgeIds.has(children.leftEdgeId);
+                const isRightPtrHot =
+                  children.rightEdgeId !== null && pointerHoverPath.edgeIds.has(children.rightEdgeId);
                 const leftX = -BOX_W / 2;
                 const topY = -BOX_H / 2;
                 const label = truncateLabel(node.value);
 
+                const classifyColor = nodeClassifyColors?.get(node.id);
                 const isOnHoverPath = pointerHoverPath.nodeIds.has(node.id);
                 const borderColor = isActive
-                  ? '#047857'
+                  ? classifyColor
+                    ? classifyColor.stroke
+                    : '#047857'
                   : isOnHoverPath
                     ? '#f59e0b'
                     : isVisited
-                      ? '#10b981'
+                      ? classifyColor
+                        ? classifyColor.stroke
+                        : '#10b981'
                       : node.isRoot
                         ? '#d97706'
                         : '#4f46e5';
                 const valBg = isActive
-                  ? '#10b981'
+                  ? classifyColor
+                    ? classifyColor.stroke
+                    : '#10b981'
                   : isVisited
-                    ? '#d1fae5'
+                    ? classifyColor
+                      ? classifyColor.fill
+                      : '#d1fae5'
                     : node.isRoot
                       ? '#fef3c7'
                       : '#ffffff';
@@ -447,6 +479,11 @@ export function LinkedListView({
                   <g
                     key={node.id}
                     transform={`translate(${node.x}, ${node.y})`}
+                    style={
+                      dimOutsideClassify && !classifyColor
+                        ? { opacity: 0.34, transition: 'opacity 220ms ease' }
+                        : { transition: 'opacity 220ms ease' }
+                    }
                     onMouseEnter={() => setHoveredKey(node.id)}
                     onMouseLeave={() => {
                       setHoveredKey((prev) => (prev === node.id ? null : prev));
@@ -490,46 +527,48 @@ export function LinkedListView({
                       }
                     >
                       {longPress.pressingId === node.id ? (
-                        <rect
+                        <NodeLongPressRing
+                          shape="rect"
                           x={leftX - 5}
                           y={topY - 5}
                           width={BOX_W + 10}
                           height={BOX_H + 10}
                           rx={9}
-                          fill="none"
-                          stroke="#6366f1"
-                          strokeWidth={2.5}
-                          className="node-longpress-ring"
+                          isAppleSkin={isAppleSkin}
+                          isDark={isDark}
                         />
                       ) : null}
-                      <title>{`val: ${node.value} | left: ${children.left ? '指向左子節點' : 'NULL'} | right: ${children.right ? '指向右子節點' : 'NULL'}`}</title>
 
                       {isHovered ? (
-                        <>
-                          <rect
-                            x={leftX - 3}
-                            y={topY - 3}
-                            width={BOX_W + 6}
-                            height={BOX_H + 6}
-                            rx={8}
-                            fill="none"
-                            stroke={borderColor}
-                            strokeWidth={2.5}
-                            className="node-hover-halo"
-                          />
-                          <rect
-                            x={leftX - 3}
-                            y={topY - 3}
-                            width={BOX_W + 6}
-                            height={BOX_H + 6}
-                            rx={8}
-                            fill="none"
-                            stroke={borderColor}
-                            strokeWidth={1.8}
-                            className="node-hover-halo"
-                            style={{ animationDelay: '0.55s' }}
-                          />
-                        </>
+                        isAppleSkin ? (
+                          <AppleLiquidRipple shape="rect" boxWidth={BOX_W} boxHeight={BOX_H} />
+                        ) : (
+                          <>
+                            <rect
+                              x={leftX - 3}
+                              y={topY - 3}
+                              width={BOX_W + 6}
+                              height={BOX_H + 6}
+                              rx={8}
+                              fill="none"
+                              stroke={borderColor}
+                              strokeWidth={2.5}
+                              className="node-hover-halo"
+                            />
+                            <rect
+                              x={leftX - 3}
+                              y={topY - 3}
+                              width={BOX_W + 6}
+                              height={BOX_H + 6}
+                              rx={8}
+                              fill="none"
+                              stroke={borderColor}
+                              strokeWidth={1.8}
+                              className="node-hover-halo"
+                              style={{ animationDelay: '0.55s' }}
+                            />
+                          </>
+                        )
                       ) : null}
 
                       {/* 外框底色 */}
@@ -539,10 +578,37 @@ export function LinkedListView({
                       width={BOX_W}
                       height={BOX_H}
                       rx={6}
-                      fill="#f8fafc"
-                      stroke={borderColor}
+                      fill={isAppleSkin ? 'transparent' : '#f8fafc'}
+                      stroke={isAppleSkin ? 'none' : borderColor}
                       strokeWidth={isActive ? 3 : 2}
                     />
+                    {isAppleSkin ? (
+                      <AppleGlassNodeOrb
+                        x={leftX}
+                        y={topY}
+                        width={BOX_W}
+                        height={BOX_H}
+                        roundedClass="rounded-lg"
+                        accentColor={
+                          isHovered || isOnHoverPath
+                            ? '#f59e0b'
+                            : isActive || isVisited || node.isRoot
+                              ? borderColor
+                              : undefined
+                        }
+                        tintColor={
+                          isActive || isVisited
+                            ? classifyColor
+                              ? classifyColor.stroke
+                              : '#10b981'
+                            : undefined
+                        }
+                      />
+                    ) : null}
+
+                    {isHovered && longPress.pressingId !== node.id && onQuickEditNode ? (
+                      <NodeHoldHintPill y={BOX_H / 2 + 20} isEn={isEn} />
+                    ) : null}
 
                     {/* 中央資料格 */}
                     <rect
@@ -550,7 +616,15 @@ export function LinkedListView({
                       y={topY}
                       width={VAL_W}
                       height={BOX_H}
-                      fill={valBg}
+                      fill={
+                        isAppleSkin
+                          ? isActive || isOnHoverPath || isVisited
+                            ? valBg
+                            : 'transparent'
+                          : valBg
+                      }
+                      fillOpacity={isAppleSkin ? 0.35 : 1}
+                      className="pointer-events-none"
                     />
 
                     {/* 隔線 */}
@@ -572,12 +646,12 @@ export function LinkedListView({
                     />
 
                     {/* 左指標格：有指標畫圓點，無指標畫斜線 NULL */}
-                    {children.left ? (
+                    {children.leftEdgeId ? (
                       <circle
                         cx={leftX + PTR_W / 2}
                         cy={0}
-                        r={3.5}
-                        fill="#4f46e5"
+                        r={isLeftPtrHot ? 4.2 : 3.5}
+                        fill={isLeftPtrHot ? '#f59e0b' : '#4f46e5'}
                       />
                     ) : (
                       <line
@@ -592,12 +666,12 @@ export function LinkedListView({
                     )}
 
                     {/* 右指標格：有指標畫圓點，無指標畫斜線 NULL */}
-                    {children.right ? (
+                    {children.rightEdgeId ? (
                       <circle
                         cx={leftX + PTR_W + VAL_W + PTR_W / 2}
                         cy={0}
-                        r={3.5}
-                        fill="#4f46e5"
+                        r={isRightPtrHot ? 4.2 : 3.5}
+                        fill={isRightPtrHot ? '#f59e0b' : '#4f46e5'}
                       />
                     ) : (
                       <line
@@ -619,7 +693,8 @@ export function LinkedListView({
                       dominantBaseline="central"
                       fontSize={label.length > 4 ? 11 : 13}
                       fontWeight={700}
-                      fill={valText}
+                      fill={isAppleSkin ? (isDark ? '#f8fafc' : '#0f172a') : valText}
+                      className="pointer-events-none select-none"
                     >
                       {label}
                     </text>
@@ -653,7 +728,7 @@ export function LinkedListView({
                       </g>
                     ) : null}
 
-                    {isHovered && !children.left && onQuickAddChild ? (
+                    {isHovered && !children.leftEdgeId && onQuickAddChild ? (
                       <g
                         transform={`translate(${-BOX_W / 2 + 6}, ${BOX_H / 2 + 12})`}
                         onPointerDown={(event) => event.stopPropagation()}
@@ -681,7 +756,7 @@ export function LinkedListView({
                       </g>
                     ) : null}
 
-                    {isHovered && !children.right && onQuickAddChild ? (
+                    {isHovered && !children.rightEdgeId && onQuickAddChild ? (
                       <g
                         transform={`translate(${BOX_W / 2 - 6}, ${BOX_H / 2 + 12})`}
                         onPointerDown={(event) => event.stopPropagation()}
@@ -853,44 +928,52 @@ export function LinkedListView({
                       style={{ transform: `scale(${boxScale})` }}
                     >
                       {longPress.pressingId === flatKey ? (
-                        <rect
+                        <NodeLongPressRing
+                          shape="rect"
                           x={-5}
                           y={-FLAT_H / 2 - 5}
                           width={FLAT_W + 10}
                           height={FLAT_H + 10}
                           rx={9}
-                          fill="none"
-                          stroke="#6366f1"
-                          strokeWidth={2.5}
-                          className="node-longpress-ring"
+                          isAppleSkin={isAppleSkin}
+                          isDark={isDark}
                         />
                       ) : null}
                       {isHovered ? (
-                        <>
-                          <rect
-                            x={-3}
-                            y={-FLAT_H / 2 - 3}
-                            width={FLAT_W + 6}
-                            height={FLAT_H + 6}
-                            rx={8}
-                            fill="none"
-                            stroke={borderColor}
-                            strokeWidth={2.5}
-                            className="node-hover-halo"
+                        isAppleSkin ? (
+                          <AppleLiquidRipple
+                            shape="rect"
+                            cx={FLAT_W / 2}
+                            boxWidth={FLAT_W}
+                            boxHeight={FLAT_H}
                           />
-                          <rect
-                            x={-3}
-                            y={-FLAT_H / 2 - 3}
-                            width={FLAT_W + 6}
-                            height={FLAT_H + 6}
-                            rx={8}
-                            fill="none"
-                            stroke={borderColor}
-                            strokeWidth={1.8}
-                            className="node-hover-halo"
-                            style={{ animationDelay: '0.55s' }}
-                          />
-                        </>
+                        ) : (
+                          <>
+                            <rect
+                              x={-3}
+                              y={-FLAT_H / 2 - 3}
+                              width={FLAT_W + 6}
+                              height={FLAT_H + 6}
+                              rx={8}
+                              fill="none"
+                              stroke={borderColor}
+                              strokeWidth={2.5}
+                              className="node-hover-halo"
+                            />
+                            <rect
+                              x={-3}
+                              y={-FLAT_H / 2 - 3}
+                              width={FLAT_W + 6}
+                              height={FLAT_H + 6}
+                              rx={8}
+                              fill="none"
+                              stroke={borderColor}
+                              strokeWidth={1.8}
+                              className="node-hover-halo"
+                              style={{ animationDelay: '0.55s' }}
+                            />
+                          </>
+                        )
                       ) : null}
                       <rect
                         x={0}
@@ -898,19 +981,41 @@ export function LinkedListView({
                         width={FLAT_W}
                         height={FLAT_H}
                         rx={6}
-                        fill="#f8fafc"
-                        stroke={borderColor}
+                        fill={isAppleSkin ? 'transparent' : '#f8fafc'}
+                        stroke={isAppleSkin ? 'none' : borderColor}
                         strokeWidth={isMatched || isActive ? 3 : 2}
                         className="tree-node-circle"
                       />
+                      {isAppleSkin ? (
+                        <AppleGlassNodeOrb
+                          x={0}
+                          y={-FLAT_H / 2}
+                          width={FLAT_W}
+                          height={FLAT_H}
+                          roundedClass="rounded-lg"
+                          accentColor={
+                            isHovered || (hoveredFlatIndex >= 0 && idx <= hoveredFlatIndex)
+                              ? '#f59e0b'
+                              : isMatched || isActive
+                                ? borderColor
+                                : undefined
+                          }
+                          tintColor={isActive ? '#10b981' : isMatched ? '#ec4899' : undefined}
+                        />
+                      ) : null}
+
+                      {isHovered && longPress.pressingId !== flatKey && onQuickEditListNode ? (
+                        <NodeHoldHintPill cx={FLAT_W / 2} y={FLAT_H / 2 + 26} isEn={isEn} />
+                      ) : null}
                       <rect
                         x={0}
                         y={-FLAT_H / 2}
                         width={FLAT_VAL_W}
                         height={FLAT_H}
                         rx={5}
-                        fill={valBg}
-                        className="tree-node-circle"
+                        fill={isAppleSkin ? (isMatched || isActive ? valBg : 'transparent') : valBg}
+                        fillOpacity={isAppleSkin ? 0.35 : 1}
+                        className="tree-node-circle pointer-events-none"
                       />
                       <line
                         x1={FLAT_VAL_W}
@@ -927,7 +1032,8 @@ export function LinkedListView({
                         dominantBaseline="central"
                         fontSize={label.length > 4 ? 11 : 13}
                         fontWeight={700}
-                        fill={valText}
+                        fill={isAppleSkin ? (isDark ? '#f8fafc' : '#0f172a') : valText}
+                        className="pointer-events-none select-none"
                       >
                         {label}
                       </text>
@@ -954,23 +1060,28 @@ export function LinkedListView({
                           strokeLinecap="round"
                         />
                       ) : (
-                        <>
-                          <circle
-                            cx={FLAT_VAL_W + FLAT_PTR_W / 2}
-                            cy={0}
-                            r={3.5}
-                            fill="#4f46e5"
-                          />
-                          <line
-                            x1={FLAT_VAL_W + FLAT_PTR_W / 2 + 3}
-                            y1={0}
-                            x2={FLAT_W + FLAT_GAP - 5}
-                            y2={0}
-                            stroke="#4f46e5"
-                            strokeWidth={2}
-                            markerEnd="url(#ptr-arrow)"
-                          />
-                        </>
+                        (() => {
+                          const isFlatEdgeHot = hoveredFlatIndex >= 0 && idx < hoveredFlatIndex;
+                          return (
+                            <>
+                              <circle
+                                cx={FLAT_VAL_W + FLAT_PTR_W / 2}
+                                cy={0}
+                                r={isFlatEdgeHot ? 4.2 : 3.5}
+                                fill={isFlatEdgeHot ? '#f59e0b' : '#4f46e5'}
+                              />
+                              <line
+                                x1={FLAT_VAL_W + FLAT_PTR_W / 2 + 3}
+                                y1={0}
+                                x2={FLAT_W + FLAT_GAP - 5}
+                                y2={0}
+                                stroke={isFlatEdgeHot ? '#f59e0b' : '#4f46e5'}
+                                strokeWidth={isFlatEdgeHot ? 3 : 2}
+                                markerEnd={isFlatEdgeHot ? 'url(#root-arrow)' : 'url(#ptr-arrow)'}
+                              />
+                            </>
+                          );
+                        })()
                       )}
                     </g>
 

@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { FloatingPlayPausePill } from '../../../shell/FloatingPlayPausePill';
+import { HoldToClearButton } from '../../../shell/HoldToClearButton';
+import { RuleViolationBanner } from '../../../shell/RuleViolationBanner';
 import { PlaybackBar } from '../../../shell/PlaybackBar';
 import { PlayStateOverlay } from '../../../shell/PlayStateOverlay';
 import type { PlayOverlayBadge } from '../../../shell/PlayStateOverlay';
 import { adjustAnimationSpeedMs, computeMotionDurationMs } from '../../../shell/playbackSpeed';
 import { usePreferences } from '../../../shell/preferences';
+import { useGlobalSpeedSync } from '../../../shell/supernovaEvents';
 import { PaneToolbarSlot, useWorkspacePane } from '../../../shell/workspacePane';
 import { playStepTone, playUiClick } from '../../../shell/sound';
 import { usePlaybackShortcuts } from '../../../shell/usePlaybackShortcuts';
 import { useStepPlayback } from '../../../shell/useStepPlayback';
 import { generateGraphSteps } from '../logic/algorithms';
+import { formatGraphEdge, parseGraphEdgeNotation } from '../logic/edgeNotation';
 import { GRAPH_GLOSSARY } from '../logic/glossary';
 import { getGraphDictionary } from '../logic/i18n';
 import { GRAPH_PRESETS } from '../logic/presets';
@@ -105,10 +110,12 @@ export function GraphVisualizerTool() {
     return typeof window === 'undefined' ? true : window.innerWidth >= 1024;
   });
   const [speedMs, setSpeedMs] = useState<number>(550);
+  useGlobalSpeedSync(setSpeedMs);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [soundVolume, setSoundVolume] = useState<number>(0.75);
   const [showGlossary, setShowGlossary] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [notationInput, setNotationInput] = useState<string>('');
   const [playOverlay, setPlayOverlay] = useState<PlayOverlayBadge | null>(null);
   const overlaySeqRef = useRef<number>(0);
   const lastSoundStepRef = useRef<string>('');
@@ -309,6 +316,41 @@ export function GraphVisualizerTool() {
     stopAndResetPlayback();
   };
 
+  const handleConnectNodes = (fromId: string, toId: string) => {
+    if (fromId === toId) {
+      setStatusMessage(
+        isEn ? 'Cannot connect a node to itself.' : '不支援自環（無法將節點連回自己）。',
+      );
+      return;
+    }
+    const exists = topology.edges.some((e) =>
+      topology.directed
+        ? e.from === fromId && e.to === toId
+        : (e.from === fromId && e.to === toId) || (e.from === toId && e.to === fromId),
+    );
+    if (exists) {
+      setStatusMessage(
+        isEn
+          ? `Edge ${fromId} — ${toId} already exists.`
+          : `邊 ${fromId} — ${toId} 已存在，不重複建立。`,
+      );
+      return;
+    }
+    const weight = Number.isFinite(newEdgeWeight) ? newEdgeWeight : 1;
+    setTopology((prev) => ({
+      ...prev,
+      edges: [
+        ...prev.edges,
+        { id: `e-${fromId}-${toId}-${Date.now()}`, from: fromId, to: toId, weight },
+      ],
+    }));
+    stopAndResetPlayback();
+    const edgeText = formatGraphEdge(fromId, toId, topology.directed, weight);
+    setStatusMessage(
+      isEn ? `Connected ${edgeText}.` : `已連線 ${edgeText}。`,
+    );
+  };
+
   const handleQuickRenameNode = (nodeId: string, nextLabel: string) => {
     const trimmed = nextLabel.trim();
     if (!trimmed) return;
@@ -479,6 +521,12 @@ export function GraphVisualizerTool() {
         </button>
 
         <div className="flex items-center gap-2 text-xs">
+          <HoldToClearButton
+            variant="pill"
+            onConfirm={handleClearGraph}
+            isEn={isEn}
+            disabled={topology.nodes.length === 0 && topology.edges.length === 0}
+          />
           <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow-sm ring-1 ring-slate-300">
             {isEn
               ? `Nodes ${topology.nodes.length} · Edges ${topology.edges.length}`
@@ -616,6 +664,57 @@ export function GraphVisualizerTool() {
           {statusMessage ? (
             <p className="mt-2 text-xs font-medium text-indigo-700">{statusMessage}</p>
           ) : null}
+
+          <form
+            className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-slate-200/70 pt-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const parsed = parseGraphEdgeNotation(notationInput);
+              if (!parsed.ok) {
+                setStatusMessage(parsed.error);
+                return;
+              }
+              const nextNodes = parsed.value.nodes.map((n) => ({ id: n.id, label: n.label }));
+              const nextPositions: Record<string, { readonly x: number; readonly y: number }> = {};
+              for (const n of parsed.value.nodes) {
+                nextPositions[n.id] = { x: n.x, y: n.y };
+              }
+              setTopology({
+                directed: parsed.value.directed,
+                weighted: parsed.value.edges.some((edge) => edge.weight !== 1),
+                nodes: nextNodes,
+                edges: [...parsed.value.edges],
+              });
+              setPositions(nextPositions);
+              setStartNodeId(nextNodes[0]?.id ?? '');
+              setSelectedNodeId(null);
+              stopAndResetPlayback();
+              setFitTrigger((n) => n + 1);
+              setStatusMessage(
+                isEn
+                  ? `Built ${parsed.value.directed ? 'directed' : 'undirected'} graph (${nextNodes.length} vertices, ${parsed.value.edges.length} edges).`
+                  : `已依記法建立${parsed.value.directed ? '有向圖' : '無向圖'}（${nextNodes.length} 頂點、${parsed.value.edges.length} 邊）。`,
+              );
+            }}
+          >
+            <input
+              type="text"
+              value={notationInput}
+              onChange={(e) => setNotationInput(e.target.value)}
+              placeholder={
+                isEn
+                  ? 'Textbook notation: (v, a), (a, b) or <v, a>, <a, b, 5>'
+                  : '課本記法生圖：(v, a), (a, b) 或 <v, a>, <a, b, 5>'
+              }
+              className="min-w-[200px] flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs text-slate-800 outline-none focus:border-indigo-500"
+            />
+            <button
+              type="submit"
+              className="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-700"
+            >
+              {isEn ? 'Build' : '記法生圖'}
+            </button>
+          </form>
         </div>
       ) : !hideChrome ? (
         <div className="border-b border-slate-200 bg-white px-5 py-3 text-xs">
@@ -670,24 +769,68 @@ export function GraphVisualizerTool() {
               >
                 {dict.deleteSelectedNode}
               </button>
-              <button
-                type="button"
-                onClick={handleClearGraph}
-                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                {dict.clearGraph}
-              </button>
             </div>
           </div>
 
           {statusMessage ? (
             <p className="mt-2 text-xs font-medium text-indigo-700">{statusMessage}</p>
           ) : null}
+
+          <form
+            className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-slate-200/70 pt-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const parsed = parseGraphEdgeNotation(notationInput);
+              if (!parsed.ok) {
+                setStatusMessage(parsed.error);
+                return;
+              }
+              const nextNodes = parsed.value.nodes.map((n) => ({ id: n.id, label: n.label }));
+              const nextPositions: Record<string, { readonly x: number; readonly y: number }> = {};
+              for (const n of parsed.value.nodes) {
+                nextPositions[n.id] = { x: n.x, y: n.y };
+              }
+              setTopology({
+                directed: parsed.value.directed,
+                weighted: parsed.value.edges.some((edge) => edge.weight !== 1),
+                nodes: nextNodes,
+                edges: [...parsed.value.edges],
+              });
+              setPositions(nextPositions);
+              setStartNodeId(nextNodes[0]?.id ?? '');
+              setSelectedNodeId(null);
+              stopAndResetPlayback();
+              setFitTrigger((n) => n + 1);
+              setStatusMessage(
+                isEn
+                  ? `Built ${parsed.value.directed ? 'directed' : 'undirected'} graph (${nextNodes.length} vertices, ${parsed.value.edges.length} edges).`
+                  : `已依記法建立${parsed.value.directed ? '有向圖' : '無向圖'}（${nextNodes.length} 頂點、${parsed.value.edges.length} 邊）。`,
+              );
+            }}
+          >
+            <input
+              type="text"
+              value={notationInput}
+              onChange={(e) => setNotationInput(e.target.value)}
+              placeholder={
+                isEn
+                  ? 'Textbook notation: (v, a), (a, b) or <v, a>, <a, b, 5>'
+                  : '課本記法生圖：(v, a), (a, b) 或 <v, a>, <a, b, 5>'
+              }
+              className="min-w-[200px] flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs text-slate-800 outline-none focus:border-indigo-500"
+            />
+            <button
+              type="submit"
+              className="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-700"
+            >
+              {isEn ? 'Build' : '記法生圖'}
+            </button>
+          </form>
         </div>
       ) : null}
 
-      {/* 滿版共用播放控制列（隨面板一鍵收合以最大化畫布） */}
-      {!hideChrome ? (
+      {/* 僅在「模擬與演算法」頁籤顯示完整播放列；播放中離開頁籤時改由右下角液態玻璃懸浮膠囊接手 */}
+      {!hideChrome && activeTab === 'simulate' ? (
         <PlaybackBar
         contextLabel={glossaryEntry.title}
         isPlaying={isPlaying}
@@ -730,12 +873,11 @@ export function GraphVisualizerTool() {
       ) : null}
       </PaneToolbarSlot>
 
-      {/* 錯誤或編輯提示條 */}
-      {!algoResult.ok && (
-        <div className="border-b border-rose-200 bg-rose-50 px-4 py-1.5 text-xs font-semibold text-rose-800">
-          {formatError(algoResult.error)}
-        </div>
-      )}
+      {/* 錯誤或編輯提示條（含規則定義展開） */}
+      {!algoResult.ok ? <RuleViolationBanner message={formatError(algoResult.error)} /> : null}
+      {statusMessage && /(無法|不支援|已存在|cannot|already exists|self|cycle)/i.test(statusMessage) ? (
+        <RuleViolationBanner message={statusMessage} onDismiss={() => setStatusMessage(null)} />
+      ) : null}
       {activeTab === 'edit' && edgeSourceNodeId && (
         <div className="border-b border-emerald-200 bg-emerald-50 px-4 py-1.5 text-xs font-medium text-emerald-800">
           {dict.selectEdgeTargetHint} ({edgeSourceNodeId})
@@ -746,6 +888,28 @@ export function GraphVisualizerTool() {
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
           <PlayStateOverlay overlay={playOverlay} />
+          <FloatingPlayPausePill
+            visible={!cleanPreview && isPlaying && (hideChrome || activeTab !== 'simulate')}
+            isPlaying={isPlaying}
+            currentIndex={playback.stepIndex}
+            totalSteps={steps.length}
+            soundEnabled={soundEnabled}
+            soundVolume={soundVolume}
+            onTogglePlay={() => {
+              if (!algoResult.ok || steps.length === 0) return;
+              if (isPlaying) {
+                triggerPlayOverlay('pause');
+                playback.pause();
+              } else {
+                triggerPlayOverlay('play');
+                playback.play();
+              }
+            }}
+            onReturnToPlaybackTab={() => {
+              setActiveTab('simulate');
+              setPanelCollapsed(false);
+            }}
+          />
           <GraphCanvas
             graph={renderedGraph}
             dict={dict}
@@ -763,6 +927,7 @@ export function GraphVisualizerTool() {
             onQuickAddNeighbor={handleQuickAddNeighbor}
             onQuickRenameNode={handleQuickRenameNode}
             onQuickDeleteNode={handleQuickDeleteNode}
+            onConnectNodes={handleConnectNodes}
           />
         </div>
 
@@ -771,6 +936,8 @@ export function GraphVisualizerTool() {
             open={drawerOpen}
             onToggleOpen={() => setDrawerOpen((prev) => !prev)}
             nodes={topology.nodes}
+            edges={topology.edges}
+            directed={topology.directed}
             step={currentStep}
             dict={dict}
           />

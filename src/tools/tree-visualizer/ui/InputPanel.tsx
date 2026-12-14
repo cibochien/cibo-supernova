@@ -1,7 +1,6 @@
 import type { ChangeEvent, FormEvent } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { usePreferences } from '../../../shell/preferences';
-import { playDangerThud } from '../../../shell/sound';
 import type { RandomTreeShape } from '../logic/types';
 
 interface InputPanelProps {
@@ -9,7 +8,6 @@ interface InputPanelProps {
   readonly onInputTextChange: (value: string) => void;
   readonly onApplyText: (text: string) => void;
   readonly onGenerateRandom: (nodeCount: number, shape: RandomTreeShape) => void;
-  readonly onClearCanvas: () => void;
   readonly onFileLoaded: (text: string, fileName: string) => void;
   readonly statusMessage: string | null;
 }
@@ -19,7 +17,6 @@ export function InputPanel({
   onInputTextChange,
   onApplyText,
   onGenerateRandom,
-  onClearCanvas,
   onFileLoaded,
   statusMessage,
 }: InputPanelProps) {
@@ -27,25 +24,7 @@ export function InputPanel({
   const isEn = locale === 'en';
   const [randomCount, setRandomCount] = useState<number>(11);
   const [randomShape, setRandomShape] = useState<RandomTreeShape>('random');
-  const [isHoldingClear, setIsHoldingClear] = useState<boolean>(false);
-  const holdTimerRef = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (holdTimerRef.current !== null) {
-        window.clearTimeout(holdTimerRef.current);
-      }
-    };
-  }, []);
-
-  const cancelHoldClear = () => {
-    setIsHoldingClear(false);
-    if (holdTimerRef.current !== null) {
-      window.clearTimeout(holdTimerRef.current);
-      holdTimerRef.current = null;
-    }
-  };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -143,43 +122,6 @@ export function InputPanel({
               className="btn-craft-keycap rounded-lg border border-zinc-900 bg-zinc-100 px-3 py-1.5 font-mono text-xs font-bold text-zinc-900 dark:border-zinc-500 dark:bg-zinc-800 dark:text-zinc-100"
             >
               {isEn ? 'Generate' : '隨機產生'}
-            </button>
-            <button
-              type="button"
-              data-skip-ui-click="true"
-              title={isEn ? 'Hold 0.8s to clear canvas safely' : '長按 0.8 秒安全清空畫布（防止誤觸）'}
-              onPointerDown={() => {
-                setIsHoldingClear(true);
-                if (holdTimerRef.current !== null) window.clearTimeout(holdTimerRef.current);
-                holdTimerRef.current = window.setTimeout(() => {
-                  setIsHoldingClear(false);
-                  holdTimerRef.current = null;
-                  playDangerThud(0.8);
-                  onClearCanvas();
-                }, 780);
-              }}
-              onPointerUp={cancelHoldClear}
-              onPointerLeave={cancelHoldClear}
-              onPointerCancel={cancelHoldClear}
-              className="relative overflow-hidden rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 select-none dark:border-rose-800 dark:bg-zinc-900 dark:text-rose-300"
-            >
-              <span
-                aria-hidden="true"
-                className="btn-hold-fill pointer-events-none absolute inset-0 bg-rose-600/90"
-                style={{
-                  transform: isHoldingClear ? 'scaleX(1)' : 'scaleX(0)',
-                  transitionDuration: isHoldingClear ? '780ms' : '160ms',
-                }}
-              />
-              <span className={`relative z-10 transition-colors ${isHoldingClear ? 'text-white' : ''}`}>
-                {isHoldingClear
-                  ? isEn
-                    ? 'Hold…'
-                    : '按住確認…'
-                  : isEn
-                    ? 'Clear Canvas'
-                    : '清空畫布'}
-              </span>
             </button>
           </div>
         </div>

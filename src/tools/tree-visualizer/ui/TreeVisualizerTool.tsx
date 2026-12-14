@@ -4,7 +4,9 @@ import {
   computeBstDeleteAnimation,
   computeBstInsertAnimation,
 } from '../logic/bstMutate';
+import { HoldToClearButton } from '../../../shell/HoldToClearButton';
 import { usePreferences } from '../../../shell/preferences';
+import { useGlobalSpeedSync } from '../../../shell/supernovaEvents';
 import { PaneToolbarSlot, useWorkspacePane } from '../../../shell/workspacePane';
 import { buildBinaryTreeFromLevelOrder } from '../logic/builder';
 import {
@@ -37,12 +39,19 @@ import {
   computeMotionDurationMs,
   resolvePlaybackShortcut,
 } from '../logic/shortcuts';
-import { computeTraversalSteps } from '../logic/traversal';
+import {
+  computeNestedTraversalTokens,
+  computeSubtreeRoleMap,
+  computeTraversalSteps,
+  findNearestSubtreeFocusId,
+} from '../logic/traversal';
 import type {
   CanvasDisplayOptions,
+  NodeClassifyColor,
   RandomTreeShape,
   SearchMode,
   TraversalOrder,
+  TraversalRole,
   TreeMutationResult,
 } from '../logic/types';
 import { ClassifierPanel } from './ClassifierPanel';
@@ -52,9 +61,11 @@ import { InputPanel } from './InputPanel';
 import { type LcrsStage, LcrsView } from './LcrsView';
 import { LinkedListView, type LinkedSubMode } from './LinkedListView';
 import { MutatePanel, type MutateTargetMode } from './MutatePanel';
+import { FloatingPlayPausePill } from '../../../shell/FloatingPlayPausePill';
 import { PlaybackBar } from '../../../shell/PlaybackBar';
+import { RuleViolationBanner } from '../../../shell/RuleViolationBanner';
 import { PlayStateOverlay } from '../../../shell/PlayStateOverlay';
-import { playStepTone, playUiClick } from '../../../shell/sound';
+import { playCompletionChime, playStepTone, playUiClick } from '../../../shell/sound';
 import { StructureDrawer } from './StructureDrawer';
 import { type PlaybackSequenceItem, TraversalPanel } from './TraversalPanel';
 import { TreeCanvas } from './TreeCanvas';
@@ -114,6 +125,9 @@ export function TreeVisualizerTool() {
   const [activeMode, setActiveMode] = useState<'traversal' | 'search' | 'mutate'>('traversal');
   const [mutateTarget, setMutateTarget] = useState<MutateTargetMode>('bst');
   const [traversalOrder, setTraversalOrder] = useState<TraversalOrder>('preorder');
+  const [classifyColors, setClassifyColors] = useState<boolean>(false);
+  const [autoFocusSubtree, setAutoFocusSubtree] = useState<boolean>(false);
+  const [bloomSeq, setBloomSeq] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [appliedSearchQuery, setAppliedSearchQuery] = useState<string>('');
   const [searchMode, setSearchMode] = useState<SearchMode>('bst');
@@ -124,6 +138,7 @@ export function TreeVisualizerTool() {
   const [listAnim, setListAnim] = useState<LinkedListMutationResult | null>(null);
 
   const [speedMs, setSpeedMs] = useState<number>(550);
+  useGlobalSpeedSync(setSpeedMs);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [soundVolume, setSoundVolume] = useState<number>(0.75);
   const [pinnedNodeId, setPinnedNodeId] = useState<string | null>(null);
@@ -216,6 +231,78 @@ export function TreeVisualizerTool() {
     return traversalSteps;
   }, [activeMode, mutationResult, searchResult.steps, traversalSteps]);
 
+  const activeNodeId =
+    currentStep >= 0 && currentStep < activeSteps.length
+      ? (activeSteps[currentStep]?.nodeId ?? null)
+      : null;
+
+  const effectiveSubtreeFocusId = useMemo(() => {
+    if (activeMode !== 'traversal' || !classifyColors || traversalOrder === 'levelorder') {
+      return null;
+    }
+    if (pinnedNodeId) return pinnedNodeId;
+    if (autoFocusSubtree && activeNodeId) {
+      return findNearestSubtreeFocusId(built.root, activeNodeId);
+    }
+    return built.root?.id ?? null;
+  }, [activeMode, activeNodeId, autoFocusSubtree, built.root, classifyColors, pinnedNodeId, traversalOrder]);
+
+  const focusRoleMap = useMemo(
+    () =>
+      effectiveSubtreeFocusId
+        ? computeSubtreeRoleMap(built.root, effectiveSubtreeFocusId)
+        : undefined,
+    [built.root, effectiveSubtreeFocusId],
+  );
+
+  const isSubtreeFocused = Boolean(
+    effectiveSubtreeFocusId && built.root && effectiveSubtreeFocusId !== built.root.id,
+  );
+
+  const focusNodeLabel = useMemo(() => {
+    if (!effectiveSubtreeFocusId) return null;
+    return traversalSteps.find((s) => s.nodeId === effectiveSubtreeFocusId)?.value ?? null;
+  }, [effectiveSubtreeFocusId, traversalSteps]);
+
+  const nestedTraversalTokens = useMemo(() => {
+    if (activeMode !== 'traversal' || !classifyColors || traversalOrder === 'levelorder') {
+      return undefined;
+    }
+    const visibleCount = currentStep >= 0 ? currentStep + 1 : 0;
+    return computeNestedTraversalTokens(built.root, traversalOrder, visibleCount, focusRoleMap);
+  }, [activeMode, built.root, classifyColors, currentStep, focusRoleMap, traversalOrder]);
+
+  const nodeClassifyColors = useMemo<ReadonlyMap<string, NodeClassifyColor> | undefined>(() => {
+    if (activeMode !== 'traversal' || !classifyColors) return undefined;
+    const rolePalette: Record<TraversalRole, NodeClassifyColor> = {
+      N: { stroke: '#d97706', fill: '#fef3c7', badge: 'N' },
+      L: { stroke: '#0284c7', fill: '#e0f2fe', badge: 'L' },
+      R: { stroke: '#7c3aed', fill: '#ede9fe', badge: 'R' },
+    };
+    const levelPalette: readonly NodeClassifyColor[] = [
+      { stroke: '#d97706', fill: '#fef3c7', badge: 'L0' },
+      { stroke: '#0284c7', fill: '#e0f2fe', badge: 'L1' },
+      { stroke: '#7c3aed', fill: '#ede9fe', badge: 'L2' },
+      { stroke: '#059669', fill: '#d1fae5', badge: 'L3' },
+      { stroke: '#e11d48', fill: '#ffe4e6', badge: 'L4' },
+    ];
+    const map = new Map<string, NodeClassifyColor>();
+    if (traversalOrder === 'levelorder') {
+      for (const step of traversalSteps) {
+        const depth = step.depth ?? 0;
+        const base = levelPalette[depth % levelPalette.length] ?? rolePalette.N;
+        map.set(step.nodeId, { ...base, badge: `L${depth}` });
+      }
+      return map;
+    }
+    if (focusRoleMap) {
+      for (const [nodeId, role] of focusRoleMap.entries()) {
+        map.set(nodeId, rolePalette[role]);
+      }
+    }
+    return map;
+  }, [activeMode, classifyColors, focusRoleMap, traversalOrder, traversalSteps]);
+
   const classification = useMemo(
     () => (showClassifier ? classifyBinaryTree(built.root) : null),
     [built.root, showClassifier],
@@ -249,11 +336,6 @@ export function TreeVisualizerTool() {
   const displayedFlatValues = activeListFrame
     ? activeListFrame.values
     : (customFlatValues ?? baseFlatValues);
-
-  const activeNodeId =
-    currentStep >= 0 && currentStep < activeSteps.length
-      ? (activeSteps[currentStep]?.nodeId ?? null)
-      : null;
 
   const matchedNodeId =
     activeMode === 'search' &&
@@ -310,12 +392,14 @@ export function TreeVisualizerTool() {
     }
     if (activeMode === 'search') {
       if (item.matched) {
-        playStepTone('found', currentStep, soundVolume);
+        playCompletionChime(soundVolume);
       } else if (currentStep === activeSteps.length - 1 && !searchResult.found) {
         playStepTone('not-found', currentStep, soundVolume);
       } else {
         playStepTone('step', currentStep, soundVolume);
       }
+    } else if (currentStep === activeSteps.length - 1) {
+      playCompletionChime(soundVolume);
     } else {
       playStepTone('step', currentStep, soundVolume);
     }
@@ -366,6 +450,7 @@ export function TreeVisualizerTool() {
     setAppliedText(formatted);
     setAllowLargeRender(false);
     setCustomFlatValues(null);
+    setBloomSeq((s) => s + 1);
     resetPlayback();
     setStatusMessage(
       isEn
@@ -502,6 +587,7 @@ export function TreeVisualizerTool() {
     setAppliedText(text);
     setAllowLargeRender(false);
     setCustomFlatValues(null);
+    setBloomSeq((s) => s + 1);
     resetPlayback();
     setStatusMessage(isEn ? `Imported file: ${fileName}` : `已匯入檔案：${fileName}`);
   };
@@ -911,6 +997,21 @@ export function TreeVisualizerTool() {
         </div>
 
         <div className="flex items-center gap-1.5 text-xs">
+          <HoldToClearButton
+            variant="pill"
+            isEn={isEn}
+            disabled={built.nodeCount === 0}
+            onConfirm={() => {
+              setInputText('');
+              setAppliedText('');
+              setAllowLargeRender(false);
+              setCustomFlatValues(null);
+              setListAnim(null);
+              setMutationResult(null);
+              resetPlayback();
+              setStatusMessage(isEn ? 'Canvas cleared.' : '已安全清空畫布。');
+            }}
+          />
           <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow-sm ring-1 ring-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-600">
             {isEn
               ? `Nodes ${built.nodeCount} · H ${built.height}`
@@ -1002,16 +1103,6 @@ export function TreeVisualizerTool() {
               onInputTextChange={setInputText}
               onApplyText={handleApplyText}
               onGenerateRandom={handleGenerateRandom}
-              onClearCanvas={() => {
-                setInputText('');
-                setAppliedText('');
-                setAllowLargeRender(false);
-                setCustomFlatValues(null);
-                setListAnim(null);
-                setMutationResult(null);
-                resetPlayback();
-                setStatusMessage(isEn ? 'Canvas cleared.' : '已安全清空畫布。');
-              }}
               onFileLoaded={handleFileLoaded}
               statusMessage={statusMessage}
             />
@@ -1035,6 +1126,19 @@ export function TreeVisualizerTool() {
           searchOutcomeText={searchOutcomeText}
           steps={activeSteps}
           currentStep={currentStep}
+          classifyColors={classifyColors}
+          onToggleClassifyColors={() => setClassifyColors((prev) => !prev)}
+          autoFocusSubtree={autoFocusSubtree}
+          onToggleAutoFocusSubtree={() => setAutoFocusSubtree((prev) => !prev)}
+          nestedTokens={nestedTraversalTokens}
+          focusRoleMap={focusRoleMap}
+          focusNodeLabel={focusNodeLabel}
+          isSubtreeFocused={isSubtreeFocused}
+          isPinnedFocus={Boolean(pinnedNodeId)}
+          onClearPinnedFocus={() => setPinnedNodeId(null)}
+          onSelectFocusNode={(nodeId) =>
+            setPinnedNodeId((prev) => (prev === nodeId ? null : nodeId))
+          }
         />
       ) : null}
 
@@ -1124,8 +1228,8 @@ export function TreeVisualizerTool() {
         </div>
       </div>
 
-      {/* 常駐共用動畫播放控制列（隨面板一鍵收合以最大化畫布） */}
-      {!hideChrome ? (
+      {/* 僅在「2. 走訪」頁籤顯示完整播放列；播放中離開頁籤時改由右下角液態玻璃懸浮膠囊接手 */}
+      {!hideChrome && activeTab === 'animate' ? (
         <PlaybackBar
         contextLabel={unifiedContextLabel}
         isPlaying={unifiedIsPlaying}
@@ -1150,6 +1254,13 @@ export function TreeVisualizerTool() {
       ) : null}
       </PaneToolbarSlot>
 
+      {statusMessage &&
+      /(BST|Max-Heap|Min-Heap|堆積|二元搜尋樹|無法|違反|不可|cannot|invalid|violat)/i.test(
+        statusMessage,
+      ) ? (
+        <RuleViolationBanner message={statusMessage} onDismiss={() => setStatusMessage(null)} />
+      ) : null}
+
       {/* 中央畫布區 ＋ 右側常駐可收合結構切換抽屜 */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <div
@@ -1157,6 +1268,19 @@ export function TreeVisualizerTool() {
           className="relative flex min-w-0 flex-1 flex-col overflow-hidden"
         >
           <PlayStateOverlay overlay={playOverlay} />
+          <FloatingPlayPausePill
+            visible={!cleanPreview && unifiedIsPlaying && (hideChrome || activeTab !== 'animate')}
+            isPlaying={unifiedIsPlaying}
+            currentIndex={unifiedCurrentIndex}
+            totalSteps={unifiedTotalSteps}
+            soundEnabled={soundEnabled}
+            soundVolume={soundVolume}
+            onTogglePlay={unifiedTogglePlay}
+            onReturnToPlaybackTab={() => {
+              setActiveTab('animate');
+              setPanelCollapsed(false);
+            }}
+          />
 
           {isLargeTree && !allowLargeRender ? (
             <div className="flex flex-1 items-center justify-center bg-slate-50 p-8">
@@ -1180,60 +1304,82 @@ export function TreeVisualizerTool() {
                 </button>
               </div>
             </div>
-          ) : viewMode === 'lcrs' ? (
-            <LcrsView
-              stage={lcrsStage}
-              showZoomBar={effectiveShowZoomBar}
-              onStageChange={(stage) => dispatchPlayback({ type: 'SET_LCRS_STAGE', stage })}
-              onStopPlaying={() => dispatchPlayback({ type: 'PAUSE' })}
-              onApplyBinaryTokens={(tokens) => {
-                const formatted = formatLevelOrderTokens(tokens);
-                setInputText(formatted);
-                setAppliedText(formatted);
-                setAllowLargeRender(false);
-                setCustomFlatValues(null);
-                resetPlayback();
-                setViewMode('tree');
-                setStatusMessage(
-                  isEn
-                    ? 'Applied LCRS binary tree to main visualizer.'
-                    : '已將 LCRS 轉換後的二元樹套用到主樹狀圖。',
-                );
-              }}
-            />
-          ) : viewMode === 'tree' ? (
-            <TreeCanvas
-              layout={layout}
-              activeNodeId={activeNodeId}
-              matchedNodeId={matchedNodeId}
-              visitedNodeIds={visitedNodeIds}
-              incomingNode={incomingNode}
-              inspectorMap={inspectorMap}
-              displayOptions={displayOptions}
-              pinnedNodeId={pinnedNodeId}
-              onPinnedNodeChange={setPinnedNodeId}
-              showZoomBar={effectiveShowZoomBar}
-              onQuickAddChild={handleDirectAddChild}
-              onQuickEditNode={handleDirectEditNode}
-              onQuickDeleteNode={handleDirectDeleteNode}
-            />
           ) : (
-            <LinkedListView
-              subMode={linkedSubMode}
-              showZoomBar={effectiveShowZoomBar}
-              onQuickAddChild={handleDirectAddChild}
-              onQuickEditNode={handleDirectEditNode}
-              onQuickDeleteNode={handleDirectDeleteNode}
-              onQuickInsertListNode={handleListInsert}
-              onQuickEditListNode={handleListEdit}
-              onQuickDeleteListNode={handleListDelete}
-              pointerLayout={pointerLayout}
-              flattenedList={flattenedList}
-              displayedFlatValues={displayedFlatValues}
-              activeListFrame={activeListFrame}
-              activeNodeId={activeNodeId}
-              visitedNodeIds={visitedNodeIds}
-            />
+            <div
+              key={`${viewMode}-${viewMode === 'linked-list' ? linkedSubMode : 'v'}`}
+              className="cbs-view-morph-enter flex min-h-0 flex-1 flex-col"
+            >
+              {viewMode === 'lcrs' ? (
+                <LcrsView
+                  stage={lcrsStage}
+                  showZoomBar={effectiveShowZoomBar}
+                  onStageChange={(stage) => dispatchPlayback({ type: 'SET_LCRS_STAGE', stage })}
+                  onStopPlaying={() => dispatchPlayback({ type: 'PAUSE' })}
+                  onApplyBinaryTokens={(tokens) => {
+                    const formatted = formatLevelOrderTokens(tokens);
+                    setInputText(formatted);
+                    setAppliedText(formatted);
+                    setAllowLargeRender(false);
+                    setCustomFlatValues(null);
+                    setBloomSeq((s) => s + 1);
+                    resetPlayback();
+                    setViewMode('tree');
+                    setStatusMessage(
+                      isEn
+                        ? 'Applied LCRS binary tree to main visualizer.'
+                        : '已將 LCRS 轉換後的二元樹套用到主樹狀圖。',
+                    );
+                  }}
+                />
+              ) : viewMode === 'tree' ? (
+                <TreeCanvas
+                  layout={layout}
+                  activeNodeId={activeNodeId}
+                  matchedNodeId={matchedNodeId}
+                  visitedNodeIds={visitedNodeIds}
+                  nodeClassifyColors={nodeClassifyColors}
+                  dimOutsideClassify={isSubtreeFocused}
+                  bloomSeq={bloomSeq}
+                  completionWaveNodeId={
+                    activeMode === 'search' && matchedNodeId
+                      ? matchedNodeId
+                      : activeMode === 'traversal' &&
+                          activeSteps.length > 0 &&
+                          currentStep === activeSteps.length - 1
+                        ? (activeSteps[currentStep]?.nodeId ?? null)
+                        : null
+                  }
+                  incomingNode={incomingNode}
+                  inspectorMap={inspectorMap}
+                  displayOptions={displayOptions}
+                  pinnedNodeId={pinnedNodeId}
+                  onPinnedNodeChange={setPinnedNodeId}
+                  showZoomBar={effectiveShowZoomBar}
+                  onQuickAddChild={handleDirectAddChild}
+                  onQuickEditNode={handleDirectEditNode}
+                  onQuickDeleteNode={handleDirectDeleteNode}
+                />
+              ) : (
+                <LinkedListView
+                  subMode={linkedSubMode}
+                  showZoomBar={effectiveShowZoomBar}
+                  onQuickAddChild={handleDirectAddChild}
+                  onQuickEditNode={handleDirectEditNode}
+                  onQuickDeleteNode={handleDirectDeleteNode}
+                  onQuickInsertListNode={handleListInsert}
+                  onQuickEditListNode={handleListEdit}
+                  onQuickDeleteListNode={handleListDelete}
+                  pointerLayout={pointerLayout}
+                  flattenedList={flattenedList}
+                  displayedFlatValues={displayedFlatValues}
+                  activeListFrame={activeListFrame}
+                  activeNodeId={activeNodeId}
+                  visitedNodeIds={visitedNodeIds}
+                  nodeClassifyColors={nodeClassifyColors}
+                  dimOutsideClassify={isSubtreeFocused}
+                />
+              )}
+            </div>
           )}
 
           {showHeapStrip && heapAnalysis ? (

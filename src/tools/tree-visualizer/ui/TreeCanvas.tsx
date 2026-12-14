@@ -1,12 +1,21 @@
-import type { PointerEvent } from 'react';
+import type { CSSProperties, PointerEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AppleGlassNodeOrb,
+  AppleLiquidRipple,
+  NodeHoldHintPill,
+  NodeLongPressRing,
+} from '../../../shell/AppleGlassNodeEffects';
+import { CanvasLegendBox } from '../../../shell/CanvasLegendBox';
 import { CanvasZoomBar } from '../../../shell/CanvasZoomBar';
 import { usePreferences } from '../../../shell/preferences';
+import { useSupernovaFitListener } from '../../../shell/supernovaEvents';
 import { useLongPressEdit } from '../../../shell/useLongPressEdit';
 import { getPathToNode } from '../logic/inspector';
 import { resolveInspectedNodeId } from '../logic/shortcuts';
 import type {
   CanvasDisplayOptions,
+  NodeClassifyColor,
   NodeInspectorInfo,
   PositionedNode,
   TreeLayoutResult,
@@ -17,6 +26,10 @@ interface TreeCanvasProps {
   readonly activeNodeId?: string | null;
   readonly matchedNodeId?: string | null;
   readonly visitedNodeIds?: ReadonlySet<string>;
+  readonly nodeClassifyColors?: ReadonlyMap<string, NodeClassifyColor>;
+  readonly dimOutsideClassify?: boolean;
+  readonly bloomSeq?: number;
+  readonly completionWaveNodeId?: string | null;
   readonly incomingNode?: { readonly value: string; readonly nearNodeId: string | null } | null;
   readonly inspectorMap?: ReadonlyMap<string, NodeInspectorInfo>;
   readonly displayOptions?: CanvasDisplayOptions;
@@ -62,6 +75,10 @@ export function TreeCanvas({
   activeNodeId = null,
   matchedNodeId = null,
   visitedNodeIds,
+  nodeClassifyColors,
+  dimOutsideClassify = false,
+  bloomSeq = 0,
+  completionWaveNodeId = null,
   incomingNode = null,
   inspectorMap,
   displayOptions = DEFAULT_DISPLAY_OPTIONS,
@@ -72,7 +89,9 @@ export function TreeCanvas({
   onQuickEditNode,
   onQuickDeleteNode,
 }: TreeCanvasProps) {
-  const { locale } = usePreferences();
+  const { locale, uiSkin, theme } = usePreferences();
+  const isAppleSkin = uiSkin === 'apple';
+  const isDark = theme === 'dark';
   const isEn = locale === 'en';
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [viewport, setViewport] = useState<Viewport>({ x: 0, y: 0, scale: 1 });
@@ -186,6 +205,8 @@ export function TreeCanvas({
   useEffect(() => {
     fitToView();
   }, [fitToView]);
+
+  useSupernovaFitListener(fitToView);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -396,35 +417,35 @@ export function TreeCanvas({
       ) : null}
 
       {/* 圖例 */}
-      {showZoomBar ? (
-        <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex max-w-[calc(100%-16rem)] flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-full border-2 border-amber-500 bg-amber-100" />
-          {isEn ? 'Root' : '根節點 (ROOT)'}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-full border-2 border-indigo-600 bg-white" />
-          {isEn ? 'Node' : '一般節點'}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-full border-2 border-emerald-600 bg-emerald-500" />
-          {isEn ? 'Active' : '走訪中'}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-full border-2 border-emerald-500 bg-emerald-100" />
-          {isEn ? 'Visited' : '已走訪'}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-full border-2 border-pink-700 bg-pink-500" />
-          {isEn ? 'Matched' : '搜尋命中'}
-        </span>
-        <span className="text-slate-400">
-          {isEn
-            ? 'Drag to pan · Scroll to zoom · Click node to pin · Space Play/Pause · ←/→ Step · ↑/↓ Speed · R Reset'
-            : '拖曳平移・滾輪縮放・點擊節點鎖定・Space 播放/暫停・←/→ 單步・↑/↓ 調速・R 重設'}
-        </span>
-      </div>
-      ) : null}
+      <CanvasLegendBox visible={showZoomBar}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-3 w-3 rounded-full border-2 border-amber-500 bg-amber-100" />
+            {isEn ? 'Root' : '根節點 (ROOT)'}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-3 w-3 rounded-full border-2 border-indigo-600 bg-white" />
+            {isEn ? 'Node' : '一般節點'}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-3 w-3 rounded-full border-2 border-emerald-600 bg-emerald-500" />
+            {isEn ? 'Active' : '走訪中'}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-3 w-3 rounded-full border-2 border-emerald-500 bg-emerald-100" />
+            {isEn ? 'Visited' : '已走訪'}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-3 w-3 rounded-full border-2 border-pink-700 bg-pink-500" />
+            {isEn ? 'Matched' : '搜尋命中'}
+          </span>
+          <span className="text-slate-400">
+            {isEn
+              ? 'Drag to pan · Scroll to zoom · Click node to pin · Space Play/Pause · ←/→ Step · ↑/↓ Speed · R Reset'
+              : '拖曳平移・滾輪縮放・點擊節點鎖定・Space 播放/暫停・←/→ 單步・↑/↓ 調速・R 重設'}
+          </span>
+        </div>
+      </CanvasLegendBox>
 
       {layout.nodeCount === 0 ? (
         <div className="flex h-full w-full items-center justify-center p-8 text-center">
@@ -487,23 +508,32 @@ export function TreeCanvas({
               const isOnPath =
                 displayOptions.showPathHighlight && hoveredPath.nodeIdSet.has(node.id);
 
+              const classifyColor = nodeClassifyColors?.get(node.id);
               const fillColor = isMatched
                 ? '#ec4899'
                 : isActive
-                  ? '#10b981'
+                  ? classifyColor
+                    ? classifyColor.stroke
+                    : '#10b981'
                   : isVisited
-                    ? '#d1fae5'
+                    ? classifyColor
+                      ? classifyColor.fill
+                      : '#d1fae5'
                     : node.isRoot
                       ? '#fef3c7'
                       : '#ffffff';
               const strokeColor = isMatched
                 ? '#be185d'
                 : isActive
-                  ? '#047857'
+                  ? classifyColor
+                    ? classifyColor.stroke
+                    : '#047857'
                   : isOnPath
                     ? '#f59e0b'
                     : isVisited
-                      ? '#10b981'
+                      ? classifyColor
+                        ? classifyColor.stroke
+                        : '#10b981'
                       : node.isRoot
                         ? '#d97706'
                         : '#4f46e5';
@@ -514,6 +544,11 @@ export function TreeCanvas({
                 <g
                   key={node.id}
                   transform={`translate(${node.x}, ${node.y})`}
+                  style={
+                    dimOutsideClassify && !classifyColor
+                      ? { opacity: 0.34, transition: 'opacity 220ms ease' }
+                      : { transition: 'opacity 220ms ease' }
+                  }
                   onMouseEnter={() => setHoveredNodeId(node.id)}
                   onMouseLeave={() => {
                     setHoveredNodeId((prev) => (prev === node.id ? null : prev));
@@ -545,15 +580,42 @@ export function TreeCanvas({
                   }}
                   className="cursor-pointer"
                 >
-                  <title>{node.isRoot ? `ROOT: ${node.value}` : node.value}</title>
-
                   {/* 擴大滑鼠感應熱區，讓滑鼠從節點移往 Canva 風格浮動按鈕時不閃爍消失 */}
                   {showQuickActions ? (
                     <circle r={NODE_RADIUS + 26} fill="transparent" />
                   ) : null}
 
                   <g
-                    className={`tree-node-anim ${
+                    key={bloomSeq > 0 && layout.nodes.length <= 60 ? `bloom-${bloomSeq}` : 'steady'}
+                    className={
+                      bloomSeq > 0 && layout.nodes.length <= 60 ? 'cbs-node-bloom' : undefined
+                    }
+                    style={
+                      bloomSeq > 0 && layout.nodes.length <= 60
+                        ? ({ '--bloom-depth': node.depth } as CSSProperties)
+                        : undefined
+                    }
+                  >
+                    {completionWaveNodeId === node.id ? (
+                      <>
+                        <circle
+                          r={NODE_RADIUS + 4}
+                          fill="none"
+                          stroke="#10b981"
+                          strokeWidth={3}
+                          className="cbs-completion-wave pointer-events-none"
+                        />
+                        <circle
+                          r={NODE_RADIUS + 4}
+                          fill="none"
+                          stroke="#f59e0b"
+                          strokeWidth={2}
+                          className="cbs-completion-wave cbs-completion-wave-delay pointer-events-none"
+                        />
+                      </>
+                    ) : null}
+                    <g
+                      className={`tree-node-anim ${
                       longPress.poppedId === node.id
                         ? 'node-spring-pop'
                         : isHoveredNode
@@ -563,34 +625,34 @@ export function TreeCanvas({
                     style={{ transform: `scale(${nodeScale})` }}
                   >
                     {longPress.pressingId === node.id ? (
-                      <circle
-                        r={NODE_RADIUS + 6}
-                        fill="none"
-                        stroke="#6366f1"
-                        strokeWidth={3}
-                        strokeLinecap="round"
-                        transform="rotate(-90)"
-                        className="node-longpress-ring"
+                      <NodeLongPressRing
+                        radius={NODE_RADIUS}
+                        isAppleSkin={isAppleSkin}
+                        isDark={isDark}
                       />
                     ) : null}
                     {isHoveredNode ? (
-                      <>
-                        <circle
-                          r={NODE_RADIUS + 3}
-                          fill="none"
-                          stroke={strokeColor}
-                          strokeWidth={3}
-                          className="node-hover-halo"
-                        />
-                        <circle
-                          r={NODE_RADIUS + 3}
-                          fill="none"
-                          stroke={strokeColor}
-                          strokeWidth={2}
-                          className="node-hover-halo"
-                          style={{ animationDelay: '0.55s' }}
-                        />
-                      </>
+                      isAppleSkin ? (
+                        <AppleLiquidRipple />
+                      ) : (
+                        <>
+                          <circle
+                            r={NODE_RADIUS + 3}
+                            fill="none"
+                            stroke={strokeColor}
+                            strokeWidth={3}
+                            className="node-hover-halo"
+                          />
+                          <circle
+                            r={NODE_RADIUS + 3}
+                            fill="none"
+                            stroke={strokeColor}
+                            strokeWidth={2}
+                            className="node-hover-halo"
+                            style={{ animationDelay: '0.55s' }}
+                          />
+                        </>
+                      )
                     ) : null}
                     {isMatched ? (
                       <circle
@@ -604,9 +666,9 @@ export function TreeCanvas({
                       <circle
                         r={NODE_RADIUS + 6}
                         fill="none"
-                        stroke="#10b981"
+                        stroke={classifyColor ? classifyColor.stroke : '#10b981'}
                         strokeWidth={2.5}
-                        strokeOpacity={0.45}
+                        strokeOpacity={0.55}
                       />
                     ) : isPinnedNode ? (
                       <circle
@@ -651,11 +713,35 @@ export function TreeCanvas({
 
                     <circle
                       r={NODE_RADIUS}
-                      fill={fillColor}
-                      stroke={strokeColor}
+                      fill={isAppleSkin ? 'transparent' : fillColor}
+                      stroke={isAppleSkin ? 'none' : strokeColor}
                       strokeWidth={isMatched || isActive || isOnPath ? 3.5 : node.isRoot ? 3 : 2.25}
                       className="tree-node-circle"
                     />
+
+                    {isAppleSkin ? (
+                      <AppleGlassNodeOrb
+                        radius={NODE_RADIUS}
+                        accentColor={
+                          isMatched || isActive || isVisited || isOnPath || node.isRoot
+                            ? strokeColor
+                            : undefined
+                        }
+                        tintColor={
+                          isMatched
+                            ? '#ec4899'
+                            : isActive || isVisited
+                              ? classifyColor
+                                ? classifyColor.stroke
+                                : '#10b981'
+                              : undefined
+                        }
+                      />
+                    ) : null}
+
+                    {isHoveredNode && longPress.pressingId !== node.id && onQuickEditNode ? (
+                      <NodeHoldHintPill y={NODE_RADIUS + 20} isEn={isEn} />
+                    ) : null}
 
                     <text
                       x={0}
@@ -664,7 +750,8 @@ export function TreeCanvas({
                       dominantBaseline="central"
                       fontSize={displayLabel.length > 4 ? 11 : 13}
                       fontWeight={700}
-                      fill={textColor}
+                      fill={isAppleSkin ? (isDark ? '#f8fafc' : '#0f172a') : textColor}
+                      className="pointer-events-none select-none"
                     >
                       {displayLabel}
                     </text>
@@ -816,6 +903,7 @@ export function TreeCanvas({
                         </text>
                       </g>
                     ) : null}
+                    </g>
                   </g>
                 </g>
               );
@@ -883,10 +971,12 @@ export function TreeCanvas({
       {/* 就地新增／編輯節點浮動輸入小膠囊（含結構約束報錯提示） */}
       {inlinePrompt ? (
         <div
+          key={`${inlinePrompt.mode}-${inlinePrompt.nodeId}`}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}
-          className="absolute left-1/2 top-3 z-30 w-[min(92%,22rem)] -translate-x-1/2 rounded-2xl border border-indigo-200 bg-white/95 p-3 shadow-lg backdrop-blur dark:border-indigo-500/40 dark:bg-slate-900/95"
+          className="absolute left-1/2 top-3 z-30 w-[min(92%,22rem)] -translate-x-1/2"
         >
+          <div className="animate-node-prompt-pop liquid-glass origin-top rounded-2xl border border-indigo-200/80 p-3 shadow-xl dark:border-indigo-500/40">
           <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
             <span>
               {inlinePrompt.mode === 'edit'
@@ -952,6 +1042,7 @@ export function TreeCanvas({
               ⚠ {inlineError}
             </p>
           ) : null}
+          </div>
         </div>
       ) : null}
     </div>

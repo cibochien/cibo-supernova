@@ -1,7 +1,19 @@
 import type { PointerEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CanvasLegendBox } from '../../../shell/CanvasLegendBox';
 import { CanvasZoomBar } from '../../../shell/CanvasZoomBar';
+import {
+  getGeneralTreeClipboard,
+  serializeGeneralTreeToLcrsText,
+} from '../../../shell/treeClipboard';
+import {
+  AppleGlassNodeOrb,
+  AppleLiquidRipple,
+  NodeHoldHintPill,
+  NodeLongPressRing,
+} from '../../../shell/AppleGlassNodeEffects';
 import { usePreferences } from '../../../shell/preferences';
+import { useSupernovaFitListener } from '../../../shell/supernovaEvents';
 import { useLongPressEdit } from '../../../shell/useLongPressEdit';
 import {
   convertGeneralTreeToLcrs,
@@ -65,10 +77,13 @@ export function LcrsView({
   onApplyBinaryTokens,
   showZoomBar = true,
 }: LcrsViewProps) {
-  const { locale } = usePreferences();
+  const { locale, uiSkin, theme } = usePreferences();
+  const isAppleSkin = uiSkin === 'apple';
+  const isDark = theme === 'dark';
   const isEn = locale === 'en';
   const [rawText, setRawText] = useState<string>(LCRS_PRESETS[0]!.text);
   const [appliedText, setAppliedText] = useState<string>(LCRS_PRESETS[0]!.text);
+  const [pasteNotice, setPasteNotice] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [viewport, setViewport] = useState({ x: 0, y: 0, scale: 1 });
@@ -237,6 +252,8 @@ export function LcrsView({
     fitToView();
   }, [fitToView]);
 
+  useSupernovaFitListener(fitToView);
+
   useEffect(() => {
     const container = containerRef.current;
     if (!container) {
@@ -325,7 +342,44 @@ export function LcrsView({
             ))}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {pasteNotice ? (
+              <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                {pasteNotice}
+              </span>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => {
+                const clip = getGeneralTreeClipboard();
+                if (!clip || clip.length === 0) {
+                  setPasteNotice(
+                    isEn
+                      ? 'Free Tree clipboard is empty — copy nodes in Free Tree first.'
+                      : '自由樹剪貼簿為空，請先在「自由一般樹」按複製。',
+                  );
+                  return;
+                }
+                const { text, rootCount } = serializeGeneralTreeToLcrsText(clip);
+                if (!text) return;
+                setRawText(text);
+                setAppliedText(text);
+                onStopPlaying();
+                onStageChange(0);
+                setPasteNotice(
+                  rootCount > 1
+                    ? isEn
+                      ? `Clipboard has ${rootCount} trees — imported the 1st tree.`
+                      : `剪貼簿含 ${rootCount} 棵樹，已自動匯入第 1 棵樹至 LCRS。`
+                    : isEn
+                      ? 'Pasted from Free Tree!'
+                      : '已從自由一般樹貼上並建立！',
+                );
+              }}
+              className="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+            >
+              {isEn ? 'Paste Free Tree' : '貼上自由樹'}
+            </button>
             <button
               type="button"
               disabled={result.nodeCount === 0}
@@ -419,22 +473,22 @@ export function LcrsView({
           />
         ) : null}
 
-        {showZoomBar ? (
-          <div className="pointer-events-none absolute bottom-4 left-4 z-10 flex max-w-[calc(100%-16rem)] flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white/90 px-3 py-1.5 text-xs text-slate-600 shadow-sm">
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 bg-indigo-600" />
-            {isEn ? 'Left (First Child)' : '左指標（長子）'}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 bg-amber-500" />
-            {isEn ? 'Right (Next Sibling)' : '右指標（兄弟）'}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-slate-400" />
-            {isEn ? 'Parent Links (Removed in Step 3)' : '一般父子線（步驟 3 移除）'}
-          </span>
-        </div>
-        ) : null}
+        <CanvasLegendBox visible={showZoomBar}>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-0.5 w-4 bg-indigo-600" />
+              {isEn ? 'Left (First Child)' : '左指標（長子）'}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-0.5 w-4 bg-amber-500" />
+              {isEn ? 'Right (Next Sibling)' : '右指標（兄弟）'}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-slate-400" />
+              {isEn ? 'Parent Links (Removed in Step 3)' : '一般父子線（步驟 3 移除）'}
+            </span>
+          </div>
+        </CanvasLegendBox>
 
         {result.nodeCount === 0 ? (
           <div className="flex h-full items-center justify-center text-sm text-slate-500">
@@ -581,41 +635,50 @@ export function LcrsView({
                       }
                     >
                       {longPress.pressingId === node.id ? (
-                        <circle
-                          r={NODE_RADIUS + 6}
-                          fill="none"
-                          stroke="#6366f1"
-                          strokeWidth={3}
-                          strokeLinecap="round"
-                          transform="rotate(-90)"
-                          className="node-longpress-ring"
+                        <NodeLongPressRing
+                          radius={NODE_RADIUS}
+                          isAppleSkin={isAppleSkin}
+                          isDark={isDark}
                         />
                       ) : null}
                       {isHovered ? (
-                        <>
-                          <circle
-                            r={NODE_RADIUS + 3}
-                            fill="none"
-                            stroke={strokeColor}
-                            strokeWidth={3}
-                            className="node-hover-halo"
-                          />
-                          <circle
-                            r={NODE_RADIUS + 3}
-                            fill="none"
-                            stroke={strokeColor}
-                            strokeWidth={2}
-                            className="node-hover-halo"
-                            style={{ animationDelay: '0.55s' }}
-                          />
-                        </>
+                        isAppleSkin ? (
+                          <AppleLiquidRipple />
+                        ) : (
+                          <>
+                            <circle
+                              r={NODE_RADIUS + 3}
+                              fill="none"
+                              stroke={strokeColor}
+                              strokeWidth={3}
+                              className="node-hover-halo"
+                            />
+                            <circle
+                              r={NODE_RADIUS + 3}
+                              fill="none"
+                              stroke={strokeColor}
+                              strokeWidth={2}
+                              className="node-hover-halo"
+                              style={{ animationDelay: '0.55s' }}
+                            />
+                          </>
+                        )
                       ) : null}
                       <circle
                         r={NODE_RADIUS}
-                        fill={node.isRoot ? '#fef3c7' : '#ffffff'}
-                        stroke={strokeColor}
+                        fill={isAppleSkin ? 'transparent' : node.isRoot ? '#fef3c7' : '#ffffff'}
+                        stroke={isAppleSkin ? 'none' : strokeColor}
                         strokeWidth={node.isRoot ? 3 : 2.25}
                       />
+                      {isAppleSkin ? (
+                        <AppleGlassNodeOrb
+                          radius={NODE_RADIUS}
+                          accentColor={isHovered ? '#f59e0b' : node.isRoot ? strokeColor : undefined}
+                        />
+                      ) : null}
+                      {isHovered && longPress.pressingId !== node.id ? (
+                        <NodeHoldHintPill y={NODE_RADIUS + 20} isEn={isEn} />
+                      ) : null}
                       <text
                         x={0}
                         y={0}
@@ -623,7 +686,8 @@ export function LcrsView({
                         dominantBaseline="central"
                         fontSize={node.value.length > 4 ? 10 : 13}
                         fontWeight={700}
-                        fill="#0f172a"
+                        fill={isAppleSkin ? (isDark ? '#f8fafc' : '#0f172a') : '#0f172a'}
+                        className="pointer-events-none select-none"
                       >
                         {node.value.length > 6 ? `${node.value.slice(0, 5)}…` : node.value}
                       </text>
