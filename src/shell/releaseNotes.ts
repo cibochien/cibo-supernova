@@ -8,9 +8,23 @@ export interface ReleaseLogEntry {
 }
 
 /**
- * 精簡版全歷程更新日誌（v0.1.0 ～ v0.6.2），供設定中心直接查閱。
+ * 精簡版全歷程更新日誌（v0.1.0 ～ v0.7.0），供設定中心直接查閱。
  */
 export const RELEASE_NOTES: readonly ReleaseLogEntry[] = [
+  {
+    version: '0.7.0',
+    date: '2026-12-15',
+    titleZh: '受控自動化 AI 防作弊護欄 × 全站質感與手機端優化里程碑',
+    titleEn: 'Controlled AI Auto-Fix Guardrail · UI Polish & Mobile Optimization Milestone',
+    highlightsZh: [
+      '新增自動化 AI 優化防作弊驗證護欄（scripts/verify-autofix.mjs）與工作流整合，內建 P0 禁區鎖定、防作弊語法掃描、金鑰隔離與測試數量棘輪。',
+      '整合 v0.6.x 階段成果：預設深色模式、主題自適應向量圖示、手機端安全區與 60fps 優化、以及開發者監察報告 Top 10 最大檔案與離線健康快照。',
+    ],
+    highlightsEn: [
+      'Added anti-cheat guardrail script (scripts/verify-autofix.mjs) and workflow integration with P0 protected-path locks, cheat-syntax detection, key isolation, and test-count ratchet.',
+      'Consolidates v0.6.x polish: Dark Mode default, theme-aware vector icons, mobile safe-area & 60fps tuning, and Dev Inspector Top 10 files + offline health snapshot.',
+    ],
+  },
   {
     version: '0.6.2',
     date: '2026-12-15',

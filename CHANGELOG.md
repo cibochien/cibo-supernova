@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-15
+
+### Added
+- **受控自動化 AI 優化防作弊護欄（`scripts/verify-autofix.mjs`）**：整合於 `workflows/ai_autofix.toml`，內建 P0 永久禁區鎖定、維護／開發雙通道檔案數上限、防作弊語法掃描（禁止 `eslint-disable` / `@ts-ignore` / `any`）、金鑰隔離與 154 項 Vitest 測試數量棘輪。
+
 ## [0.6.2] - 2026-12-15
 
 ### Changed
