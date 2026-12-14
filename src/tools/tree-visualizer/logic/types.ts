@@ -63,11 +63,32 @@ export interface RandomTreeOptions {
 }
 
 export type TraversalOrder = 'preorder' | 'inorder' | 'postorder' | 'levelorder';
+export type TraversalRole = 'N' | 'L' | 'R';
+
+export interface NodeClassifyColor {
+  readonly stroke: string;
+  readonly fill: string;
+  readonly badge: string;
+}
+
+export type NestedTraversalToken =
+  | { readonly kind: 'open'; readonly key: string; readonly depth: number; readonly role: TraversalRole }
+  | { readonly kind: 'close'; readonly key: string; readonly depth: number; readonly role: TraversalRole }
+  | {
+      readonly kind: 'node';
+      readonly key: string;
+      readonly nodeId: string;
+      readonly value: string;
+      readonly stepIndex: number;
+      readonly role: TraversalRole;
+    };
 
 export interface TraversalStep {
   readonly nodeId: string;
   readonly value: string;
   readonly stepIndex: number;
+  readonly role?: TraversalRole;
+  readonly depth?: number;
 }
 
 export type TreePropertyKey =
