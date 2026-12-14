@@ -15,7 +15,11 @@ import { usePreferences } from '../../../shell/preferences';
 import { useSupernovaFitListener } from '../../../shell/supernovaEvents';
 import { playSoftSnap } from '../../../shell/sound';
 import { useLongPressEdit } from '../../../shell/useLongPressEdit';
-import { setGeneralTreeClipboard } from '../../../shell/treeClipboard';
+import {
+  consumePendingTreeImport,
+  setGeneralTreeClipboard,
+  TREE_IMPORT_READY_EVENT,
+} from '../../../shell/treeClipboard';
 import { PaneToolbarSlot, useWorkspacePane } from '../../../shell/workspacePane';
 import {
   addFreeTreeChild,
@@ -52,6 +56,7 @@ export function FreeTreeTool() {
   const longPress = useLongPressEdit();
 
   const [nodes, setNodes] = useState<readonly FreeTreeNode[]>(INITIAL_FREE_TREE_NODES);
+  const [pendingFitAfterImport, setPendingFitAfterImport] = useState<number>(0);
   const [viewport, setViewport] = useState({ x: 80, y: 40, scale: 1 });
   const [interactionMode, setInteractionMode] = useState<'select' | 'pan'>('select');
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -156,6 +161,37 @@ export function FreeTreeTool() {
   }, [fitToView]);
 
   useSupernovaFitListener(handleSupernovaAlign);
+
+  useEffect(() => {
+    const applyPendingImport = () => {
+      const pending = consumePendingTreeImport('free-tree');
+      if (!pending || pending.nodes.length === 0) return;
+      const seedNodes: FreeTreeNode[] = pending.nodes.map((node, idx) => ({
+        id: node.id,
+        label: node.label,
+        parentId: node.parentId,
+        x: (idx % 6) * 110,
+        y: Math.floor(idx / 6) * 90,
+      }));
+      setNodes(autoLayoutFreeTree(seedNodes));
+      setSelectedIds(new Set());
+      setStatusMessage(
+        isEn
+          ? `✨ Auto-rendered from ${pending.sourceLabelEn}!`
+          : `✨ 已從「${pending.sourceLabelZh}」一鍵匯入並自動排版！`,
+      );
+      setPendingFitAfterImport((n) => n + 1);
+    };
+    applyPendingImport();
+    window.addEventListener(TREE_IMPORT_READY_EVENT, applyPendingImport);
+    return () => window.removeEventListener(TREE_IMPORT_READY_EVENT, applyPendingImport);
+  }, [isEn]);
+
+  useEffect(() => {
+    if (pendingFitAfterImport === 0) return;
+    const rafId = window.requestAnimationFrame(() => fitToView());
+    return () => window.cancelAnimationFrame(rafId);
+  }, [pendingFitAfterImport, fitToView]);
 
   const handleCopyNodes = useCallback(() => {
     const targetNodes =

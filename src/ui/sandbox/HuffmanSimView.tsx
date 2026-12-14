@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   benchmarkHuffman,
   huffmanEngine,
   type HuffmanBenchMetrics,
+  type HuffmanSnapshot,
 } from '../../logic/sandbox/engines/huffmanCodec';
 import type { BenchmarkResult } from '../../logic/sandbox/types';
 import { ComplexityBadge } from './ComplexityBadge';
@@ -19,12 +20,21 @@ const PRESETS = [
   { labelZh: '單字元 "aaaa"', labelEn: '"aaaa"', text: 'aaaa' },
 ] as const;
 
-export function HuffmanSimView({ isEn }: { readonly isEn: boolean }) {
+export function HuffmanSimView({
+  isEn,
+  onSnapshotChange,
+}: {
+  readonly isEn: boolean;
+  readonly onSnapshotChange?: (snapshot: HuffmanSnapshot) => void;
+}) {
   const [text, setText] = useState<string>('supernova tree compression 🐋🐋');
   const [benchResult, setBenchResult] =
     useState<BenchmarkResult<HuffmanBenchMetrics> | null>(null);
 
   const snapshot = useMemo(() => huffmanEngine.simulate(text), [text]);
+  useEffect(() => {
+    onSnapshotChange?.(snapshot);
+  }, [onSnapshotChange, snapshot]);
   const utf8SavedPct = Math.round(snapshot.utf8SavingsRatio * 1000) / 10;
 
   return (

@@ -1,65 +1,70 @@
-import { useState } from 'react';
-import { huffmanEngine } from '../../../logic/sandbox/engines/huffmanCodec';
+import { useCallback, useRef, useState } from 'react';
+import { huffmanEngine, type HuffmanSnapshot } from '../../../logic/sandbox/engines/huffmanCodec';
+import { DEFAULT_AUTOCOMPLETE_WORDS } from '../../../logic/sandbox/engines/trieAutocomplete';
 import { SANDBOX_BRIDGES } from '../../../logic/sandbox/registry';
 import { usePreferences } from '../../../shell/preferences';
 import {
+  queuePendingTreeImport,
   serializeGeneralTreeToLcrsText,
-  setGeneralTreeClipboard,
-  type SharedGeneralTreeNode,
+  type TreeImportTargetTool,
 } from '../../../shell/treeClipboard';
 import { AutocompleteSimView } from '../../../ui/sandbox/AutocompleteSimView';
 import { BinaryTreeBridgeBanner } from '../../../ui/sandbox/BinaryTreeBridgeBanner';
 import { HuffmanSimView } from '../../../ui/sandbox/HuffmanSimView';
+import { extractHuffmanTreeNodes, extractTrieTreeNodes } from '../logic/extractSimTree';
 
 type AppSimTab = 'huffman' | 'autocomplete';
 
-function buildDemoTreeForClipboard(tab: AppSimTab): readonly SharedGeneralTreeNode[] {
-  if (tab === 'huffman') {
-    const snap = huffmanEngine.simulate('supernova tree');
-    if (snap.treeVisual.mode === 'tree') {
-      const parentByChild = new Map<string, string>();
-      for (const edge of snap.treeVisual.edges) {
-        const parts = edge.id.split('-');
-        const fromId = parts[0];
-        const toId = parts[2];
-        if (fromId && toId) parentByChild.set(toId, fromId);
-      }
-      return snap.treeVisual.nodes.map((node) => {
-        const idStr = String(node.id);
-        const label = node.isLeaf && node.char !== null ? `${node.char}(${node.freq})` : `f${node.freq}`;
-        return { id: idStr, label, parentId: parentByChild.get(idStr) ?? null };
-      });
-    }
-  }
-  return [
-    { id: 'r', label: 'ROOT', parentId: null },
-    { id: 'c1', label: '台', parentId: 'r' },
-    { id: 'c2', label: '北', parentId: 'c1' },
-    { id: 'c3', label: '101', parentId: 'c2' },
-    { id: 'c4', label: '車站', parentId: 'c2' },
-    { id: 'c5', label: '中', parentId: 'c1' },
-    { id: 'c6', label: '逢甲', parentId: 'c5' },
-  ];
-}
-
-function syncTreeAndJump(tab: AppSimTab, toolId: string): void {
-  const nodes = buildDemoTreeForClipboard(tab);
-  setGeneralTreeClipboard(nodes);
-  const { text } = serializeGeneralTreeToLcrsText(nodes);
-  if (text && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-    void navigator.clipboard.writeText(text).catch(() => {});
-  }
-  window.dispatchEvent(new CustomEvent('cbs:select-tool', { detail: { toolId } }));
-}
-
 /**
  * 第四個正式工具：應用層面模擬（無損文字壓縮 + 即時搜尋補全）。
- * 沿用全站液態玻璃與雙語設計語言，並支援將樹結構寫入共用剪貼簿後連動至其他工具。
+ * 沿用全站液態玻璃與雙語設計語言，並支援將當下即時生成的樹結構一鍵匯入並自動渲染於二元樹／自由多叉樹畫布。
  */
 export function AppSimulatorTool() {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
   const [activeTab, setActiveTab] = useState<AppSimTab>('huffman');
+
+  const huffmanSnapRef = useRef<HuffmanSnapshot | null>(null);
+  const trieStateRef = useRef<{
+    readonly dictionary: readonly string[];
+    readonly prefix: string;
+  }>({
+    dictionary: DEFAULT_AUTOCOMPLETE_WORDS,
+    prefix: '台北',
+  });
+
+  const handleHuffmanSnapshot = useCallback((snapshot: HuffmanSnapshot) => {
+    huffmanSnapRef.current = snapshot;
+  }, []);
+
+  const handleTrieState = useCallback(
+    (state: { readonly dictionary: readonly string[]; readonly prefix: string }) => {
+      trieStateRef.current = state;
+    },
+    [],
+  );
+
+  const handleImportToCanvas = (targetTool: TreeImportTargetTool) => {
+    const nodes =
+      activeTab === 'huffman'
+        ? extractHuffmanTreeNodes(
+            huffmanSnapRef.current ?? huffmanEngine.simulate('supernova tree compression 🐋🐋'),
+          )
+        : extractTrieTreeNodes(trieStateRef.current.dictionary, trieStateRef.current.prefix);
+
+    queuePendingTreeImport({
+      targetTool,
+      nodes,
+      sourceLabelZh: activeTab === 'huffman' ? 'Huffman 壓縮樹' : 'Trie 搜尋前綴樹',
+      sourceLabelEn: activeTab === 'huffman' ? 'Huffman Tree' : 'Trie Prefix Tree',
+    });
+
+    const { text } = serializeGeneralTreeToLcrsText(nodes);
+    if (text && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(text).catch(() => {});
+    }
+    window.dispatchEvent(new CustomEvent('cbs:select-tool', { detail: { toolId: targetTool } }));
+  };
 
   const activeBridge =
     activeTab === 'huffman'
@@ -95,34 +100,34 @@ export function AppSimulatorTool() {
           </button>
         </div>
 
-        {/* 跨工具資料連動：寫入共用樹剪貼簿＋系統剪貼簿並跳轉 */}
+        {/* 跨工具一鍵自動匯入渲染：帶出當下即時產生的樹並直接渲染上目標畫布 */}
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
           <span className="hidden text-zinc-400 sm:inline">
-            {isEn ? 'Send Tree →' : '帶出樹結構 →'}
+            {isEn ? 'Auto-Render Tree →' : '一鍵渲染至畫布 →'}
           </span>
           <button
             type="button"
-            onClick={() => syncTreeAndJump(activeTab, 'tree-visualizer')}
+            onClick={() => handleImportToCanvas('tree-visualizer')}
             title={
               isEn
-                ? 'Copies current tree to shared clipboard (LCRS paste-ready) and opens Binary Tree'
-                : '將目前樹結構寫入跨工具剪貼簿（可於 LCRS 直接貼上）並前往二元樹工具'
+                ? 'Automatically imports this live tree into Binary Tree (LCRS) and renders immediately'
+                : '將目前畫面即時生成的樹一鍵匯入二元樹（LCRS）並自動渲染'
             }
             className="rounded-full border border-emerald-200/90 bg-emerald-50/90 px-2.5 py-1 font-semibold text-emerald-900 transition hover:bg-emerald-100 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-200"
           >
-            {isEn ? '🌳 Carry to Binary Tree (LCRS)' : '🌳 帶入二元樹（LCRS 貼上）'}
+            {isEn ? '🌳 Render in Binary Tree (LCRS)' : '🌳 一鍵匯入二元樹（LCRS）'}
           </button>
           <button
             type="button"
-            onClick={() => syncTreeAndJump(activeTab, 'free-tree')}
+            onClick={() => handleImportToCanvas('free-tree')}
             title={
               isEn
-                ? 'Copies current tree to shared clipboard and opens Free General Tree'
-                : '將目前樹結構寫入跨工具剪貼簿並前往自由多叉樹'
+                ? 'Automatically imports this live tree into Free General Tree and auto-layouts'
+                : '將目前畫面即時生成的樹一鍵匯入自由多叉樹並自動排版渲染'
             }
             className="rounded-full border border-violet-200/90 bg-violet-50/90 px-2.5 py-1 font-semibold text-violet-900 transition hover:bg-violet-100 dark:border-violet-800/70 dark:bg-violet-950/60 dark:text-violet-200"
           >
-            {isEn ? '🌿 Carry to Free Tree' : '🌿 帶入自由多叉樹'}
+            {isEn ? '🌿 Render in Free Tree' : '🌿 一鍵匯入自由多叉樹'}
           </button>
         </div>
       </div>
@@ -134,9 +139,9 @@ export function AppSimulatorTool() {
       <div className="flex-1 overflow-y-auto px-4 py-4">
         <div className="mx-auto max-w-5xl">
           {activeTab === 'huffman' ? (
-            <HuffmanSimView isEn={isEn} />
+            <HuffmanSimView isEn={isEn} onSnapshotChange={handleHuffmanSnapshot} />
           ) : (
-            <AutocompleteSimView isEn={isEn} />
+            <AutocompleteSimView isEn={isEn} onStateChange={handleTrieState} />
           )}
         </div>
       </div>

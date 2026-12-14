@@ -3,8 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CanvasLegendBox } from '../../../shell/CanvasLegendBox';
 import { CanvasZoomBar } from '../../../shell/CanvasZoomBar';
 import {
+  consumePendingTreeImport,
   getGeneralTreeClipboard,
   serializeGeneralTreeToLcrsText,
+  TREE_IMPORT_READY_EVENT,
 } from '../../../shell/treeClipboard';
 import {
   AppleGlassNodeOrb,
@@ -84,6 +86,27 @@ export function LcrsView({
   const [rawText, setRawText] = useState<string>(LCRS_PRESETS[0]!.text);
   const [appliedText, setAppliedText] = useState<string>(LCRS_PRESETS[0]!.text);
   const [pasteNotice, setPasteNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    const applyPendingImport = () => {
+      const pending = consumePendingTreeImport('tree-visualizer');
+      if (!pending || pending.nodes.length === 0) return;
+      const { text } = serializeGeneralTreeToLcrsText(pending.nodes);
+      if (!text) return;
+      setRawText(text);
+      setAppliedText(text);
+      onStopPlaying();
+      onStageChange(0);
+      setPasteNotice(
+        isEn
+          ? `✨ Auto-rendered from ${pending.sourceLabelEn}!`
+          : `✨ 已從「${pending.sourceLabelZh}」一鍵匯入並自動渲染！`,
+      );
+    };
+    applyPendingImport();
+    window.addEventListener(TREE_IMPORT_READY_EVENT, applyPendingImport);
+    return () => window.removeEventListener(TREE_IMPORT_READY_EVENT, applyPendingImport);
+  }, [isEn, onStageChange, onStopPlaying]);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [viewport, setViewport] = useState({ x: 0, y: 0, scale: 1 });

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   autocompleteEngine,
   benchmarkAutocomplete,
@@ -35,13 +35,25 @@ const EVERYDAY_WORDS: readonly string[] = [
   '🐋whale',
 ];
 
-export function AutocompleteSimView({ isEn }: { readonly isEn: boolean }) {
+export function AutocompleteSimView({
+  isEn,
+  onStateChange,
+}: {
+  readonly isEn: boolean;
+  readonly onStateChange?: (state: {
+    readonly dictionary: readonly string[];
+    readonly prefix: string;
+  }) => void;
+}) {
   const [dictMode, setDictMode] = useState<'everyday' | 'cs'>('everyday');
   const [prefix, setPrefix] = useState<string>('台北');
   const [benchResult, setBenchResult] =
     useState<BenchmarkResult<AutocompleteBenchMetrics> | null>(null);
 
   const dictionary = dictMode === 'everyday' ? EVERYDAY_WORDS : DEFAULT_AUTOCOMPLETE_WORDS;
+  useEffect(() => {
+    onStateChange?.({ dictionary, prefix });
+  }, [onStateChange, dictionary, prefix]);
   const snapshot = useMemo(
     () =>
       autocompleteEngine.simulate({

@@ -7,6 +7,10 @@ import {
 import { HoldToClearButton } from '../../../shell/HoldToClearButton';
 import { usePreferences } from '../../../shell/preferences';
 import { useGlobalSpeedSync } from '../../../shell/supernovaEvents';
+import {
+  peekPendingTreeImport,
+  TREE_IMPORT_READY_EVENT,
+} from '../../../shell/treeClipboard';
 import { PaneToolbarSlot, useWorkspacePane } from '../../../shell/workspacePane';
 import { buildBinaryTreeFromLevelOrder } from '../logic/builder';
 import {
@@ -109,12 +113,23 @@ export function TreeVisualizerTool() {
     return typeof window === 'undefined' ? true : window.innerWidth >= 1024;
   });
   const [viewMode, setViewMode] = useState<'tree' | 'linked-list' | 'lcrs'>(() => {
+    if (peekPendingTreeImport('tree-visualizer')) return 'lcrs';
     if (initialPreset === 'lcrs') return 'lcrs';
     if (initialPreset === 'binary-pointers' || initialPreset === 'singly-flattened') {
       return 'linked-list';
     }
     return 'tree';
   });
+
+  useEffect(() => {
+    const onImportReady = () => {
+      if (peekPendingTreeImport('tree-visualizer')) {
+        setViewMode('lcrs');
+      }
+    };
+    window.addEventListener(TREE_IMPORT_READY_EVENT, onImportReady);
+    return () => window.removeEventListener(TREE_IMPORT_READY_EVENT, onImportReady);
+  }, []);
   const [linkedSubMode, setLinkedSubMode] = useState<LinkedSubMode>(() =>
     initialPreset === 'singly-flattened' ? 'singly-flattened' : 'binary-pointers',
   );

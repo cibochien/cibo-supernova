@@ -4,7 +4,19 @@ export interface SharedGeneralTreeNode {
   readonly parentId: string | null;
 }
 
+export type TreeImportTargetTool = 'tree-visualizer' | 'free-tree';
+
+export interface PendingTreeImport {
+  readonly targetTool: TreeImportTargetTool;
+  readonly nodes: readonly SharedGeneralTreeNode[];
+  readonly sourceLabelZh: string;
+  readonly sourceLabelEn: string;
+}
+
+export const TREE_IMPORT_READY_EVENT = 'cbs:tree-import-ready';
+
 let sharedGeneralTreeClipboard: readonly SharedGeneralTreeNode[] | null = null;
+let pendingTreeImport: PendingTreeImport | null = null;
 
 export function setGeneralTreeClipboard(nodes: readonly SharedGeneralTreeNode[]): void {
   sharedGeneralTreeClipboard = nodes.map((n) => ({
@@ -16,6 +28,46 @@ export function setGeneralTreeClipboard(nodes: readonly SharedGeneralTreeNode[])
 
 export function getGeneralTreeClipboard(): readonly SharedGeneralTreeNode[] | null {
   return sharedGeneralTreeClipboard;
+}
+
+export function queuePendingTreeImport(payload: PendingTreeImport): void {
+  const clonedNodes = payload.nodes.map((n) => ({
+    id: n.id,
+    label: n.label,
+    parentId: n.parentId,
+  }));
+  sharedGeneralTreeClipboard = clonedNodes;
+  pendingTreeImport = {
+    targetTool: payload.targetTool,
+    nodes: clonedNodes,
+    sourceLabelZh: payload.sourceLabelZh,
+    sourceLabelEn: payload.sourceLabelEn,
+  };
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent(TREE_IMPORT_READY_EVENT, {
+        detail: { targetTool: payload.targetTool },
+      }),
+    );
+  }
+}
+
+export function peekPendingTreeImport(targetTool: TreeImportTargetTool): PendingTreeImport | null {
+  if (!pendingTreeImport || pendingTreeImport.targetTool !== targetTool) {
+    return null;
+  }
+  return pendingTreeImport;
+}
+
+export function consumePendingTreeImport(
+  targetTool: TreeImportTargetTool,
+): PendingTreeImport | null {
+  if (!pendingTreeImport || pendingTreeImport.targetTool !== targetTool) {
+    return null;
+  }
+  const current = pendingTreeImport;
+  pendingTreeImport = null;
+  return current;
 }
 
 /**

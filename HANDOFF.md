@@ -12,14 +12,14 @@
   - 前端：`npm run verify`（`tsc --noEmit && eslint . && vitest run`）與 `npm run build`
   - Rust：`npm run verify:rust`（`cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml`）
 - **目前測試基線**：
-  - `npm run verify`：**30 個測試檔 / 133 項前端測試全數通過**，`tsc --noEmit` 零錯誤，`eslint .` 0 errors（既有 `max-lines` / `max-lines-per-function` 技術債 warnings 採漸進重構）。
+  - `npm run verify`：**32 個測試檔 / 137 項前端測試全數通過**，`tsc --noEmit` 零錯誤，`eslint .` 0 errors（既有 `max-lines` / `max-lines-per-function` 技術債 warnings 採漸進重構）。
   - `npm run verify:rust`：`cargo clippy --all-targets -- -D warnings` 零警告（`clippy 0.1.100` 實測支援 `src-tauri/clippy.toml` 之 `allow-unwrap-in-tests` / `allow-expect-in-tests` / `allow-panic-in-tests`），**3 項 Rust 單元測試全數通過**。
   - `npm run build`：生產建置通過。
 - **開發伺服器**：本機試玩可用 `npm run dev -- --port 5180`（避免與舊版快取或預設 `5173` 衝突）。
 
 ---
 
-## 2. 本階段已完成進度（尚未 commit）
+## 2. 本階段已完成進度（已分批整理提交至 `main`）
 
 ### A. 架構重構主線（對應 `REFACTOR_ROADMAP.md`）
 - **Phase 1（靜態治理）**：已強化 `GEMINI.md` 檔案體積指標，並於 `eslint.config.js` 加入 `max-lines` / `max-lines-per-function` 警示。
@@ -84,6 +84,11 @@
 - **極客指令列修復與魔法書中英切換特效**：修復 `CommandPaletteModal.tsx` 全局 `ESC` 關閉與極客主題不衝突快捷鍵（`/`、`Alt+1..4/T/E/H/S/L/W`）；新增 `LocaleMagicOverlay.tsx`（4 主題專屬字體與微量彩蛋點綴 + `playMagicBookLocaleSound` + `360ms` 文字過渡動畫）。
 - **第四工具「應用層面模擬」**：新增 `src/tools/app-simulator/`（收錄無損壓縮與即時搜尋補全），註冊於 `src/tools/registry.ts` 與 `src/shell/i18n.ts`，支援將樹結構寫入共用 `treeClipboard` 並連動至二元樹（LCRS）／自由多叉樹。
 
+### G. 系統監測開關對齊、開發者選項密碼鎖與應用模擬器一鍵自動渲染（2026-12-14）
+- **系統監測面板開關對齊**：統一 `DevOptionsSection.tsx`（自 `SettingsModal.tsx` 抽離）清單水平對齊，保留天藍色外框與底色，消除內縮變窄與按鈕右緣偏移；`SettingsModal.tsx` 同步瘦身至 374 行。
+- **開發者選項密碼鎖與過場動效**：新增 `src/shell/devLock.ts`（純 TS 加鹽＋2048 輪 SHA-256 拉伸雜湊＋常數時間比對＋`VITE_DEV_LOCK_HASH` 覆寫＋`sessionStorage` 分頁記憶，原始碼零明文密碼）、`src/shell/__tests__/devLock.test.ts`（WebCrypto FIPS 交叉驗證）與 `src/shell/DevOptionsSection.tsx`（SVG 鎖鉤彈開解鎖、上鎖扣合收合、錯誤左右搖晃與紅框提示）。
+- **應用層面模擬一鍵自動渲染**：新增純邏輯 `src/tools/app-simulator/logic/extractSimTree.ts`（與 `extractSimTree.test.ts`）即時萃取使用者當前輸入產生的 Huffman 樹／Trie 樹；擴充 `src/shell/treeClipboard.ts` 待匯入佇列與 `cbs:tree-import-ready` 事件，串接 `TreeVisualizerTool.tsx`、`LcrsView.tsx` 與 `FreeTreeTool.tsx`，點擊一鍵即跳轉並自動渲染／排版置中。
+
 ---
 1. **1 / 2 / 3 / 4 圖多工視窗系統**（`ToolboxShell.tsx`、`workspacePane.tsx`、`PaneEmptyPicker.tsx`）：支援拖曳分割、3/4 圖共用控制列投射、單一放大／最小化、純淨預覽與多視窗同步播放。
 2. **全視圖微互動與節點編輯**：Hover 浮動 `+` / `×`、呼吸跳動與光暈漣漪、根至懸停節點琥珀金路徑高亮、長按 2 秒蓄力編輯（`useLongPressEdit`）、跨視窗複製貼上。
@@ -110,10 +115,8 @@
 ---
 
 ## 6. 下一步優先目標
-1. **開發者選項上鎖機制（待定，移至下個聊天室規劃）**：評估是否將「開發者選項」上鎖；若要上鎖，採用**隱藏式密碼輸入**（密碼內容待使用者決定，嚴禁明文寫死機密於公開原始碼，可採雜湊比對或本機環境注入）。
-2. **應用層面模擬深化與跨工具直接匯入**：讓「應用層面模擬」帶出的霍夫曼樹／Trie 可直接在目標畫布一鍵自動渲染（而非僅經由剪貼簿貼上），並視需求將排行榜也加入正式工具。
-3. **瀏覽器實機視覺驗收與分批 Git Commit**：以 `npm run dev -- --port 5180` 實機確認所有未提交改動，分批整理 commit（或依 `RELEASE_GUIDE.md` 規劃發版）。
-4. **主線重構收尾**：詳見 `REFACTOR_ROADMAP.md` 與 `IDEAS_BACKLOG.md`（漸進拆解大型 UI 檔案，消除 `max-lines` warnings）。
+1. **瀏覽器實機視覺驗收與發版規劃**：以 `npm run dev -- --port 5180` 實機目視驗收開發者選項密碼鎖動效、應用模擬器一鍵自動渲染、圖論流光脈衝邊與全站液態玻璃，並依 `RELEASE_GUIDE.md` 規劃下一個正式版本（如 `v0.5.0`）。
+2. **主線重構收尾**：詳見 `REFACTOR_ROADMAP.md` 與 `IDEAS_BACKLOG.md`（漸進拆解大型 UI 檔案，消除 `max-lines` warnings）。
 
 ---
 
