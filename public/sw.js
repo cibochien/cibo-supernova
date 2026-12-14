@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cibo-supernova-v0.4.2';
+const CACHE_NAME = 'cibo-supernova-v0.5.0';
 const PRECACHE_URLS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {

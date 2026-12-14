@@ -11,6 +11,7 @@ import {
 import {
   AppleGlassNodeOrb,
   AppleLiquidRipple,
+  clipLineToCircleBoundary,
   NodeHoldHintPill,
   NodeLongPressRing,
 } from '../../../shell/AppleGlassNodeEffects';
@@ -538,16 +539,24 @@ export function LcrsView({
                     if (!from || !to) {
                       return null;
                     }
+                    const clipped = clipLineToCircleBoundary(
+                      from.x,
+                      from.y,
+                      to.x,
+                      to.y,
+                      NODE_RADIUS,
+                    );
+                    if (!clipped) return null;
                     const isFirstChild = edge.kind === 'first-child';
                     const isRemoved = stage === 2 && !isFirstChild;
                     const isPathEdge = lcrsHoverPath.edgeIds.has(edge.id);
                     return (
                       <line
                         key={edge.id}
-                        x1={from.x}
-                        y1={from.y}
-                        x2={to.x}
-                        y2={to.y}
+                        x1={clipped.x1}
+                        y1={clipped.y1}
+                        x2={clipped.x2}
+                        y2={clipped.y2}
                         stroke={isPathEdge ? '#f59e0b' : isFirstChild ? '#4f46e5' : '#94a3b8'}
                         strokeWidth={isPathEdge ? 4 : isFirstChild ? 3 : 2}
                         strokeDasharray={isRemoved ? '5 5' : undefined}
@@ -566,13 +575,21 @@ export function LcrsView({
                     if (!from || !to) {
                       return null;
                     }
+                    const clipped = clipLineToCircleBoundary(
+                      from.x,
+                      from.y,
+                      to.x,
+                      to.y,
+                      NODE_RADIUS,
+                    );
+                    if (!clipped) return null;
                     return (
                       <line
                         key={edge.id}
-                        x1={from.x}
-                        y1={from.y}
-                        x2={to.x}
-                        y2={to.y}
+                        x1={clipped.x1}
+                        y1={clipped.y1}
+                        x2={clipped.x2}
+                        y2={clipped.y2}
                         stroke="#f59e0b"
                         strokeWidth={3}
                         strokeLinecap="round"
@@ -589,15 +606,23 @@ export function LcrsView({
                     if (!from || !to) {
                       return null;
                     }
+                    const clipped = clipLineToCircleBoundary(
+                      from.x,
+                      from.y,
+                      to.x,
+                      to.y,
+                      NODE_RADIUS,
+                    );
+                    if (!clipped) return null;
                     const isLeft = edge.kind === 'first-child';
                     const isPathEdge = lcrsHoverPath.edgeIds.has(edge.id);
                     return (
                       <line
                         key={edge.id}
-                        x1={from.x}
-                        y1={from.y}
-                        x2={to.x}
-                        y2={to.y}
+                        x1={clipped.x1}
+                        y1={clipped.y1}
+                        x2={clipped.x2}
+                        y2={clipped.y2}
                         stroke={isPathEdge ? '#f59e0b' : isLeft ? '#4f46e5' : '#f59e0b'}
                         strokeWidth={isPathEdge ? 4.5 : 3}
                         strokeLinecap="round"

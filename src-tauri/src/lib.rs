@@ -1,5 +1,7 @@
+mod diagnostics;
 mod tree_core;
 
+use diagnostics::{format_diagnostic_report, install_panic_hook, ErrorCode};
 use serde::Serialize;
 use tree_core::{parse_tree_tokens, ParseTreeOutput};
 
@@ -29,6 +31,8 @@ fn parse_tree_tokens_rust(raw_text: String) -> ParseTreeOutput {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    install_panic_hook();
+
     let result = tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             get_runtime_info,
@@ -37,6 +41,7 @@ pub fn run() {
         .run(tauri::generate_context!());
 
     if let Err(err) = result {
-        eprintln!("error while running ai-kitchen-toolbox: {err}");
+        let report = format_diagnostic_report(ErrorCode::BootRuntimeInit, &err.to_string(), None);
+        eprintln!("{report}");
     }
 }

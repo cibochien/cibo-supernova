@@ -279,3 +279,30 @@ export function NodeHoldHintPill({
     </g>
   );
 }
+
+/**
+ * 將圓心至圓心的連線端點沿單位向量內縮至圓周外緣（O(1)），
+ * 避免 Apple 半透明液態玻璃節點內部透出底層連線；兩節點重疊時安全回傳 null。
+ */
+export function clipLineToCircleBoundary(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  radius: number,
+): { readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number } | null {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const dist = Math.hypot(dx, dy);
+  if (dist <= radius * 2) {
+    return null;
+  }
+  const ux = dx / dist;
+  const uy = dy / dist;
+  return {
+    x1: x1 + ux * radius,
+    y1: y1 + uy * radius,
+    x2: x2 - ux * radius,
+    y2: y2 - uy * radius,
+  };
+}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DevOptionsSection } from './DevOptionsSection';
 import { APP_VERSION } from './downloads';
+import { buildGithubIssueUrl, TROUBLESHOOTING_DOC_URL } from './errorCodes';
 import { DEFAULT_GLASS_DEPTH, usePreferences, type UiSkin } from './preferences';
 import { RELEASE_NOTES } from './releaseNotes';
 import { triggerStarlightEasterEgg } from './supernovaEvents';
@@ -309,10 +310,30 @@ export function SettingsModal({
           )}
         </div>
 
-        {/* 當前版本小字列（置於品牌鋼印正上方，鋼印維持最底層） */}
-        <div className="flex shrink-0 items-center justify-between border-t border-zinc-200/70 bg-white/60 px-5 py-1.5 font-mono text-[10px] text-zinc-400 dark:border-zinc-800/70 dark:bg-zinc-950/60 dark:text-zinc-500">
-          <span>{isEn ? 'Current Version' : '當前版本'}</span>
-          <span className="font-bold text-zinc-600 dark:text-zinc-300">v{APP_VERSION}</span>
+        {/* 當前版本與維運通道小字列（置於品牌鋼印正上方，鋼印維持最底層） */}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-zinc-200/70 bg-white/60 px-5 py-1.5 font-mono text-[10px] text-zinc-400 dark:border-zinc-800/70 dark:bg-zinc-950/60 dark:text-zinc-500">
+          <div className="flex items-center gap-2">
+            <span>{isEn ? 'Version' : '當前版本'}</span>
+            <span className="font-bold text-zinc-600 dark:text-zinc-300">v{APP_VERSION}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <a
+              href={TROUBLESHOOTING_DOC_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-zinc-700 hover:underline dark:hover:text-zinc-200"
+            >
+              {isEn ? 'Troubleshooting ↗' : '排查手冊 ↗'}
+            </a>
+            <a
+              href={buildGithubIssueUrl({ locale })}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-zinc-700 hover:underline dark:hover:text-zinc-200"
+            >
+              {isEn ? 'Report Issue ↗' : '問題回報 ↗'}
+            </a>
+          </div>
         </div>
 
         {/* 永遠固定於設定最下方的品牌鋼印與版權列 */}

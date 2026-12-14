@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AppleGlassNodeOrb,
   AppleLiquidRipple,
+  clipLineToCircleBoundary,
   NodeHoldHintPill,
   NodeLongPressRing,
 } from '../../../shell/AppleGlassNodeEffects';
@@ -471,8 +472,16 @@ export function TreeCanvas({
             data-export-content="true"
             transform={`translate(${viewport.x}, ${viewport.y}) scale(${viewport.scale})`}
           >
-            {/* 邊線層 */}
+            {/* 邊線層（端點內縮至節點圓周外緣，避免 Apple 液態玻璃節點內部透出底層線段） */}
             {layout.edges.map((edge) => {
+              const clipped = clipLineToCircleBoundary(
+                edge.x1,
+                edge.y1,
+                edge.x2,
+                edge.y2,
+                NODE_RADIUS,
+              );
+              if (!clipped) return null;
               const isOnPath =
                 displayOptions.showPathHighlight &&
                 hoveredPath.nodeIdSet.has(edge.fromId) &&
@@ -480,10 +489,10 @@ export function TreeCanvas({
               return (
                 <line
                   key={edge.id}
-                  x1={edge.x1}
-                  y1={edge.y1}
-                  x2={edge.x2}
-                  y2={edge.y2}
+                  x1={clipped.x1}
+                  y1={clipped.y1}
+                  x2={clipped.x2}
+                  y2={clipped.y2}
                   stroke={isOnPath ? '#f59e0b' : '#94a3b8'}
                   strokeWidth={isOnPath ? 3.5 : 2}
                   strokeLinecap="round"

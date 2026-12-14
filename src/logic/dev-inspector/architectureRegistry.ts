@@ -254,6 +254,7 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
     ],
     trackedPaths: [
       'src/shell/shell-parts/',
+      'src/shell/AppErrorBoundary.tsx',
       'src/shell/AppleGlassNodeEffects.tsx',
       'src/shell/BeginnerTip.tsx',
       'src/shell/ButtonLabModal.tsx',
@@ -279,6 +280,7 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
       'src/shell/ToolboxShell.tsx',
       'src/shell/devLock.ts',
       'src/shell/downloads.ts',
+      'src/shell/errorCodes.ts',
       'src/shell/exportSimpleSvg.ts',
       'src/shell/i18n.ts',
       'src/shell/nativeBridge.ts',
@@ -381,7 +383,7 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
         },
       },
     ],
-    trackedPaths: ['src-tauri/src/main.rs'],
+    trackedPaths: ['src-tauri/src/main.rs', 'src-tauri/src/diagnostics.rs'],
   },
   {
     id: 'dev-inspector',

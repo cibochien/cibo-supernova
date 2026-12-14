@@ -7,13 +7,13 @@
 ---
 
 ## 1. 目前專案狀態與驗證基線
-- **版本**：`v0.4.2`（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Tauri）
+- **版本**：`v0.5.0`（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Tauri）
 - **驗證指令**：
   - 前端：`npm run verify`（`tsc --noEmit && eslint . && vitest run`）與 `npm run build`
   - Rust：`npm run verify:rust`（`cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml`）
 - **目前測試基線**：
-  - `npm run verify`：**33 個測試檔 / 142 項前端測試全數通過**，`tsc --noEmit` 零錯誤，`eslint .` 0 errors（既有 `max-lines` / `max-lines-per-function` 技術債 warnings 採漸進重構）。
-  - `npm run verify:rust`：`cargo clippy --all-targets -- -D warnings` 零警告（`clippy 0.1.100` 實測支援 `src-tauri/clippy.toml` 之 `allow-unwrap-in-tests` / `allow-expect-in-tests` / `allow-panic-in-tests`），**3 項 Rust 單元測試全數通過**。
+  - `npm run verify`：**34 個測試檔 / 145 項前端測試全數通過**，`tsc --noEmit` 零錯誤，`eslint .` 0 errors（既有 `max-lines` / `max-lines-per-function` 技術債 warnings 採漸進重構）。
+  - `npm run verify:rust`：`cargo clippy --all-targets -- -D warnings` 零警告（`clippy 0.1.100` 實測支援 `src-tauri/clippy.toml` 之 `allow-unwrap-in-tests` / `allow-expect-in-tests` / `allow-panic-in-tests`），**5 項 Rust 單元測試全數通過**。
   - `npm run build`：生產建置通過。
 - **開發伺服器**：本機試玩可用 `npm run dev -- --port 5180`（避免與舊版快取或預設 `5173` 衝突）。
 
@@ -94,6 +94,12 @@
 - **液態玻璃拉桿強化與密碼提示詞**：`--glass-depth` 同步聯動 `blur(4px→34px)` 與飽和度，`SettingsModal.tsx` 新增彩色底紋即時玻璃預覽條與鋼印上方當前版本小字；`DevOptionsSection.tsx` 密碼錯誤 3 次顯示提示詞；`ShellTopBar.tsx` 與 `ShellSidebar.tsx` 集中顯示 `v{APP_VERSION}`；`InstallCenterModal.tsx` Linux Logo 換為經典企鵝（Tux）。
 - **懸浮播放／暫停膠囊收斂**：`FloatingPlayPausePill.tsx` 回歸定點右下角（移除拖曳複雜度），僅於離開播放頁籤且播放中／暫停於中途顯示；切回播放頁籤時以 `190ms` 純 GPU 水滴動畫斜向左上吸入播放列；純淨預覽模式縮為低透明小圓點、滑鼠靠近展開。
 
+### I. Phase 3+ 全平台打包優化、結構化錯誤碼與維運通道（2026-12-14）
+- **全平台安裝與打包優化（`src-tauri/tauri.conf.json`）**：補齊 `copyright`、`category: "Education"`、中英文描述；設定 macOS `minimumSystemVersion: "10.15"` 與 DMG 視窗拖曳引導（`660×400`、`appPosition` → `applicationFolderPosition`）；設定 Windows NSIS `installMode: "currentUser"`（免管理員權限、克制式連動）、繁中／英文／簡中語系選擇與 `lzma` 壓縮；設定 Linux `.deb` `section: "education"`。
+- **Rust Panic Hook 與脫敏診斷（`src-tauri/src/diagnostics.rs`、`src-tauri/src/lib.rs`）**：實作 `ErrorCode`（`CS-BOOT-001`、`CS-CORE-001`）、Unix/Windows 本機使用者路徑脫敏 `sanitize_diagnostic_text` 與全域 `install_panic_hook()`（正式路徑零 `unwrap`/`expect`/`panic`，附 2 項 Rust 單元測試）。
+- **前端全域 ErrorBoundary 與脫敏回報通道（`src/shell/errorCodes.ts`、`src/shell/AppErrorBoundary.tsx`、`src/App.tsx`、`src/shell/SettingsModal.tsx`）**：統一錯誤碼字典（`CS-BOOT-*`、`CS-CORE-*`、`CS-UI-*`）、本機路徑／Email／Token 脫敏與 GitHub Issues 預填連結產生器（附 3 項 Vitest 測試）；於設定底部與救援畫面接入「排查手冊 ↗」與「問題回報 ↗」，並同步登記至 `architectureRegistry.ts` 維持 `DRIFT_WARNINGS: CLEAN`。
+- **排查手冊與發版前隱私掃描**：新增 `docs/TROUBLESHOOTING.md`（涵蓋全平台未簽章引導、WebView2/FUSE 排查、錯誤碼速查與乾淨反安裝）；全倉本機路徑外洩掃描通過（零真實路徑外洩）。
+
 ---
 1. **1 / 2 / 3 / 4 圖多工視窗系統**（`ToolboxShell.tsx`、`workspacePane.tsx`、`PaneEmptyPicker.tsx`）：支援拖曳分割、3/4 圖共用控制列投射、單一放大／最小化、純淨預覽與多視窗同步播放。
 2. **全視圖微互動與節點編輯**：Hover 浮動 `+` / `×`、呼吸跳動與光暈漣漪、根至懸停節點琥珀金路徑高亮、長按 2 秒蓄力編輯（`useLongPressEdit`）、跨視窗複製貼上。
@@ -120,9 +126,8 @@
 ---
 
 ## 6. 下一步優先目標（新聊天室接續）
-1. **全平台安裝體驗、打包優化與維運通道（Phase 3+）**：完整 Checklist 見 `IDEAS_BACKLOG.md`（`src-tauri/Cargo.toml` release profile 壓縮、單一主視覺 `tauri icon` 全平台圖示、DMG/NSIS/Linux 安裝體驗、Rust Panic Hook + React ErrorBoundary 錯誤碼 `CS-BOOT/CORE/UI-*`、`docs/TROUBLESHOOTING.md`、脫敏 GitHub Issues 回報接口）。
-2. **正式發佈 `v0.5.0`（於打包完成後執行）**：嚴格依 `RELEASE_GUIDE.md` 同步 6 處版本與日誌，並於發佈前做**完整敏感資料／本機路徑外洩總審核**（開發者工具維持不切 lazy 方便展示）。
-3. **主線重構與程式碼長度維護**：詳見 `REFACTOR_ROADMAP.md` 與 `IDEAS_BACKLOG.md`（定期巡檢並拆解超過 400 行的大型檔案，消除 `max-lines` warnings，防止演化成難以維護的程式碼）。
+1. **後續修正與功能迭代統一以 `v0.5.1` 發版**：於 `v0.5.0` CI 產出全平台資產後，於乾淨環境實測下載、安裝、啟動與反安裝；注意**開發人員選項相關內容不寫入更新日誌**。
+2. **主線重構與程式碼長度維護**：詳見 `REFACTOR_ROADMAP.md` 與 `IDEAS_BACKLOG.md`（定期巡檢並拆解超過 400 行的大型檔案，消除 `max-lines` warnings，防止演化成難以維護的程式碼）。
 
 ---
 

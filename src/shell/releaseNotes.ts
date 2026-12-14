@@ -8,9 +8,29 @@ export interface ReleaseLogEntry {
 }
 
 /**
- * 精簡版全歷程更新日誌（v0.1.0 ～ v0.4.0），供設定中心直接查閱。
+ * 精簡版全歷程更新日誌（v0.1.0 ～ v0.5.0），供設定中心直接查閱。
  */
 export const RELEASE_NOTES: readonly ReleaseLogEntry[] = [
+  {
+    version: '0.5.0',
+    date: '2026-12-14',
+    titleZh: '應用層面模擬 × 液態玻璃美學 × 全平台安裝與維運大改版',
+    titleEn: 'App Simulator · Liquid Glass Redesign · Cross-Platform Polish',
+    highlightsZh: [
+      '全新第四工具「應用層面模擬」：收錄 Huffman 無損壓縮與 Trie 即時搜尋補全，並支援一鍵將樹匯入二元樹（LCRS）或自由多叉樹自動渲染。',
+      'Apple 主題全視圖升級液態玻璃節點（磁吸流光、暖橘水波紋、亮綠長按讀秒圈），連線精準止於節點外緣不透線；系統設定新增玻璃深淺即時預覽拉桿。',
+      '新增深淺色流光／日出過場、魔法書中英切換動畫，以及各主題實用彩蛋（Linear ⌘K 指令列、Swiss 齒輪調速、經典 Slate 講義白紙模式）。',
+      '二元樹新增 NLR／層級著色與動態聚焦子樹；圖論支援課本記法 (v, a) / <v, a> 一鍵生圖與拉線接點；補齊跨工具複製貼上、規則定義卡與懸浮播放膠囊。',
+      '優化 macOS DMG、Windows NSIS 多語免管理員安裝與 Linux 套件設定，並內建錯誤碼救援畫面、排查手冊與強制脫敏問題回報入口。',
+    ],
+    highlightsEn: [
+      'New 4th tool "App Simulator" featuring interactive Huffman compression and Trie autocomplete with one-click export & auto-render to LCRS / Free Tree.',
+      'Upgraded Apple theme nodes to refractive Liquid Glass across all views with circle-clipped edges (zero bleed-through) and a live glass-depth slider in Settings.',
+      'Added theme-aware dark/light transitions, magic-book locale switching, and theme delights (Linear ⌘K Command Palette, Swiss gear speed dial, Classic exam-paper mode).',
+      'Added Binary Tree NLR/level coloring & subtree focus, Graph textbook edge notation (v, a) / <v, a> & drag-to-connect handles, cross-tool copy/paste, rule cards, and floating playback pill.',
+      'Polished macOS DMG, multilingual Windows NSIS (current-user), and Linux bundles, plus structured error-code recovery, troubleshooting guide, and sanitized issue reporting.',
+    ],
+  },
   {
     version: '0.4.2',
     date: '2026-12-08',

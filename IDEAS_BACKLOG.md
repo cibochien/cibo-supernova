@@ -26,20 +26,20 @@
 打造「輕量打包、安裝直覺、出錯有碼可查、克制系統連動」的全平台桌面端發行體驗，並預留低成本問題回報入口。
 
 ### 核心項目 Checklist
-- [ ] **打包壓縮優化**：調整 `src-tauri/Cargo.toml` release profile（`lto`、`strip`、`opt-level`），記錄優化前後各平台安裝檔體積（禁用 UPX 防防毒誤報）。
-- [ ] **Logo 全平台適配**：建立單一高解析主視覺源檔（確保 16px 辨識度與 macOS Dock 安全留白），透過 `tauri icon` 統一產出全平台圖示。
-- [ ] **全平台人性化安裝介面**：
-  - [ ] macOS：客製化 DMG 視窗背景與拖曳引導。
-  - [ ] Windows：設定 NSIS 安裝精靈圖示、品牌橫幅與中文／英文語系。
-  - [ ] Linux：產出 AppImage / `.deb` 並驗證桌面項目（`.desktop`）圖示正常。
-- [ ] **克制式系統連動原則**：僅提供標準安裝、捷徑與乾淨反安裝；嚴禁開機自啟、背景常駐與侵入式系統修改。
-- [ ] **結構化錯誤碼與排查手冊**：
-  - [ ] 實作 Rust Panic Hook 與 React 全域 ErrorBoundary，統一對映錯誤碼（`CS-BOOT-*`、`CS-CORE-*`、`CS-UI-*`）。
-  - [ ] 撰寫 `docs/TROUBLESHOOTING.md`（涵蓋未簽章首次開啟引導、WebView2 缺失、各錯誤碼對應解法）。
-- [ ] **Feedback 回報通道（先預留接口，完整後端擱置）**：
-  - [ ] 於設定／錯誤畫面預留「問題回報」入口，先行串接 GitHub Issues 預填連結（僅帶入版本、OS、錯誤碼，強制脫敏）。
+- [x] **打包壓縮優化**：`src-tauri/Cargo.toml` release profile 已啟用 `opt-level = "s"`、`lto = true`、`codegen-units = 1`、`panic = "abort"`、`strip = true`（禁用 UPX 防防毒誤報），NSIS 啟用 `compression = "lzma"`。
+- [x] **Logo 全平台適配**：以 `public/icon.svg` 主視覺由 `tauri icon` 產出全平台圖示（`32x32`、`128x128`、`128x128@2x`、`icon.icns`、`icon.ico`、`android/`、`ios/`）。
+- [x] **全平台人性化安裝介面**：
+  - [x] macOS：設定 `minimumSystemVersion = "10.15"`、`copyright` 與 DMG 視窗尺寸／拖曳座標引導（`windowSize: 660x400`、`appPosition` → `applicationFolderPosition`）。
+  - [x] Windows：設定 NSIS `installMode = "currentUser"`、`languages = ["TradChinese", "English", "SimpChinese"]`、`displayLanguageSelector = true`、`compression = "lzma"`。
+  - [x] Linux：產出 AppImage / `.deb`，設定 `category = "Education"` 與 `deb.section = "education"` / `priority = "optional"`。
+- [x] **克制式系統連動原則**：僅提供標準安裝、捷徑與乾淨反安裝；嚴禁開機自啟、背景常駐與侵入式系統修改（載明於 `docs/TROUBLESHOOTING.md`）。
+- [x] **結構化錯誤碼與排查手冊**：
+  - [x] 實作 Rust Panic Hook（`src-tauri/src/diagnostics.rs`）與 React 全域 ErrorBoundary（`src/shell/AppErrorBoundary.tsx`），統一對映錯誤碼（`CS-BOOT-*`、`CS-CORE-*`、`CS-UI-*`）。
+  - [x] 撰寫 `docs/TROUBLESHOOTING.md`（涵蓋未簽章首次開啟引導、WebView2 缺失、各錯誤碼對應解法與乾淨反安裝）。
+- [x] **Feedback 回報通道（先預留接口，完整後端擱置）**：
+  - [x] 於系統設定底部與錯誤救援畫面預留「排查手冊」與「問題回報」入口，串接 GitHub Issues 預填連結（`src/shell/errorCodes.ts`，僅帶入版本、平台摘要、錯誤碼與強制脫敏摘要）。
   - [ ] 待使用者規模擴大後，再評估是否接入獨立後端或第三方回報服務。
 
 ### 發布前驗收閘門（取代「零 Bug」口頭目標）
-- [ ] `npm run verify` 與 `npm run verify:rust` 全數 exit 0。
-- [ ] 於乾淨環境（無開發工具鏈）實測下載、安裝、啟動、核心操作與完整反安裝。
+- [x] `npm run verify`、`npm run verify:rust` 與 `npm run build` 全數 exit 0。
+- [ ] 於乾淨環境（無開發工具鏈）實測下載、安裝、啟動、核心操作與完整反安裝（待 `v0.5.0` CI 產出資產後實測）。

@@ -8,6 +8,7 @@ import { RuleViolationBanner } from '../../../shell/RuleViolationBanner';
 import {
   AppleGlassNodeOrb,
   AppleLiquidRipple,
+  clipLineToCircleBoundary,
   NodeHoldHintPill,
   NodeLongPressRing,
 } from '../../../shell/AppleGlassNodeEffects';
@@ -809,19 +810,27 @@ export function FreeTreeTool() {
               data-export-content="true"
               transform={`translate(${viewport.x}, ${viewport.y}) scale(${viewport.scale})`}
             >
-              {/* 連線層 */}
+              {/* 連線層（端點內縮至節點圓周外緣，避免半透明玻璃節點內部透線） */}
               {nodes.map((node) => {
                 if (!node.parentId) return null;
                 const parent = nodeMap.get(node.parentId);
                 if (!parent) return null;
+                const clipped = clipLineToCircleBoundary(
+                  parent.x,
+                  parent.y,
+                  node.x,
+                  node.y,
+                  NODE_RADIUS,
+                );
+                if (!clipped) return null;
                 const isPathEdge = hoverPathSet.has(node.id) && hoverPathSet.has(parent.id);
                 return (
                   <line
                     key={`edge-${parent.id}-${node.id}`}
-                    x1={parent.x}
-                    y1={parent.y}
-                    x2={node.x}
-                    y2={node.y}
+                    x1={clipped.x1}
+                    y1={clipped.y1}
+                    x2={clipped.x2}
+                    y2={clipped.y2}
                     stroke={isPathEdge ? '#f59e0b' : '#94a3b8'}
                     strokeWidth={isPathEdge ? 3.5 : 2.25}
                     strokeLinecap="round"
