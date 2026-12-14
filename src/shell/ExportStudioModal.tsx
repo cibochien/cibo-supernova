@@ -85,11 +85,11 @@ export function ExportStudioModal({ open, panes, onClose }: ExportStudioModalPro
       aria-modal="true"
       aria-label={isEn ? 'Export Images' : '匯出圖片'}
       onClick={onClose}
-      className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-4 backdrop-blur-xs"
+      className="cbs-modal-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-4 backdrop-blur-sm"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-modal-spring w-full max-w-md overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-950"
+        className="cbs-modal-sheet-enter w-full max-w-md overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-950"
       >
         {/* 頂部標題 */}
         <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">

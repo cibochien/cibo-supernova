@@ -1,5 +1,6 @@
 export const MIN_SPEED_MS = 80;
 export const MAX_SPEED_MS = 1600;
+export const DEFAULT_SPEED_MS = 550;
 const SPEED_STEP_MS = 100;
 
 /**

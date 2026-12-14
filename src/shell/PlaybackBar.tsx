@@ -1,6 +1,6 @@
 import { PlayPauseButton } from './PlayPauseButton';
 import { usePreferences } from './preferences';
-import { formatSpeedMultiplier, MAX_SPEED_MS, MIN_SPEED_MS } from './playbackSpeed';
+import { DEFAULT_SPEED_MS, formatSpeedMultiplier, MAX_SPEED_MS, MIN_SPEED_MS } from './playbackSpeed';
 
 export interface PlaybackBarProps {
   readonly contextLabel: string;
@@ -54,8 +54,9 @@ export function PlaybackBar({
   onSkipToEnd,
   extraAction,
 }: PlaybackBarProps) {
-  const { locale } = usePreferences();
+  const { locale, uiSkin } = usePreferences();
   const isEn = locale === 'en';
+  const isClassic = uiSkin === 'default';
   const hasSteps = totalSteps > 0;
 
   return (
@@ -134,45 +135,71 @@ export function PlaybackBar({
 
       {/* 音效音量拉條與動態速度拉條（同時連動步驟間隔與 CSS 動作時長） */}
       <div className="flex flex-wrap items-center gap-1.5 text-slate-600 sm:ml-auto">
-        <button
-          type="button"
-          onClick={onToggleSound}
-          className={`rounded-md border px-2 py-0.5 text-xs font-semibold transition ${
+        <div
+          className={`liquid-glass-soft inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 transition ${
             soundEnabled
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-              : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700'
+              ? 'ring-1 ring-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+              : 'ring-1 ring-rose-400/40 text-rose-600 dark:text-rose-400'
           }`}
         >
-          {soundEnabled ? (isEn ? '🔊 Sound On' : '🔊 音效開') : isEn ? '🔇 Muted' : '🔇 靜音'}
-        </button>
-        {soundEnabled ? (
-          <input
-            type="range"
-            aria-label={isEn ? 'Sound volume' : '音效音量'}
-            min={0.1}
-            max={1}
-            step={0.1}
-            value={soundVolume}
-            onChange={(event) => onSoundVolumeChange(Number(event.target.value))}
-            className="w-14 accent-emerald-600"
-            title={
-              isEn
-                ? `Volume ${Math.round(soundVolume * 100)}%`
-                : `音量 ${Math.round(soundVolume * 100)}%`
-            }
-          />
-        ) : null}
+          <button
+            type="button"
+            onClick={onToggleSound}
+            className="inline-flex items-center gap-1 rounded-full px-1 py-0.5 text-[11px] font-bold transition hover:opacity-85"
+          >
+            {isClassic ? (
+              <span aria-hidden="true">{soundEnabled ? '🔊' : '🔇'}</span>
+            ) : soundEnabled ? (
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M2.5 6.2h2.8L9 3v10L5.3 9.8H2.5z" />
+                <path d="M11.6 5.5a3.5 3.5 0 0 1 0 5" />
+                <path d="M13.5 3.8a6 6 0 0 1 0 8.4" />
+              </svg>
+            ) : (
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M2.5 6.2h2.8L9 3v10L5.3 9.8H2.5z" />
+                <path d="M11.5 6l3 4M14.5 6l-3 4" />
+              </svg>
+            )}
+            <span>{soundEnabled ? (isEn ? 'Sound' : '音效') : isEn ? 'Muted' : '靜音'}</span>
+          </button>
+          {soundEnabled ? (
+            <input
+              type="range"
+              aria-label={isEn ? 'Sound volume' : '音效音量'}
+              min={0.1}
+              max={1}
+              step={0.1}
+              value={soundVolume}
+              onChange={(event) => onSoundVolumeChange(Number(event.target.value))}
+              className="h-1.5 w-14 cursor-pointer accent-emerald-600"
+              title={
+                isEn
+                  ? `Volume ${Math.round(soundVolume * 100)}%`
+                  : `音量 ${Math.round(soundVolume * 100)}%`
+              }
+            />
+          ) : null}
+        </div>
 
         <div
-          className="flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-0.5"
+          className="liquid-glass-soft inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5"
           title={
             isEn
               ? 'Drag or press ↑ / ↓ anytime to adjust animation speed'
               : '播放中可隨時拖曳或按 ↑ / ↓ 動態調整動畫速度與動作快慢'
           }
         >
-          <span className="text-[11px] font-semibold text-slate-500">
-            {isEn ? 'Speed' : '動畫速度'}
+          {isClassic ? (
+            <span aria-hidden="true" className="text-[11px]">⚡</span>
+          ) : (
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="text-indigo-500 dark:text-indigo-400" aria-hidden="true">
+              <path d="M3 11.5a5.5 5.5 0 1 1 10 0" />
+              <path d="M8 10.5l2.6-3.2" />
+            </svg>
+          )}
+          <span className="hidden text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 sm:inline">
+            {isEn ? 'Speed' : '速度'}
           </span>
           <input
             type="range"
@@ -184,14 +211,23 @@ export function PlaybackBar({
             onChange={(event) =>
               onSpeedChange(MAX_SPEED_MS + MIN_SPEED_MS - Number(event.target.value))
             }
-            className="w-24 accent-indigo-600"
+            className="h-1.5 w-20 cursor-pointer accent-indigo-600 sm:w-24"
           />
-          <span className="min-w-[38px] text-right font-mono text-[11px] font-bold text-indigo-700">
+          <button
+            type="button"
+            onClick={() => onSpeedChange(DEFAULT_SPEED_MS)}
+            title={isEn ? 'Click to reset speed to 1x' : '點擊重設速度為 1x'}
+            className={`min-w-[38px] rounded-full px-1 text-right font-mono text-[11px] font-bold tabular-nums transition ${
+              speedMs === DEFAULT_SPEED_MS
+                ? 'text-indigo-700 dark:text-indigo-300'
+                : 'bg-indigo-100/80 text-indigo-700 hover:bg-indigo-200/80 dark:bg-indigo-900/50 dark:text-indigo-200 dark:hover:bg-indigo-800/70'
+            }`}
+          >
             {formatSpeedMultiplier(speedMs)}
-          </span>
+          </button>
         </div>
 
-        <span className="min-w-[46px] text-right font-mono text-xs font-semibold text-slate-500">
+        <span className="min-w-[46px] text-right font-mono text-xs font-semibold tabular-nums text-slate-500">
           {currentIndex >= 0 ? `${currentIndex + 1}/${totalSteps}` : `0/${totalSteps}`}
         </span>
       </div>

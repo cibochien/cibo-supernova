@@ -236,3 +236,187 @@ export function playLayeredUiSound(layer: UiSoundLayer, volume = 0.7): void {
     playUiClick(volume);
   }
 }
+
+/**
+ * 零外部音檔合成「深空超新星鯨魚低鳴」：
+ * 透過主頻滑音（148Hz → 188Hz → 90Hz → 116Hz → 72Hz）、次低頻共鳴與柔和泛音，
+ * 搭配低通濾波器掃頻，營造空靈深邃的星際鯨吟（約 3.4 秒，O(1) 資源）。
+ */
+export function playWhaleSong(volume = 0.75): void {
+  if (volume <= 0) {
+    return;
+  }
+  const ctx = getAudioContext();
+  if (!ctx) {
+    return;
+  }
+
+  const now = ctx.currentTime;
+  const v = Math.min(1, Math.max(0, volume));
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.Q.setValueAtTime(3.4, now);
+  filter.frequency.setValueAtTime(220, now);
+  filter.frequency.exponentialRampToValueAtTime(560, now + 0.55);
+  filter.frequency.exponentialRampToValueAtTime(210, now + 2.4);
+  filter.frequency.exponentialRampToValueAtTime(140, now + 3.4);
+
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.0001, now);
+  master.gain.linearRampToValueAtTime(0.2 * v, now + 0.42);
+  master.gain.setValueAtTime(0.18 * v, now + 1.45);
+  master.gain.linearRampToValueAtTime(0.14 * v, now + 2.35);
+  master.gain.exponentialRampToValueAtTime(0.0001, now + 3.45);
+
+  filter.connect(master);
+  master.connect(ctx.destination);
+
+  // 主鯨鳴聲線（溫潤三角波）
+  const mainOsc = ctx.createOscillator();
+  mainOsc.type = 'triangle';
+  mainOsc.frequency.setValueAtTime(144, now);
+  mainOsc.frequency.exponentialRampToValueAtTime(188, now + 0.52);
+  mainOsc.frequency.exponentialRampToValueAtTime(92, now + 1.75);
+  mainOsc.frequency.exponentialRampToValueAtTime(118, now + 2.4);
+  mainOsc.frequency.exponentialRampToValueAtTime(72, now + 3.4);
+  mainOsc.connect(filter);
+
+  // 深海胸腔次低頻共鳴（0.5x 正弦波）
+  const subOsc = ctx.createOscillator();
+  const subGain = ctx.createGain();
+  subOsc.type = 'sine';
+  subGain.gain.setValueAtTime(0.55, now);
+  subOsc.frequency.setValueAtTime(72, now);
+  subOsc.frequency.exponentialRampToValueAtTime(94, now + 0.52);
+  subOsc.frequency.exponentialRampToValueAtTime(46, now + 1.75);
+  subOsc.frequency.exponentialRampToValueAtTime(59, now + 2.4);
+  subOsc.frequency.exponentialRampToValueAtTime(36, now + 3.4);
+  subOsc.connect(subGain);
+  subGain.connect(filter);
+
+  // 星際空靈泛音（2.01x 微微失諧正弦波）
+  const shimmerOsc = ctx.createOscillator();
+  const shimmerGain = ctx.createGain();
+  shimmerOsc.type = 'sine';
+  shimmerGain.gain.setValueAtTime(0.16, now);
+  shimmerOsc.frequency.setValueAtTime(290, now);
+  shimmerOsc.frequency.exponentialRampToValueAtTime(378, now + 0.52);
+  shimmerOsc.frequency.exponentialRampToValueAtTime(185, now + 1.75);
+  shimmerOsc.frequency.exponentialRampToValueAtTime(237, now + 2.4);
+  shimmerOsc.frequency.exponentialRampToValueAtTime(145, now + 3.4);
+  shimmerOsc.connect(shimmerGain);
+  shimmerGain.connect(filter);
+
+  mainOsc.start(now);
+  subOsc.start(now);
+  shimmerOsc.start(now);
+  mainOsc.stop(now + 3.5);
+  subOsc.stop(now + 3.5);
+  shimmerOsc.stop(now + 3.5);
+}
+
+/**
+ * 走訪完成／搜尋命中專用「星耀大九和弦完成音效」：
+ * 暖厚基音（C4 三角波）疊加清脆上升琶音（C5 → E5 → G5 → B5 → D6），
+ * 提供極強且清澈的「任務完成回饋感」（零外部音檔、O(1) 資源）。
+ */
+export function playCompletionChime(volume = 0.8): void {
+  if (volume <= 0) {
+    return;
+  }
+  const ctx = getAudioContext();
+  if (!ctx) {
+    return;
+  }
+
+  const now = ctx.currentTime;
+  const v = Math.min(1, Math.max(0, volume));
+
+  // 溫潤底層共鳴基音（C4）
+  const padOsc = ctx.createOscillator();
+  const padGain = ctx.createGain();
+  padOsc.type = 'triangle';
+  padOsc.frequency.setValueAtTime(261.63, now);
+  padGain.gain.setValueAtTime(0.0001, now);
+  padGain.gain.linearRampToValueAtTime(0.14 * v, now + 0.03);
+  padGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
+  padOsc.connect(padGain);
+  padGain.connect(ctx.destination);
+  padOsc.start(now);
+  padOsc.stop(now + 0.8);
+
+  // 清亮上升星光琶音（C5 → E5 → G5 → B5 → D6）
+  const notes = [523.25, 659.25, 783.99, 987.77, 1174.66];
+  notes.forEach((freq, idx) => {
+    const start = now + idx * 0.052;
+    const isPeak = idx === notes.length - 1;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = isPeak ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(freq, start);
+
+    const peakGain = (isPeak ? 0.16 : 0.12) * v;
+    const dur = isPeak ? 0.62 : 0.34;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(peakGain, start + 0.014);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + dur + 0.02);
+  });
+}
+
+
+/**
+ * 中／英文切換「魔法書飛字」原生合成音效：
+ * 結合柔和氣流掃頻（翻頁感）與五聲音階豎琴閃爍琶音（O(1) 資源）。
+ */
+export function playMagicBookLocaleSound(toLocale: 'zh-TW' | 'en', volume = 0.72): void {
+  if (volume <= 0) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const v = Math.min(1, Math.max(0, volume));
+
+  // 1. 魔法書翻頁氣流（柔和低頻滑音）
+  const whoosh = ctx.createOscillator();
+  const whooshGain = ctx.createGain();
+  whoosh.type = 'sine';
+  whoosh.frequency.setValueAtTime(toLocale === 'en' ? 190 : 260, now);
+  whoosh.frequency.exponentialRampToValueAtTime(toLocale === 'en' ? 420 : 170, now + 0.28);
+  whooshGain.gain.setValueAtTime(0.0001, now);
+  whooshGain.gain.linearRampToValueAtTime(0.12 * v, now + 0.06);
+  whooshGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+  whoosh.connect(whooshGain);
+  whooshGain.connect(ctx.destination);
+  whoosh.start(now);
+  whoosh.stop(now + 0.35);
+
+  // 2. 魔法星光豎琴琶音（上行切英文／回旋切中文）
+  const notes =
+    toLocale === 'en'
+      ? [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98]
+      : [1046.5, 880.0, 783.99, 659.25, 783.99, 1046.5];
+
+  notes.forEach((freq, idx) => {
+    const start = now + 0.04 + idx * 0.065;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(jitterFreq(freq, 0.012), start);
+
+    const dur = idx === notes.length - 1 ? 0.52 : 0.28;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(0.11 * v, start + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + dur + 0.02);
+  });
+}

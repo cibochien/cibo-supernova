@@ -17,7 +17,8 @@ const TABS: ReadonlyArray<{ readonly id: ManualTab; readonly zh: string; readonl
 ];
 
 export function HelpManualModal({ open, onClose }: HelpManualModalProps) {
-  const { locale, beginnerHints, toggleBeginnerHints } = usePreferences();
+  const { locale, beginnerHints, toggleBeginnerHints, showCanvasLegend, toggleCanvasLegend } =
+    usePreferences();
   const isEn = locale === 'en';
   const [tab, setTab] = useState<ManualTab>('quickstart');
 
@@ -41,11 +42,11 @@ export function HelpManualModal({ open, onClose }: HelpManualModalProps) {
       aria-modal="true"
       aria-label={isEn ? 'User Manual' : '操作說明書'}
       onClick={onClose}
-      className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+      className="cbs-modal-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="animate-modal-spring flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+        className="cbs-modal-sheet-enter flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
       >
         {/* 頂部標題 + 新手懸停提示模式開關 */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-slate-700">
@@ -59,7 +60,28 @@ export function HelpManualModal({ open, onClose }: HelpManualModalProps) {
                 : '全功能圖解指南：滑鼠手勢、多視窗與快捷鍵一次掌握。'}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleCanvasLegend}
+              aria-pressed={showCanvasLegend}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition ${
+                showCanvasLegend
+                  ? 'border-emerald-500 bg-emerald-600 text-white shadow-sm'
+                  : 'border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200'
+              }`}
+            >
+              <span>{showCanvasLegend ? '●' : '○'}</span>
+              <span>
+                {isEn
+                  ? showCanvasLegend
+                    ? 'Canvas Legend: ON'
+                    : 'Canvas Legend: OFF'
+                  : showCanvasLegend
+                    ? '畫布左下資訊：開'
+                    : '畫布左下資訊：關'}
+              </span>
+            </button>
             <button
               type="button"
               onClick={toggleBeginnerHints}

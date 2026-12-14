@@ -22,7 +22,7 @@ export function CanvasZoomBar({
   return (
     <div
       data-sound-layer="tab"
-      className="liquid-glass absolute right-4 top-4 z-10 flex items-center gap-1 rounded-full p-1"
+      className="liquid-glass absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-full p-0.5 sm:right-4 sm:top-4 sm:gap-1 sm:p-1"
       onPointerDown={(event) => event.stopPropagation()}
     >
       <button

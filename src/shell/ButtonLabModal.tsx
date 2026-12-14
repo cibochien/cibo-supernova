@@ -1,7 +1,6 @@
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { PlayPauseButton } from './PlayPauseButton';
-import { usePreferences, type UiSkin } from './preferences';
 import {
   playDangerThud,
   playShellTick,
@@ -13,12 +12,12 @@ import {
 interface ButtonLabModalProps {
   readonly open: boolean;
   readonly onClose: () => void;
+  readonly onBackToSettings?: () => void;
 }
 
 type StyleId = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H';
 
-export function ButtonLabModal({ open, onClose }: ButtonLabModalProps) {
-  const { uiSkin, setUiSkin } = usePreferences();
+export function ButtonLabModal({ open, onClose, onBackToSettings }: ButtonLabModalProps) {
   const [selectedStyle, setSelectedStyle] = useState<StyleId>('A');
   const [count, setCount] = useState<number>(0);
   const [spinSeq, setSpinSeq] = useState<number>(0);
@@ -116,10 +115,19 @@ export function ButtonLabModal({ open, onClose }: ButtonLabModalProps) {
               去 Gemini 風格 — 8 款情境式極簡觸覺按鍵原型（全部 O(1) GPU 合成）
             </h2>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <span className="font-mono text-xs text-zinc-500">
               互動次數：<strong className="text-zinc-900 dark:text-zinc-100">{count}</strong>
             </span>
+            {onBackToSettings ? (
+              <button
+                type="button"
+                onClick={onBackToSettings}
+                className="rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              >
+                ← 返回設定
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={onClose}
@@ -130,50 +138,12 @@ export function ButtonLabModal({ open, onClose }: ButtonLabModalProps) {
           </div>
         </div>
 
-        {/* 頂部：3 套整體「背景 × 字體 × 字色」即時皮膚切換 + 液態玻璃 4 層音效試聽 */}
+        {/* 頂部：液態玻璃 4 層音效試聽（純沙盒，無主程式設定寫入權限） */}
         <div
           data-sound-layer="skip"
           className="space-y-2.5 border-b border-zinc-200 bg-gradient-to-r from-zinc-100 via-white to-zinc-100 px-5 py-3 dark:border-zinc-800 dark:from-zinc-900 dark:via-zinc-950 dark:to-zinc-900"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                Global Surface · Typography · Text Hierarchy（即時預覽全站）
-              </p>
-              <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
-                點擊下方直接即時套用到背後整個工作區，可搭配深色／淺色對比查看：
-              </p>
-            </div>
-            <div className="liquid-glass inline-flex flex-wrap items-center gap-1 rounded-full p-1">
-              {(
-                [
-                  { id: 'default', label: '原版 Slate' },
-                  { id: 'apple', label: '1. Apple 溫潤紙白' },
-                  { id: 'geist', label: '2. Linear 純黑純白' },
-                  { id: 'swiss', label: '3. Swiss 工業暖灰' },
-                ] as ReadonlyArray<{ readonly id: UiSkin; readonly label: string }>
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  data-skip-ui-click="true"
-                  onClick={() => {
-                    playSoftSnap(0.8);
-                    setUiSkin(item.id);
-                  }}
-                  className={`liquid-glass-btn rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
-                    uiSkin === item.id
-                      ? 'bg-zinc-900 text-white shadow-xs dark:bg-zinc-100 dark:text-zinc-950'
-                      : 'text-zinc-700 hover:bg-zinc-900/5 dark:text-zinc-200 dark:hover:bg-white/10'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/70 pt-2 dark:border-zinc-800">
             <div>
               <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-500">
                 Apple Liquid Glass · 4-Layer Acoustic Hierarchy

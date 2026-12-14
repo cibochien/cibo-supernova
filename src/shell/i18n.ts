@@ -144,4 +144,8 @@ export const TOOL_NAME_EN: Record<string, { readonly name: string; readonly desc
     name: 'Free General Tree',
     description: 'Drag nodes freely to build arbitrary general trees with one-click auto layout',
   },
+  'app-simulator': {
+    name: 'App Simulator',
+    description: 'Real-world Huffman lossless compression & Trie live search autocomplete',
+  },
 };
