@@ -1,5 +1,4 @@
-import type { PointerEvent as ReactPointerEvent } from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PlayPauseButton } from './PlayPauseButton';
 import { usePreferences } from './preferences';
 
@@ -15,10 +14,12 @@ interface FloatingPlayPausePillProps {
   readonly onReturnToPlaybackTab?: () => void;
 }
 
-const DRAG_THRESHOLD_PX = 5;
+const RETRACT_DURATION_MS = 190;
 
 /**
- * 畫布懸浮播放／暫停膠囊（支援自由拖曳、暫停保留與純淨預覽縮點動畫過渡）。
+ * 離開播放頁籤時顯示的定點懸浮播放／暫停膠囊：
+ * - 切回播放頁籤時以水滴動畫朝上方播放列縮回
+ * - 純淨預覽模式縮為低透明小圓點，滑鼠靠近平滑展開
  */
 export function FloatingPlayPausePill({
   visible,
@@ -33,86 +34,42 @@ export function FloatingPlayPausePill({
 }: FloatingPlayPausePillProps) {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
-  const [offset, setOffset] = useState<{ readonly x: number; readonly y: number }>({ x: 0, y: 0 });
   const [hovered, setHovered] = useState(false);
-  const [dragging, setDragging] = useState(false);
+  const [prevVisible, setPrevVisible] = useState(visible);
+  const [retracting, setRetracting] = useState(false);
 
-  const dragRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    originX: number;
-    originY: number;
-    moved: boolean;
-  } | null>(null);
+  if (visible !== prevVisible) {
+    setPrevVisible(visible);
+    setRetracting(!visible);
+  }
 
-  if (!visible) return null;
+  useEffect(() => {
+    if (!retracting) return undefined;
+    const timer = window.setTimeout(() => setRetracting(false), RETRACT_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [retracting]);
 
-  const isCollapsedDot = cleanPreview && !hovered && !dragging;
+  if (!visible && !retracting) return null;
 
-  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    event.stopPropagation();
-    const target = event.target;
-    if (target instanceof HTMLElement && target.closest('button')) return;
-    dragRef.current = {
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      originX: offset.x,
-      originY: offset.y,
-      moved: false,
-    };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-
-  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const state = dragRef.current;
-    if (!state || state.pointerId !== event.pointerId) return;
-    const dx = event.clientX - state.startX;
-    const dy = event.clientY - state.startY;
-    if (!state.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
-    state.moved = true;
-    setDragging(true);
-    setOffset({
-      x: Math.max(-720, Math.min(24, state.originX + dx)),
-      y: Math.max(-520, Math.min(24, state.originY + dy)),
-    });
-  };
-
-  const handlePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const state = dragRef.current;
-    if (!state || state.pointerId !== event.pointerId) return;
-    dragRef.current = null;
-    setDragging(false);
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-  };
+  const isRetracting = !visible && retracting;
+  const isCollapsedDot = !isRetracting && cleanPreview && !hovered;
 
   return (
     <div
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
+      onPointerDown={(event) => event.stopPropagation()}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)}
       onBlur={() => setHovered(false)}
-      style={{
-        transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${isCollapsedDot ? 0.88 : 1})`,
-        transition: dragging
-          ? 'none'
-          : 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease, padding 260ms ease',
-      }}
-      className={`liquid-glass animate-modal-spring absolute bottom-4 right-4 z-20 flex select-none items-center rounded-full ${
-        dragging ? 'cursor-grabbing shadow-xl' : 'cursor-grab'
+      className={`liquid-glass absolute bottom-4 right-4 z-20 flex select-none items-center rounded-full ${
+        isRetracting
+          ? 'cbs-pill-droplet-retract'
+          : 'animate-modal-spring transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
       } ${
         isCollapsedDot
           ? 'h-8 w-8 justify-center p-0 opacity-40 hover:opacity-100'
           : 'gap-2 px-2.5 py-1.5 opacity-100'
       }`}
-      title={isEn ? 'Drag to move playback capsule' : '可拖曳移動懸浮播放膠囊'}
     >
       {isCollapsedDot ? (
         <span
@@ -123,12 +80,6 @@ export function FloatingPlayPausePill({
         />
       ) : (
         <>
-          <span
-            aria-hidden="true"
-            className="select-none font-mono text-[10px] leading-none text-zinc-400 dark:text-zinc-500"
-          >
-            ⋮⋮
-          </span>
           <PlayPauseButton
             isPlaying={isPlaying}
             disabled={totalSteps === 0}

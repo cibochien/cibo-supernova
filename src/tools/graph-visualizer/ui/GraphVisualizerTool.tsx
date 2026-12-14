@@ -889,7 +889,11 @@ export function GraphVisualizerTool() {
         <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
           <PlayStateOverlay overlay={playOverlay} />
           <FloatingPlayPausePill
-            visible={steps.length > 0 && (isPlaying || playback.stepIndex >= 0)}
+            visible={
+              steps.length > 0 &&
+              (isPlaying || playback.stepIndex >= 0) &&
+              (hideChrome || activeTab !== 'simulate')
+            }
             cleanPreview={cleanPreview}
             isPlaying={isPlaying}
             currentIndex={playback.stepIndex}

@@ -1,6 +1,20 @@
 import { isExcludedPath } from './langStatsCore';
 import type { ArchitectureRegistry, DriftReport } from './types';
 
+export const FORBIDDEN_TRACKED_PREFIXES: readonly string[] = [
+  'src/',
+  'src/tools/',
+  'src/logic/',
+  'src/ui/',
+  'src/shell/',
+  'src-tauri/src/',
+];
+
+export function isForbiddenTrackedPrefix(entry: string): boolean {
+  const normalized = normalizeRepoPath(entry);
+  return FORBIDDEN_TRACKED_PREFIXES.includes(normalized);
+}
+
 const DRIFT_NOISE_PATTERNS: readonly RegExp[] = [
   /(?:^|\/)__tests__\//,
   /\.test\.tsx?$/,
@@ -36,9 +50,10 @@ function collectRegistryRules(registry: ArchitectureRegistry): {
     }
     for (const entry of macro.trackedPaths ?? []) {
       const normalized = normalizeRepoPath(entry);
+      if (!normalized || isForbiddenTrackedPrefix(normalized)) continue;
       if (normalized.endsWith('/')) {
         trackedPrefixes.push(normalized);
-      } else if (normalized) {
+      } else {
         trackedExact.add(normalized);
       }
     }

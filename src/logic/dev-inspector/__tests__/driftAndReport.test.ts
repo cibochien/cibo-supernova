@@ -5,7 +5,11 @@ import {
   sanitizeReportText,
 } from '../aiReportGenerator';
 import { ARCHITECTURE_REGISTRY } from '../architectureRegistry';
-import { detectArchitectureDrift, isDriftNoisePath } from '../driftDetector';
+import {
+  detectArchitectureDrift,
+  isDriftNoisePath,
+  isForbiddenTrackedPrefix,
+} from '../driftDetector';
 import type { ArchitectureRegistry } from '../types';
 
 const SAMPLE_REGISTRY: ArchitectureRegistry = [
@@ -105,7 +109,6 @@ describe('dev-inspector drift detector, virtual module & AI report', () => {
         activeToolId: 'tree-visualizer',
         activePaneCount: 1,
         registeredToolCount: 4,
-        canvasMetricsLabel: '1 pane active',
       },
     });
 
@@ -115,5 +118,32 @@ describe('dev-inspector drift detector, virtual module & AI report', () => {
     expect(md).toContain('## 4. 架構註冊表摘要');
     expect(md).toContain('## 5. 當下畫布運行摘要');
     expect(md).toContain('CLEAN');
+    expect(md).not.toContain('Canvas Metrics');
+  });
+
+  it('Test A: forbids top-level container directory prefixes in ARCHITECTURE_REGISTRY', () => {
+    for (const macro of ARCHITECTURE_REGISTRY) {
+      for (const tracked of macro.trackedPaths ?? []) {
+        expect(isForbiddenTrackedPrefix(tracked)).toBe(false);
+      }
+    }
+  });
+
+  it('Test B: detects newly added feature files as UNTRACKED drift against real registry', () => {
+    const simulatedScanned = [
+      ...DEV_INSPECTOR_META.scannedFiles,
+      'src/tools/future-tool/index.ts',
+      'src/logic/new-feature/core.ts',
+    ];
+    const drift = detectArchitectureDrift(
+      simulatedScanned,
+      ARCHITECTURE_REGISTRY,
+      '2026-12-14T18:30:00Z',
+    );
+    expect(drift.status.kind).toBe('drifted');
+    if (drift.status.kind === 'drifted') {
+      expect(drift.status.untracked).toContain('src/tools/future-tool/index.ts');
+      expect(drift.status.untracked).toContain('src/logic/new-feature/core.ts');
+    }
   });
 });

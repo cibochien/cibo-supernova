@@ -104,6 +104,6 @@ export interface AiStateReportInput {
     readonly activeToolId: string;
     readonly activePaneCount: number;
     readonly registeredToolCount: number;
-    readonly canvasMetricsLabel: string;
+    readonly canvasMetricsLabel?: string;
   };
 }

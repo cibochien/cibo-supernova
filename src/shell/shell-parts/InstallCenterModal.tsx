@@ -40,9 +40,23 @@ function PlatformOsLogo({ id, size = 18 }: { readonly id: string; readonly size?
   }
   if (id.includes('linux')) {
     return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="3" y="4" width="18" height="16" rx="3" />
-        <path d="m7 9 3 3-3 3M13 15h4" />
+      <svg width={size + 2} height={size + 2} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        {/* 經典 Linux 企鵝（Tux）向量圖示 */}
+        <path
+          d="M12 2.5c-2.6 0-4.2 1.8-4.2 4.6 0 1.4.4 2.4-.7 3.9-1.1 1.5-2.1 3.3-1.8 5.4.2 1.6 1.2 2.9 2.7 3.5h8c1.5-.6 2.5-1.9 2.7-3.5.3-2.1-.7-3.9-1.8-5.4-1.1-1.5-.7-2.5-.7-3.9 0-2.8-1.6-4.6-4.2-4.6z"
+          fill="currentColor"
+        />
+        {/* 白色肚子 */}
+        <ellipse cx="12" cy="14.6" rx="3.7" ry="4.5" fill="#ffffff" />
+        {/* 雙眼 */}
+        <circle cx="10.4" cy="6.6" r="1.05" fill="#ffffff" />
+        <circle cx="13.6" cy="6.6" r="1.05" fill="#ffffff" />
+        <circle cx="10.6" cy="6.6" r="0.5" fill="#18181b" />
+        <circle cx="13.4" cy="6.6" r="0.5" fill="#18181b" />
+        {/* 橘色嘴巴與雙腳 */}
+        <path d="M10.4 8.4c.5-.4 2.7-.4 3.2 0 .3.25.2.9-.4 1.2-.7.35-1.7.35-2.4 0-.6-.3-.7-.95-.4-1.2z" fill="#f59e0b" />
+        <ellipse cx="9.1" cy="20.2" rx="2.2" ry="1.15" fill="#f59e0b" />
+        <ellipse cx="14.9" cy="20.2" rx="2.2" ry="1.15" fill="#f59e0b" />
       </svg>
     );
   }

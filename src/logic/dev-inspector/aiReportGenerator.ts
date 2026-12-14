@@ -97,13 +97,16 @@ function formatRegistrySection(input: AiStateReportInput): string {
 
 function formatRuntimeSection(input: AiStateReportInput): string {
   const { runtimeSummary } = input;
-  return [
+  const lines = [
     '## 5. 當下畫布運行摘要 (Runtime Summary)',
     `- **Active Tool**: \`${runtimeSummary.activeToolId}\``,
     `- **Active Panes**: ${runtimeSummary.activePaneCount}`,
     `- **Registered Tools**: ${runtimeSummary.registeredToolCount}`,
-    `- **Canvas Metrics**: ${runtimeSummary.canvasMetricsLabel}`,
-  ].join('\n');
+  ];
+  if (runtimeSummary.canvasMetricsLabel?.trim()) {
+    lines.push(`- **Canvas Metrics**: ${runtimeSummary.canvasMetricsLabel.trim()}`);
+  }
+  return lines.join('\n');
 }
 
 export function generateAiStateReportMarkdown(input: AiStateReportInput): string {

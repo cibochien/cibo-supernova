@@ -1984,3 +1984,28 @@ html[data-locale-morph='true'] #root {
   will-change: transform;
   animation: cbs-lock-snap 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* 懸浮播放膠囊切回播放頁時：化為水滴快速斜向左上吸入播放鍵（190ms 純 GPU 零頓感） */
+@keyframes cbs-pill-droplet-retract {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    border-radius: 9999px;
+  }
+  38% {
+    opacity: 0.9;
+    transform: translate3d(-44px, -32px, 0) scale(0.62, 0.82) rotate(-18deg);
+    border-radius: 62% 38% 48% 52% / 68% 58% 42% 32%;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-160px, -110px, 0) scale(0.14, 0.22) rotate(-28deg);
+    border-radius: 50%;
+  }
+}
+
+.cbs-pill-droplet-retract {
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: cbs-pill-droplet-retract 190ms cubic-bezier(0.32, 0, 0.67, 0) forwards;
+}

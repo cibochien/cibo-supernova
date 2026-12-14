@@ -1284,7 +1284,11 @@ export function TreeVisualizerTool() {
         >
           <PlayStateOverlay overlay={playOverlay} />
           <FloatingPlayPausePill
-            visible={unifiedTotalSteps > 0 && (unifiedIsPlaying || unifiedCurrentIndex >= 0)}
+            visible={
+              unifiedTotalSteps > 0 &&
+              (unifiedIsPlaying || unifiedCurrentIndex >= 0) &&
+              (hideChrome || activeTab !== 'animate')
+            }
             cleanPreview={cleanPreview}
             isPlaying={unifiedIsPlaying}
             currentIndex={unifiedCurrentIndex}

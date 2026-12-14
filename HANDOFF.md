@@ -12,7 +12,7 @@
   - 前端：`npm run verify`（`tsc --noEmit && eslint . && vitest run`）與 `npm run build`
   - Rust：`npm run verify:rust`（`cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml`）
 - **目前測試基線**：
-  - `npm run verify`：**32 個測試檔 / 137 項前端測試全數通過**，`tsc --noEmit` 零錯誤，`eslint .` 0 errors（既有 `max-lines` / `max-lines-per-function` 技術債 warnings 採漸進重構）。
+  - `npm run verify`：**33 個測試檔 / 142 項前端測試全數通過**，`tsc --noEmit` 零錯誤，`eslint .` 0 errors（既有 `max-lines` / `max-lines-per-function` 技術債 warnings 採漸進重構）。
   - `npm run verify:rust`：`cargo clippy --all-targets -- -D warnings` 零警告（`clippy 0.1.100` 實測支援 `src-tauri/clippy.toml` 之 `allow-unwrap-in-tests` / `allow-expect-in-tests` / `allow-panic-in-tests`），**3 項 Rust 單元測試全數通過**。
   - `npm run build`：生產建置通過。
 - **開發伺服器**：本機試玩可用 `npm run dev -- --port 5180`（避免與舊版快取或預設 `5173` 衝突）。
@@ -89,6 +89,11 @@
 - **開發者選項密碼鎖與過場動效**：新增 `src/shell/devLock.ts`（純 TS 加鹽＋2048 輪 SHA-256 拉伸雜湊＋常數時間比對＋`VITE_DEV_LOCK_HASH` 覆寫＋`sessionStorage` 分頁記憶，原始碼零明文密碼）、`src/shell/__tests__/devLock.test.ts`（WebCrypto FIPS 交叉驗證）與 `src/shell/DevOptionsSection.tsx`（SVG 鎖鉤彈開解鎖、上鎖扣合收合、錯誤左右搖晃與紅框提示）。
 - **應用層面模擬一鍵自動渲染**：新增純邏輯 `src/tools/app-simulator/logic/extractSimTree.ts`（與 `extractSimTree.test.ts`）即時萃取使用者當前輸入產生的 Huffman 樹／Trie 樹；擴充 `src/shell/treeClipboard.ts` 待匯入佇列與 `cbs:tree-import-ready` 事件，串接 `TreeVisualizerTool.tsx`、`LcrsView.tsx` 與 `FreeTreeTool.tsx`，點擊一鍵即跳轉並自動渲染／排版置中。
 
+### H. 架構監測與 AI 狀態報告面板、液態玻璃強化與懸浮暫停鍵收斂（2026-12-14）
+- **架構監測與 AI 狀態報告面板**：新增 `vite/devInspectorPlugin.ts`（掛載 `vite.config.ts` / `vitest.config.ts`，開發模式 `550ms` debounce HMR、Build/Vitest 一次性快照隔離）、`driftDetector.ts`（頂層容器黑名單與雜訊過濾）、`aiReportGenerator.ts`（5 區塊脫敏 Markdown 報告，移除重複 `Canvas Metrics`）、`DriftWarningPill.tsx`、`AiReportDrawer.tsx` 與 `driftAndReport.test.ts`（5 項）。
+- **液態玻璃拉桿強化與密碼提示詞**：`--glass-depth` 同步聯動 `blur(4px→34px)` 與飽和度，`SettingsModal.tsx` 新增彩色底紋即時玻璃預覽條與鋼印上方當前版本小字；`DevOptionsSection.tsx` 密碼錯誤 3 次顯示提示詞；`ShellTopBar.tsx` 與 `ShellSidebar.tsx` 集中顯示 `v{APP_VERSION}`；`InstallCenterModal.tsx` Linux Logo 換為經典企鵝（Tux）。
+- **懸浮播放／暫停膠囊收斂**：`FloatingPlayPausePill.tsx` 回歸定點右下角（移除拖曳複雜度），僅於離開播放頁籤且播放中／暫停於中途顯示；切回播放頁籤時以 `190ms` 純 GPU 水滴動畫斜向左上吸入播放列；純淨預覽模式縮為低透明小圓點、滑鼠靠近展開。
+
 ---
 1. **1 / 2 / 3 / 4 圖多工視窗系統**（`ToolboxShell.tsx`、`workspacePane.tsx`、`PaneEmptyPicker.tsx`）：支援拖曳分割、3/4 圖共用控制列投射、單一放大／最小化、純淨預覽與多視窗同步播放。
 2. **全視圖微互動與節點編輯**：Hover 浮動 `+` / `×`、呼吸跳動與光暈漣漪、根至懸停節點琥珀金路徑高亮、長按 2 秒蓄力編輯（`useLongPressEdit`）、跨視窗複製貼上。
@@ -114,10 +119,10 @@
 
 ---
 
-## 6. 下一步優先目標
-1. **瀏覽器實機視覺驗收與發版規劃**：以 `npm run dev -- --port 5180` 實機目視驗收開發者選項密碼鎖動效、應用模擬器一鍵自動渲染、圖論流光脈衝邊與全站液態玻璃，並依 `RELEASE_GUIDE.md` 規劃下一個正式版本（如 `v0.5.0`）。
-2. **主線重構收尾**：詳見 `REFACTOR_ROADMAP.md` 與 `IDEAS_BACKLOG.md`（漸進拆解大型 UI 檔案，消除 `max-lines` warnings）。
-3. **全平台安裝體驗、打包優化與維運通道（Phase 3+）**：完整 Checklist 已建檔於 `IDEAS_BACKLOG.md`（打包壓縮、Logo 全平台適配、DMG/NSIS/Linux 安裝體驗、結構化錯誤碼 `CS-BOOT/CORE/UI-*`、`docs/TROUBLESHOOTING.md` 與脫敏 Feedback 回報接口）。
+## 6. 下一步優先目標（新聊天室接續）
+1. **全平台安裝體驗、打包優化與維運通道（Phase 3+）**：完整 Checklist 見 `IDEAS_BACKLOG.md`（`src-tauri/Cargo.toml` release profile 壓縮、單一主視覺 `tauri icon` 全平台圖示、DMG/NSIS/Linux 安裝體驗、Rust Panic Hook + React ErrorBoundary 錯誤碼 `CS-BOOT/CORE/UI-*`、`docs/TROUBLESHOOTING.md`、脫敏 GitHub Issues 回報接口）。
+2. **正式發佈 `v0.5.0`（於打包完成後執行）**：嚴格依 `RELEASE_GUIDE.md` 同步 6 處版本與日誌，並於發佈前做**完整敏感資料／本機路徑外洩總審核**（開發者工具維持不切 lazy 方便展示）。
+3. **主線重構與程式碼長度維護**：詳見 `REFACTOR_ROADMAP.md` 與 `IDEAS_BACKLOG.md`（定期巡檢並拆解超過 400 行的大型檔案，消除 `max-lines` warnings，防止演化成難以維護的程式碼）。
 
 ---
 

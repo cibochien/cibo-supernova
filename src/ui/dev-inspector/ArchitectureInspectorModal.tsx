@@ -86,12 +86,9 @@ export function ArchitectureInspectorModal({
           activeToolId,
           activePaneCount,
           registeredToolCount,
-          canvasMetricsLabel: isEn
-            ? `${activePaneCount} pane(s) active · tool=${activeToolId}`
-            : `目前開啟 ${activePaneCount} 格視窗 · 當前工具=${activeToolId}`,
         },
       }),
-    [meta, drift, activeToolId, activePaneCount, registeredToolCount, isEn],
+    [meta, drift, activeToolId, activePaneCount, registeredToolCount],
   );
 
   const handleCopyReport = async () => {

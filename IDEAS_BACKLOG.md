@@ -16,6 +16,7 @@
 | 2026-12-08 | 多視窗 | 在 2 / 3 / 4 圖模式加入 **「交換視窗位置」** 或 **「重設為預設 1 圖」** 快捷操作 | 多工對照更順手；僅調整 `paneToolIds` 狀態 | 待復盤 |
 | 2026-12-08 | 自動化 | 讓 `CBS Nova Studio` 的 `aiAutoFix` 對本專案徹底跑通（金鑰／`agy` 路徑注入 + `validate --preflight`，詳見引擎 `STUDIO_IDEAS.md` 第 3、4 點） | 無人值守隔離優化並產出分支供審查 | 待復盤 |
 | 2026-12-13 | Rust 品質護欄 | 新增 `src-tauri` 單元測試時正向實測 `src-tauri/clippy.toml` 的 `allow-unwrap/expect/panic-in-tests` 豁免行為；未來若擴充為多 crate Workspace，需將 `clippy.toml` 提升至 Workspace 根目錄或同步各 crate | 避免未來新增測試或新 crate 時才發現 Clippy 設定未生效；極低成本 | 待復盤 |
+| 2026-12-14 | 可維護性 | 定期巡檢超過 400 行的檔案（如 `FreeTreeTool.tsx`、`TreeVisualizerTool.tsx`、`algorithms.ts`、`architectureRegistry.ts` 等），程式碼過長時主動拆解為子模組／Hook，防止演化成難以維護的屎山代碼 | 降低改動風險、維持 AI 與人類皆易讀的模組邊界；漸進執行 | 待復盤 |
 
 ---
 

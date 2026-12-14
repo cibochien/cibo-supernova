@@ -1,3 +1,4 @@
+import { APP_VERSION } from '../downloads';
 import { TOOL_NAME_EN, type ShellMessages } from '../i18n';
 import type { UiSkin } from '../preferences';
 import type { ToolDefinition } from '../types';
@@ -80,9 +81,14 @@ export function ShellSidebar({
         </div>
 
         <nav className="flex-1 overflow-y-auto p-3" aria-label={t.navAriaLabel}>
-          <p className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400">
-            {t.categoryTreesAndGraphs} ({tools.length})
-          </p>
+          <div className="mb-2 flex items-center justify-between gap-2 px-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400">
+              {t.categoryTreesAndGraphs} ({tools.length})
+            </p>
+            <span className="rounded-full bg-indigo-600 px-2 py-0.5 font-mono text-[10px] font-bold text-white shadow-xs dark:bg-indigo-500">
+              v{APP_VERSION}
+            </span>
+          </div>
           <ul className="space-y-1.5">
             {tools.map((tool) => {
               const isActive = tool.id === activeToolId;
