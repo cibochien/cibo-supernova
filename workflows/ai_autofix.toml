@@ -1,20 +1,22 @@
-# CBS Nova Tree — 自動化 AI 寫碼與確定性驗證工作流
-# 使用方式（在 cbs-nova-tree 目錄下執行）：
-#   "/Users/<user>/CBS nova/target/release/cbs-app" run workflows/ai_autofix.toml --save-history
+# CBS Nova Tree — 受控自動化 AI 優化與防作弊驗證工作流
+# 預設為嚴格維護模式（最多 3 檔、禁改測試、鎖死 P0 禁區）
+# 未來開發通道：於指令前加上 AUTOFIX_MODE=feature AUTOFIX_MAX_FILES=8
+# 使用方式（於專案根目錄執行）：
+#   "$CBS_APP_BIN" run workflows/ai_autofix.toml --save-history
 
 name = "cbs-nova-tree-autofix"
 max_concurrency = 2
 
 [[steps]]
 id = "verify_frontend"
-name = "Frontend Typecheck, Lint & Vitest"
-cache = true
+name = "Frontend Guardrail, Typecheck, Lint & Vitest"
+cache = false
 timeout_ms = 60000
 [steps.action]
 type = "script"
-command = "npm"
-args = ["run", "verify"]
-allowed_env = ["PATH", "HOME", "NODE_ENV"]
+command = "node"
+args = ["scripts/verify-autofix.mjs"]
+allowed_env = ["PATH", "HOME", "NODE_ENV", "AUTOFIX_MODE", "AUTOFIX_MAX_FILES", "AUTOFIX_MIN_TESTS"]
 
 [[steps]]
 id = "ai_autofix"
@@ -23,11 +25,11 @@ depends_on = ["verify_frontend"]
 timeout_ms = 180000
 [steps.action]
 type = "aiAutoFix"
-task_prompt = "Describe your feature or fix here. Follow GEMINI.md and FRONTEND_NOTES.md strictly."
+task_prompt = "NO-OP PLACEHOLDER: Replace with a single scoped task before running. Follow GEMINI.md and FRONTEND_NOTES.md strictly. Do not touch protected files."
 max_rounds = 3
 isolation = "worktree"
-verify_command = "npm"
-verify_args = ["run", "verify"]
+verify_command = "node"
+verify_args = ["scripts/verify-autofix.mjs"]
 [steps.action.ai]
 provider = "geminiApi"
 model = "gemini-4-neon"
