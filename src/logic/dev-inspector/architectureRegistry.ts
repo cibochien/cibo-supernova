@@ -254,6 +254,8 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
     ],
     trackedPaths: [
       'src/shell/shell-parts/',
+      'src/ui/demo-sandbox/',
+      'src/ui/glossary/',
       'src/shell/AppErrorBoundary.tsx',
       'src/shell/AppleGlassNodeEffects.tsx',
       'src/shell/BeginnerTip.tsx',
@@ -439,6 +441,14 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
         },
       },
     ],
-    trackedPaths: ['src/logic/dev-inspector/', 'src/ui/dev-inspector/'],
+    trackedPaths: [
+      'src/logic/dev-inspector/',
+      'src/ui/dev-inspector/',
+      'src/logic/visuals/',
+      'src/ui/visuals/',
+      'src/ui/manual-catalog/',
+      'src/shell/FeatureLocatorOverlay.tsx',
+      'src/shell/whaleAudio.ts',
+    ],
   },
 ];

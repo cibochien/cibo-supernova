@@ -8,9 +8,29 @@ export interface ReleaseLogEntry {
 }
 
 /**
- * 精簡版全歷程更新日誌（v0.1.0 ～ v0.5.0），供設定中心直接查閱。
+ * 精簡版全歷程更新日誌（v0.1.0 ～ v0.6.0），供設定中心直接查閱。
  */
 export const RELEASE_NOTES: readonly ReleaseLogEntry[] = [
+  {
+    version: '0.6.0',
+    date: '2026-12-15',
+    titleZh: '全功能互動說明書 × 靈動島虛影新增 × 魔幻 3D 星空鯨魚',
+    titleEn: 'Interactive Manual Catalog · Ghost Node Preview · 3D Starry Whale',
+    highlightsZh: [
+      '啟動歡迎導覽擴充為 4 大主入口（說明書／黑畫面教學／名詞圖解／自動示範），並新增「四大視覺風格展示」一覽各主題專屬字體、Emoji 與節點動畫。',
+      '操作說明書精簡為 5 大分頁，新增「📚 所有功能」收錄 18 項全功能圖解與即時搜尋，點「跳轉至工具」不改動畫布資料即可高亮定位 3 秒；同步加入「📖 名詞圖解」與「🎬 自動示範」。',
+      '二元樹主畫布升級「靈動島彈性分離＋虛影預覽新增節點」，並加入不重複洗牌真隨機產樹、匯入跳窗防裁切與黑畫面教學 SVG 精準亮窗修復。',
+      '系統設定重整為三大清晰分頁，新增三套液態玻璃光學風格與可開關預覽條，並全畫布同步 Swiss 12 齒機械齒輪與 Linear 極客單層 12 尖角旋轉星環。',
+      '品牌鋼印與 ⌘K 召喚彩蛋新增 3D 魔幻星空鯨魚（真實鯨皮與流動星河、伴游星魚、四色流星雨與空間破碎瞬衝特效＋原生音效），與經典紫光鯨魚隨機登場。',
+    ],
+    highlightsEn: [
+      'Expanded the Startup Welcome Guide to 4 main entries (Manual, Spotlight Tour, Visual Glossary, Auto Demo) plus a 4-Theme Visual Style Showcase.',
+      'Reorganized the User Manual with a searchable "All Features" catalog (18 visual cards) featuring zero-data-mutation "Go to Tool" 3-second highlight tips, plus Visual Glossary and Auto Demo.',
+      'Added Binary Tree Dynamic Island ghost-node add preview, unique-value Fisher-Yates random trees, Portal-safe file import modal, and pixel-synced SVG mask spotlight tour.',
+      'Grouped Settings into 3 clean tabs with 3 Liquid Glass optical styles and toggleable preview; synced Swiss 12-tooth gear and Linear single-layer 12-point rotating star hover rings.',
+      'Upgraded the brand seal / ⌘K easter egg to randomly summon either the classic whale or a new 3D Starry Whale with flowing nebula skin, companion fish, 4-color meteors, and space-shatter finale.',
+    ],
+  },
   {
     version: '0.5.0',
     date: '2026-12-14',

@@ -1677,6 +1677,72 @@ html[data-glass-style='minimal'] .apple-glass-node:not(.apple-glass-node-rect)::
     transform 140ms ease-out;
 }
 
+@keyframes cbs-swiss-gear-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cbs-swiss-gear-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cbs-swiss-gear-rotate 5.2s linear infinite;
+}
+
+/* 靈動島彈性分離新增節點預覽動效（純 GPU O(1)，無多餘光點，與父節點同頻 1.45s 浮動） */
+@keyframes cbs-di-ghost-enter {
+  0% {
+    opacity: 0;
+    transform: translate(var(--di-dx, 0px), var(--di-dy, 0px)) scale(0.28);
+  }
+  58% {
+    opacity: 0.9;
+    transform: translate(0px, 0px) scale(1.07, 0.95);
+  }
+  80% {
+    opacity: 0.92;
+    transform: translate(0px, 0px) scale(0.98, 1.03);
+  }
+  100% {
+    opacity: 0.9;
+    transform: translate(0px, 0px) scale(1);
+  }
+}
+
+@keyframes cbs-di-edge-enter {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0.78;
+  }
+}
+
+@keyframes cbs-di-ghost-float {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-3.5px) scale(1.045);
+  }
+}
+
+.cbs-di-ghost-enter {
+  animation: cbs-di-ghost-enter 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cbs-di-ghost-float {
+  animation: cbs-di-ghost-float 1.45s cubic-bezier(0.37, 0, 0.63, 1) 340ms infinite;
+}
+
+.cbs-di-edge-enter {
+  animation: cbs-di-edge-enter 240ms ease-out 50ms both;
+}
+
 @keyframes cbs-modal-backdrop-enter {
   0% {
     opacity: 0;
@@ -1724,7 +1790,11 @@ html[data-glass-style='minimal'] .apple-glass-node:not(.apple-glass-node-rect)::
   .cbs-completion-wave,
   .cbs-node-bloom,
   .cbs-modal-backdrop-enter,
-  .cbs-modal-sheet-enter {
+  .cbs-modal-sheet-enter,
+  .cbs-swiss-gear-spin,
+  .cbs-di-ghost-enter,
+  .cbs-di-ghost-float,
+  .cbs-di-edge-enter {
     animation: none;
     opacity: 1;
     filter: none;

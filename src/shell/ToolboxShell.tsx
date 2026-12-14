@@ -9,8 +9,10 @@ import { ThemeDelightOverlay } from './ThemeDelightOverlay';
 import { ThemeLabModal } from './ThemeLabModal';
 import { ArchitectureInspectorModal } from '../ui/dev-inspector/ArchitectureInspectorModal';
 import { TreePerfSandboxModal } from '../ui/sandbox/TreePerfSandboxModal';
+import { StarryWhaleLabModal } from '../ui/visuals/StarryWhaleLabModal';
 import { ExportStudioModal, type ExportPaneEntry } from './ExportStudioModal';
-import { HelpManualModal } from './HelpManualModal';
+import { FeatureLocatorOverlay } from './FeatureLocatorOverlay';
+import { HelpManualModal, type ManualMainTab } from './HelpManualModal';
 import { LocaleMagicOverlay } from './LocaleMagicOverlay';
 import { SpotlightTourOverlay, StartupGuideModal } from './OnboardingTour';
 import { SHELL_MESSAGES, TOOL_NAME_EN } from './i18n';
@@ -87,6 +89,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [startupGuideOpen, setStartupGuideOpen] = useState<boolean>(() => showOnboardingOnStartup);
   const [spotlightTourOpen, setSpotlightTourOpen] = useState<boolean>(false);
+  const [manualInitialTab, setManualInitialTab] = useState<ManualMainTab>('quickstart');
 
   useEffect(() => {
     const isEditable = (target: EventTarget | null): boolean => {
@@ -278,7 +281,14 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
         />
       ) : null}
 
-      <HelpManualModal open={modals.helpManualOpen} onClose={() => modals.setHelpManualOpen(false)} />
+      <HelpManualModal
+        open={modals.helpManualOpen}
+        onClose={() => modals.setHelpManualOpen(false)}
+        activeToolId={layout.activeTool?.id}
+        onSelectTool={layout.setToolForActivePane}
+        onReplayTour={() => setSpotlightTourOpen(true)}
+        initialTab={manualInitialTab}
+      />
       {modals.settingsOpen ? (
         <SettingsModal
           open={modals.settingsOpen}
@@ -287,9 +297,10 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
           onOpenNodeLab={() => modals.setNodeLabOpen(true)}
           onOpenThemeLab={() => modals.setThemeLabOpen(true)}
           onOpenPerfSandbox={() => modals.setPerfSandboxOpen(true)}
+          onOpenWhaleLab={() => modals.setWhaleLabOpen(true)}
           onOpenArchInspector={() => modals.setArchInspectorOpen(true)}
           onToggleThemeWithCurtain={modals.handleToggleThemeWithCurtain}
-          onReplayTour={() => setSpotlightTourOpen(true)}
+          onOpenStartupGuide={() => setStartupGuideOpen(true)}
         />
       ) : null}
       <ButtonLabModal
@@ -324,6 +335,14 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
           modals.setSettingsOpen(true);
         }}
       />
+      <StarryWhaleLabModal
+        open={modals.whaleLabOpen}
+        onClose={() => modals.setWhaleLabOpen(false)}
+        onBackToSettings={() => {
+          modals.setWhaleLabOpen(false);
+          modals.setSettingsOpen(true);
+        }}
+      />
       <ArchitectureInspectorModal
         open={modals.archInspectorOpen}
         onClose={() => modals.setArchInspectorOpen(false)}
@@ -350,11 +369,15 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
         />
       ) : null}
       <ThemeDelightOverlay onOpenCommandPalette={() => setCommandPaletteOpen(true)} />
+      <FeatureLocatorOverlay />
       <LocaleMagicOverlay />
       <StartupGuideModal
         open={startupGuideOpen}
         onClose={() => setStartupGuideOpen(false)}
-        onOpenManual={() => modals.setHelpManualOpen(true)}
+        onOpenManual={(tab) => {
+          setManualInitialTab(tab ?? 'quickstart');
+          modals.setHelpManualOpen(true);
+        }}
         onStartTour={() => setSpotlightTourOpen(true)}
       />
       {spotlightTourOpen ? (

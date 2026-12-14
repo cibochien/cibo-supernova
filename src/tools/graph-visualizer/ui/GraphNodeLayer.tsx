@@ -4,6 +4,8 @@ import {
   AppleLiquidRipple,
   NodeHoldHintPill,
   NodeLongPressRing,
+  SwissHoverGearRing,
+  GeistHoverDodecagonRing,
 } from '../../../shell/AppleGlassNodeEffects';
 import { usePreferences } from '../../../shell/preferences';
 import type { GraphNode, GraphStep } from '../logic/types';
@@ -155,6 +157,10 @@ export function GraphNodeLayer({
               {isHoveredNode ? (
                 isAppleSkin ? (
                   <AppleLiquidRipple />
+                ) : uiSkin === 'swiss' ? (
+                  <SwissHoverGearRing radius={nodeRadius} />
+                ) : uiSkin === 'geist' ? (
+                  <GeistHoverDodecagonRing radius={nodeRadius} />
                 ) : (
                   <>
                     <circle

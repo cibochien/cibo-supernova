@@ -580,7 +580,6 @@ export function TreeVisualizerTool() {
     setInputText(formatted);
     setAppliedText(formatted);
     setCustomFlatValues(null);
-    setBloomSeq((s) => s + 1);
     resetPlayback();
     setStatusMessage(
       isEn

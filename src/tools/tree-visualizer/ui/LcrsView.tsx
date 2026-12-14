@@ -14,6 +14,8 @@ import {
   clipLineToCircleBoundary,
   NodeHoldHintPill,
   NodeLongPressRing,
+  SwissHoverGearRing,
+  GeistHoverDodecagonRing,
 } from '../../../shell/AppleGlassNodeEffects';
 import { usePreferences } from '../../../shell/preferences';
 import { useSupernovaFitListener } from '../../../shell/supernovaEvents';
@@ -692,6 +694,10 @@ export function LcrsView({
                       {isHovered ? (
                         isAppleSkin ? (
                           <AppleLiquidRipple />
+                        ) : uiSkin === 'swiss' ? (
+                          <SwissHoverGearRing radius={NODE_RADIUS} />
+                        ) : uiSkin === 'geist' ? (
+                          <GeistHoverDodecagonRing radius={NODE_RADIUS} />
                         ) : (
                           <>
                             <circle

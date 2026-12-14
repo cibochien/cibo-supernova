@@ -243,77 +243,113 @@ export function playLayeredUiSound(layer: UiSoundLayer, volume = 0.7): void {
  * 搭配低通濾波器掃頻，營造空靈深邃的星際鯨吟（約 3.4 秒，O(1) 資源）。
  */
 export function playWhaleSong(volume = 0.75): void {
-  if (volume <= 0) {
-    return;
-  }
+  if (volume <= 0) return;
   const ctx = getAudioContext();
-  if (!ctx) {
-    return;
-  }
+  if (!ctx) return;
 
   const now = ctx.currentTime;
   const v = Math.min(1, Math.max(0, volume));
 
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.Q.setValueAtTime(3.4, now);
-  filter.frequency.setValueAtTime(220, now);
-  filter.frequency.exponentialRampToValueAtTime(560, now + 0.55);
-  filter.frequency.exponentialRampToValueAtTime(210, now + 2.4);
-  filter.frequency.exponentialRampToValueAtTime(140, now + 3.4);
+  // 深海水下低通衰減 + 喉腔共振峰（Formant）
+  const underwaterLp = ctx.createBiquadFilter();
+  underwaterLp.type = 'lowpass';
+  underwaterLp.Q.setValueAtTime(1.8, now);
+  underwaterLp.frequency.setValueAtTime(340, now);
+  underwaterLp.frequency.exponentialRampToValueAtTime(760, now + 0.95);
+  underwaterLp.frequency.exponentialRampToValueAtTime(260, now + 2.8);
+  underwaterLp.frequency.exponentialRampToValueAtTime(170, now + 4.4);
 
+  const formant = ctx.createBiquadFilter();
+  formant.type = 'bandpass';
+  formant.Q.setValueAtTime(3.2, now);
+  formant.frequency.setValueAtTime(240, now);
+  formant.frequency.exponentialRampToValueAtTime(520, now + 0.95);
+  formant.frequency.exponentialRampToValueAtTime(210, now + 2.7);
+  formant.frequency.exponentialRampToValueAtTime(310, now + 3.4);
+  formant.frequency.exponentialRampToValueAtTime(160, now + 4.4);
+
+  // 深海多段回音延遲線
   const master = ctx.createGain();
   master.gain.setValueAtTime(0.0001, now);
-  master.gain.linearRampToValueAtTime(0.2 * v, now + 0.42);
-  master.gain.setValueAtTime(0.18 * v, now + 1.45);
-  master.gain.linearRampToValueAtTime(0.14 * v, now + 2.35);
-  master.gain.exponentialRampToValueAtTime(0.0001, now + 3.45);
+  master.gain.linearRampToValueAtTime(0.24 * v, now + 0.55);
+  master.gain.setValueAtTime(0.2 * v, now + 1.8);
+  master.gain.linearRampToValueAtTime(0.08 * v, now + 2.35);
+  master.gain.linearRampToValueAtTime(0.17 * v, now + 2.85);
+  master.gain.exponentialRampToValueAtTime(0.0001, now + 4.55);
 
-  filter.connect(master);
+  const delay = ctx.createDelay(1.2);
+  delay.delayTime.setValueAtTime(0.42, now);
+  const delay2 = ctx.createDelay(1.2);
+  delay2.delayTime.setValueAtTime(0.76, now);
+  const feedback = ctx.createGain();
+  feedback.gain.setValueAtTime(0.46, now);
+  const wetGain = ctx.createGain();
+  wetGain.gain.setValueAtTime(0.56, now);
+
+  formant.connect(underwaterLp);
+  underwaterLp.connect(master);
   master.connect(ctx.destination);
+  master.connect(delay);
+  delay.connect(delay2);
+  delay2.connect(feedback);
+  feedback.connect(delay);
+  delay.connect(wetGain);
+  delay2.connect(wetGain);
+  wetGain.connect(ctx.destination);
 
-  // 主鯨鳴聲線（溫潤三角波）
-  const mainOsc = ctx.createOscillator();
-  mainOsc.type = 'triangle';
-  mainOsc.frequency.setValueAtTime(144, now);
-  mainOsc.frequency.exponentialRampToValueAtTime(188, now + 0.52);
-  mainOsc.frequency.exponentialRampToValueAtTime(92, now + 1.75);
-  mainOsc.frequency.exponentialRampToValueAtTime(118, now + 2.4);
-  mainOsc.frequency.exponentialRampToValueAtTime(72, now + 3.4);
-  mainOsc.connect(filter);
+  // 自然喉部顫音（Vibrato LFO 4.6 Hz）
+  const vibrato = ctx.createOscillator();
+  const vibratoDepth = ctx.createGain();
+  vibrato.type = 'sine';
+  vibrato.frequency.setValueAtTime(4.6, now);
+  vibratoDepth.gain.setValueAtTime(3.8, now);
+  vibrato.connect(vibratoDepth);
 
-  // 深海胸腔次低頻共鳴（0.5x 正弦波）
+  // 1. 生物聲帶主音（Sawtooth 過共振峰形成真實座頭鯨「嗚—嗷—」質感）
+  const vocal = ctx.createOscillator();
+  vocal.type = 'sawtooth';
+  vocal.frequency.setValueAtTime(118, now);
+  vocal.frequency.exponentialRampToValueAtTime(212, now + 0.92);
+  vocal.frequency.exponentialRampToValueAtTime(132, now + 2.15);
+  vocal.frequency.exponentialRampToValueAtTime(168, now + 2.9);
+  vocal.frequency.exponentialRampToValueAtTime(84, now + 4.4);
+  vibratoDepth.connect(vocal.frequency);
+  vocal.connect(formant);
+
+  // 2. 溫潤胸腔副聲線（Triangle，與主音微差 0.4% 創造厚實合唱感）
+  const bodyOsc = ctx.createOscillator();
+  const bodyGain = ctx.createGain();
+  bodyOsc.type = 'triangle';
+  bodyGain.gain.setValueAtTime(0.55, now);
+  bodyOsc.frequency.setValueAtTime(118.6, now);
+  bodyOsc.frequency.exponentialRampToValueAtTime(213.2, now + 0.92);
+  bodyOsc.frequency.exponentialRampToValueAtTime(132.5, now + 2.15);
+  bodyOsc.frequency.exponentialRampToValueAtTime(168.8, now + 2.9);
+  bodyOsc.frequency.exponentialRampToValueAtTime(84.4, now + 4.4);
+  bodyOsc.connect(bodyGain);
+  bodyGain.connect(underwaterLp);
+
+  // 3. 深海次低頻共鳴（0.5x Sine）
   const subOsc = ctx.createOscillator();
   const subGain = ctx.createGain();
   subOsc.type = 'sine';
-  subGain.gain.setValueAtTime(0.55, now);
-  subOsc.frequency.setValueAtTime(72, now);
-  subOsc.frequency.exponentialRampToValueAtTime(94, now + 0.52);
-  subOsc.frequency.exponentialRampToValueAtTime(46, now + 1.75);
-  subOsc.frequency.exponentialRampToValueAtTime(59, now + 2.4);
-  subOsc.frequency.exponentialRampToValueAtTime(36, now + 3.4);
+  subGain.gain.setValueAtTime(0.45, now);
+  subOsc.frequency.setValueAtTime(59, now);
+  subOsc.frequency.exponentialRampToValueAtTime(106, now + 0.92);
+  subOsc.frequency.exponentialRampToValueAtTime(66, now + 2.15);
+  subOsc.frequency.exponentialRampToValueAtTime(84, now + 2.9);
+  subOsc.frequency.exponentialRampToValueAtTime(42, now + 4.4);
   subOsc.connect(subGain);
-  subGain.connect(filter);
+  subGain.connect(underwaterLp);
 
-  // 星際空靈泛音（2.01x 微微失諧正弦波）
-  const shimmerOsc = ctx.createOscillator();
-  const shimmerGain = ctx.createGain();
-  shimmerOsc.type = 'sine';
-  shimmerGain.gain.setValueAtTime(0.16, now);
-  shimmerOsc.frequency.setValueAtTime(290, now);
-  shimmerOsc.frequency.exponentialRampToValueAtTime(378, now + 0.52);
-  shimmerOsc.frequency.exponentialRampToValueAtTime(185, now + 1.75);
-  shimmerOsc.frequency.exponentialRampToValueAtTime(237, now + 2.4);
-  shimmerOsc.frequency.exponentialRampToValueAtTime(145, now + 3.4);
-  shimmerOsc.connect(shimmerGain);
-  shimmerGain.connect(filter);
-
-  mainOsc.start(now);
+  vibrato.start(now);
+  vocal.start(now);
+  bodyOsc.start(now);
   subOsc.start(now);
-  shimmerOsc.start(now);
-  mainOsc.stop(now + 3.5);
-  subOsc.stop(now + 3.5);
-  shimmerOsc.stop(now + 3.5);
+  vibrato.stop(now + 4.65);
+  vocal.stop(now + 4.65);
+  bodyOsc.stop(now + 4.65);
+  subOsc.stop(now + 4.65);
 }
 
 /**

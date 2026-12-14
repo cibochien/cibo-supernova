@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { StarryWhaleFlybyOverlay } from '../ui/visuals/StarryWhaleFlybyOverlay';
 import { usePreferences } from './preferences';
 import { playSoftSnap, playWhaleSong } from './sound';
 import {
@@ -27,33 +28,52 @@ export interface ThemeDelightOverlayProps {
  * - ⚙️ Swiss 工業：底部棘輪齒輪，每點 45° 步進切換全站動畫倍速（0.5x ~ 3.0x）
  * - 📐 經典 Slate：底部「講義白紙」高對比模式一鍵切換，方便考卷／筆記截圖
  */
+type WhaleEggState =
+  | { readonly kind: 'idle' }
+  | { readonly kind: 'classic-2d'; readonly seq: number }
+  | { readonly kind: 'starry-3d'; readonly seq: number };
+
 export function ThemeDelightOverlay({ onOpenCommandPalette }: ThemeDelightOverlayProps) {
-  const { uiSkin, locale } = usePreferences();
+  const { uiSkin, locale, theme } = usePreferences();
   const isEn = locale === 'en';
-  const [starlightSeq, setStarlightSeq] = useState<number>(0);
+  const [whaleEgg, setWhaleEgg] = useState<WhaleEggState>({ kind: 'idle' });
   const [swissSpeedIdx, setSwissSpeedIdx] = useState<number>(1);
   const [swissGearStep, setSwissGearStep] = useState<number>(0);
   const [examPaperMode, setExamPaperMode] = useState<boolean>(false);
 
+  const handle3dComplete = useCallback(() => {
+    setWhaleEgg({ kind: 'idle' });
+  }, []);
+
   useEffect(() => {
     let fitTimer: number | null = null;
     let dismissTimer: number | null = null;
+    let seqCounter = 0;
 
     const onEgg = () => {
-      setStarlightSeq((prev) => prev + 1);
-      playWhaleSong(0.85);
+      seqCounter += 1;
+      const use3d = Math.random() < 0.5;
+      if (dismissTimer !== null) {
+        window.clearTimeout(dismissTimer);
+        dismissTimer = null;
+      }
+
+      if (use3d) {
+        setWhaleEgg({ kind: 'starry-3d', seq: seqCounter });
+      } else {
+        setWhaleEgg({ kind: 'classic-2d', seq: seqCounter });
+        playWhaleSong(0.85);
+        dismissTimer = window.setTimeout(() => {
+          setWhaleEgg({ kind: 'idle' });
+          dismissTimer = null;
+        }, 5600);
+      }
 
       if (fitTimer !== null) window.clearTimeout(fitTimer);
       fitTimer = window.setTimeout(() => {
         dispatchSupernovaFitAll();
         fitTimer = null;
-      }, 1350);
-
-      if (dismissTimer !== null) window.clearTimeout(dismissTimer);
-      dismissTimer = window.setTimeout(() => {
-        setStarlightSeq(0);
-        dismissTimer = null;
-      }, 5600);
+      }, use3d ? 2400 : 1350);
     };
 
     window.addEventListener(STARLIGHT_EGG_EVENT, onEgg);
@@ -79,7 +99,16 @@ export function ThemeDelightOverlay({ onOpenCommandPalette }: ThemeDelightOverla
 
   return (
     <>
-      <SupernovaWhaleOverlay seq={starlightSeq} isEn={isEn} />
+      <SupernovaWhaleOverlay
+        seq={whaleEgg.kind === 'classic-2d' ? whaleEgg.seq : 0}
+        isEn={isEn}
+      />
+      <StarryWhaleFlybyOverlay
+        key={whaleEgg.kind === 'starry-3d' ? whaleEgg.seq : 'idle'}
+        active={whaleEgg.kind === 'starry-3d'}
+        theme={theme}
+        onComplete={handle3dComplete}
+      />
 
       {uiSkin === 'geist' ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-2 z-30 hidden justify-center md:flex">

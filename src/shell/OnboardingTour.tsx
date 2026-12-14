@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { ManualMainTab } from './HelpManualModal';
 import { usePreferences } from './preferences';
+import { StartupStyleShowcase } from './shell-parts/StartupStyleShowcase';
 
 interface TourStep {
   readonly selector: string;
@@ -66,10 +68,42 @@ const TOUR_STEPS: readonly TourStep[] = [
   },
 ];
 
+const TOOL_HIGHLIGHTS: ReadonlyArray<{
+  readonly zh: string;
+  readonly en: string;
+  readonly tipZh: string;
+  readonly tipEn: string;
+}> = [
+  {
+    zh: '二元樹',
+    en: 'Binary Tree',
+    tipZh: '支援 BST、Max/Min-Heap、LCRS 轉換、NLR 著色與鏈結串列同步視圖。',
+    tipEn: 'BST, Heap, LCRS conversion, NLR coloring, and synced Linked List view.',
+  },
+  {
+    zh: '自由樹',
+    en: 'Free Tree',
+    tipZh: '不限分枝數與森林模式，支援拉線防成環與一鍵跨工具貼上。',
+    tipEn: 'Unrestricted branching & forests with cycle-guarded drag linking.',
+  },
+  {
+    zh: '圖論',
+    en: 'Graph',
+    tipZh: 'BFS/DFS、Dijkstra、Kruskal MST，支援課本記法 (v, a) / <v, a> 生圖。',
+    tipEn: 'BFS/DFS, Dijkstra, Kruskal MST, plus textbook (v, a) / <v, a> input.',
+  },
+  {
+    zh: '應用模擬',
+    en: 'App Sim',
+    tipZh: 'Huffman 無損壓縮與 Trie 自動補全，支援一鍵將樹匯入畫布渲染。',
+    tipEn: 'Interactive Huffman & Trie with one-click export to main canvases.',
+  },
+];
+
 interface StartupGuideModalProps {
   readonly open: boolean;
   readonly onClose: () => void;
-  readonly onOpenManual: () => void;
+  readonly onOpenManual: (tab?: ManualMainTab) => void;
   readonly onStartTour: () => void;
 }
 
@@ -91,7 +125,7 @@ export function StartupGuideModal({
       aria-modal="true"
       aria-label={isEn ? 'Welcome Guide' : '歡迎使用導覽'}
     >
-      <div className="cbs-modal-sheet-enter liquid-glass flex w-full max-w-xl flex-col overflow-hidden rounded-3xl p-6 text-zinc-900 shadow-2xl dark:text-zinc-100">
+      <div className="cbs-modal-sheet-enter liquid-glass flex max-h-[90vh] w-full max-w-2xl flex-col overflow-y-auto rounded-3xl p-6 text-zinc-900 shadow-2xl dark:text-zinc-100">
         <div className="flex items-start justify-between gap-3">
           <div>
             <span className="inline-flex items-center rounded-full bg-indigo-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
@@ -116,25 +150,28 @@ export function StartupGuideModal({
           </button>
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => {
               onClose();
-              onOpenManual();
+              onOpenManual('quickstart');
             }}
-            className="group flex flex-col items-start rounded-2xl border border-zinc-200/90 bg-white/75 p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md dark:border-zinc-700/80 dark:bg-zinc-900/70 dark:hover:border-indigo-400"
+            className="group flex flex-col items-start rounded-2xl border border-zinc-200/90 bg-white/75 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md dark:border-zinc-700/80 dark:bg-zinc-900/70 dark:hover:border-indigo-400"
           >
-            <span className="text-2xl" aria-hidden="true">
-              📖
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-zinc-900/10 text-zinc-800 dark:bg-zinc-100/15 dark:text-zinc-100" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              </svg>
             </span>
-            <span className="mt-2.5 text-sm font-bold text-zinc-900 dark:text-zinc-100">
-              {isEn ? 'Read the Manual Myself' : '自己看說明書'}
+            <span className="mt-2 text-sm font-bold text-zinc-900 dark:text-zinc-100">
+              {isEn ? '1. Read the Manual' : '1. 自己看說明書'}
             </span>
-            <span className="mt-1 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+            <span className="mt-0.5 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
               {isEn
-                ? 'Open the full structured user manual with shortcuts, canvas tips, and tool overview.'
-                : '直接開啟完整圖文操作說明書，自由瀏覽快捷鍵、畫布互動與各工具重點。'}
+                ? 'Quick start, shortcuts, multi-view tips, and per-tool guides.'
+                : '快速瀏覽操作說明書、快捷鍵、多視窗與各工具重點。'}
             </span>
           </button>
 
@@ -144,21 +181,73 @@ export function StartupGuideModal({
               onClose();
               onStartTour();
             }}
-            className="group flex flex-col items-start rounded-2xl border border-indigo-500/40 bg-indigo-500/10 p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-indigo-500 hover:bg-indigo-500/15 hover:shadow-md dark:border-indigo-400/40 dark:bg-indigo-500/15"
+            className="group flex flex-col items-start rounded-2xl border border-indigo-500/40 bg-indigo-500/10 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-indigo-500 hover:bg-indigo-500/15 hover:shadow-md dark:border-indigo-400/40 dark:bg-indigo-500/15"
           >
-            <span className="text-2xl" aria-hidden="true">
-              🎮
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-600 dark:bg-indigo-400/20 dark:text-indigo-300" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="9.5" />
+                <polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8" />
+              </svg>
             </span>
-            <span className="mt-2.5 text-sm font-bold text-indigo-700 dark:text-indigo-200">
-              {isEn ? 'Interactive Spotlight Tour' : '黑畫面互動教學'}
+            <span className="mt-2 text-sm font-bold text-indigo-700 dark:text-indigo-200">
+              {isEn ? '2. Spotlight Tour' : '2. 黑畫面互動教學'}
             </span>
-            <span className="mt-1 text-[11px] leading-relaxed text-indigo-900/75 dark:text-indigo-200/80">
+            <span className="mt-0.5 text-[11px] leading-relaxed text-indigo-900/75 dark:text-indigo-200/80">
               {isEn
-                ? 'Dim the screen and spotlight every core feature step-by-step.'
-                : '全畫面暗幕聚光燈，逐一高亮介紹每個主要功能！'}
+                ? 'Dim the screen and spotlight every core area step-by-step.'
+                : '全畫面暗幕聚光燈，逐一高亮帶你認識每個主要功能！'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenManual('glossary');
+            }}
+            className="group flex flex-col items-start rounded-2xl border border-emerald-500/35 bg-emerald-500/8 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-emerald-500 hover:shadow-md dark:border-emerald-400/35 dark:bg-emerald-500/10"
+          >
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="7.5" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+            </span>
+            <span className="mt-2 text-sm font-bold text-emerald-800 dark:text-emerald-200">
+              {isEn ? '3. Visual Glossary' : '3. 名詞解釋百科'}
+            </span>
+            <span className="mt-0.5 text-[11px] leading-relaxed text-emerald-900/75 dark:text-emerald-200/80">
+              {isEn
+                ? 'Visual cards for BST, Heap, LCRS & Graphs. Reopen anytime via "?" → Glossary.'
+                : '圖解 BST／Heap／LCRS 與圖論術語，忘記隨時點右上「? → 名詞圖解」或與定義速查連動。'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenManual('demo');
+            }}
+            className="group flex flex-col items-start rounded-2xl border border-amber-500/35 bg-amber-500/8 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-amber-500 hover:shadow-md dark:border-amber-400/35 dark:bg-amber-500/10"
+          >
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="6 4 20 12 6 20 6 4" />
+              </svg>
+            </span>
+            <span className="mt-2 text-sm font-bold text-amber-800 dark:text-amber-200">
+              {isEn ? '4. Auto Feature Demo' : '4. 自動示範動畫'}
+            </span>
+            <span className="mt-0.5 text-[11px] leading-relaxed text-amber-900/75 dark:text-amber-200/80">
+              {isEn
+                ? 'Watch virtual cursor demos of node add, long-press edit & multi-view.'
+                : '觀看虛擬滑鼠自動示範新增節點、長按編輯、拉線與多視窗操作。'}
             </span>
           </button>
         </div>
+
+        <StartupStyleShowcase />
 
         <div className="mt-5 rounded-xl border border-zinc-200/80 bg-zinc-50/75 px-3.5 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/60">
           <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-zinc-800 dark:text-zinc-200">
@@ -186,38 +275,109 @@ interface SpotlightTourOverlayProps {
   readonly onClose: () => void;
 }
 
+interface SpotlightBox {
+  readonly top: number;
+  readonly left: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+function useAnimatedSpotlightBox(target: SpotlightBox | null): SpotlightBox | null {
+  const [box, setBox] = useState<SpotlightBox | null>(target);
+  const currentRef = useRef<SpotlightBox | null>(target);
+  const hasTarget = target !== null;
+  const tTop = target?.top ?? 0;
+  const tLeft = target?.left ?? 0;
+  const tWidth = target?.width ?? 0;
+  const tHeight = target?.height ?? 0;
+
+  useEffect(() => {
+    if (!hasTarget) {
+      currentRef.current = null;
+      const frame = window.requestAnimationFrame(() => setBox(null));
+      return () => window.cancelAnimationFrame(frame);
+    }
+
+    const nextTarget: SpotlightBox = { top: tTop, left: tLeft, width: tWidth, height: tHeight };
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const start = currentRef.current;
+
+    if (!start || prefersReduced) {
+      currentRef.current = nextTarget;
+      const frame = window.requestAnimationFrame(() => setBox(nextTarget));
+      return () => window.cancelAnimationFrame(frame);
+    }
+
+    const duration = 300;
+    const startTime = performance.now();
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - (1 - t) ** 3;
+      const next: SpotlightBox = {
+        top: start.top + (nextTarget.top - start.top) * eased,
+        left: start.left + (nextTarget.left - start.left) * eased,
+        width: start.width + (nextTarget.width - start.width) * eased,
+        height: start.height + (nextTarget.height - start.height) * eased,
+      };
+      currentRef.current = next;
+      setBox(next);
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [hasTarget, tTop, tLeft, tWidth, tHeight]);
+
+  return box;
+}
+
 export function SpotlightTourOverlay({ open, onClose }: SpotlightTourOverlayProps) {
+  if (!open) return null;
+  return <SpotlightTourContent onClose={onClose} />;
+}
+
+function SpotlightTourContent({ onClose }: { readonly onClose: () => void }) {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
+  const maskId = useId();
   const [stepIndex, setStepIndex] = useState(0);
+  const [toolPreviewIdx, setToolPreviewIdx] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
 
   useEffect(() => {
-    if (!open) {
-      return;
+    const step = TOUR_STEPS[stepIndex];
+    const el = step ? document.querySelector(step.selector) : null;
+    if (el instanceof HTMLElement) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
     }
 
     const updateRect = () => {
-      const step = TOUR_STEPS[stepIndex];
-      const el = step ? document.querySelector(step.selector) : null;
-      if (el instanceof HTMLElement) {
-        setRect(el.getBoundingClientRect());
+      const targetEl = step ? document.querySelector(step.selector) : null;
+      if (targetEl instanceof HTMLElement) {
+        setRect(targetEl.getBoundingClientRect());
       } else {
         setRect(null);
       }
     };
 
     updateRect();
+    const rafId = window.requestAnimationFrame(updateRect);
     window.addEventListener('resize', updateRect);
     window.addEventListener('scroll', updateRect, true);
     return () => {
+      window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', updateRect);
       window.removeEventListener('scroll', updateRect, true);
     };
-  }, [open, stepIndex]);
+  }, [stepIndex]);
 
   useEffect(() => {
-    if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
@@ -235,33 +395,45 @@ export function SpotlightTourOverlay({ open, onClose }: SpotlightTourOverlayProp
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
-
-  if (!open) return null;
+  }, [onClose]);
 
   const step = TOUR_STEPS[stepIndex] ?? TOUR_STEPS[0];
-  if (!step) return null;
   const isLast = stepIndex === TOUR_STEPS.length - 1;
   const pad = 8;
 
-  const spotlightStyle = rect
-    ? {
-        top: Math.max(4, rect.top - pad),
-        left: Math.max(4, rect.left - pad),
-        width: Math.max(36, rect.width + pad * 2),
-        height: Math.max(32, rect.height + pad * 2),
-      }
+  const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1280;
+  const viewportH = typeof window !== 'undefined' ? window.innerHeight : 800;
+
+  const targetSpotlight: SpotlightBox | null = rect
+    ? (() => {
+        const left = Math.max(4, rect.left - pad);
+        const top = Math.max(4, rect.top - pad);
+        const width = Math.min(Math.max(36, rect.width + pad * 2), Math.max(36, viewportW - left - 4));
+        const height = Math.min(Math.max(32, rect.height + pad * 2), Math.max(32, viewportH - top - 4));
+        return { top, left, width, height };
+      })()
     : null;
 
-  const cardTop = rect
-    ? rect.bottom + 18 + 180 < window.innerHeight
-      ? rect.bottom + 18
-      : Math.max(16, rect.top - 196)
-    : Math.max(24, window.innerHeight / 2 - 90);
+  const spotlightStyle = useAnimatedSpotlightBox(targetSpotlight);
 
-  const cardLeft = rect
-    ? Math.min(Math.max(16, rect.left), Math.max(16, window.innerWidth - 360))
-    : Math.max(16, window.innerWidth / 2 - 170);
+  if (!step) return null;
+
+  const estimatedCardHeight = stepIndex === 0 ? 276 : 196;
+  const isLargeCanvasTarget = rect !== null && rect.height > viewportH * 0.65;
+  const rawCardTop = isLargeCanvasTarget
+    ? viewportH - estimatedCardHeight - 28
+    : rect
+      ? rect.bottom + 18 + estimatedCardHeight < viewportH
+        ? rect.bottom + 18
+        : rect.top - estimatedCardHeight - 16
+      : viewportH / 2 - estimatedCardHeight / 2;
+  const cardTop = Math.min(Math.max(16, rawCardTop), Math.max(16, viewportH - estimatedCardHeight - 16));
+
+  const cardLeft = isLargeCanvasTarget
+    ? Math.max(16, viewportW - 368)
+    : rect
+      ? Math.min(Math.max(16, rect.left), Math.max(16, viewportW - 360))
+      : Math.max(16, viewportW / 2 - 170);
 
   return (
     <div
@@ -270,7 +442,40 @@ export function SpotlightTourOverlay({ open, onClose }: SpotlightTourOverlayProp
       aria-modal="true"
       aria-label={isEn ? 'Interactive Tutorial' : '互動黑畫面教學'}
     >
-      {/* 暗幕背景與高亮度平滑移動聚光燈鏤空框 */}
+      {/* 單一全螢幕 SVG <mask> 聚光燈暗幕（外白內黑挖圓角洞，由 rAF 與外框像素級同步插值） */}
+      <svg
+        className="pointer-events-none fixed inset-0 h-full w-full"
+        width="100%"
+        height="100%"
+        aria-hidden="true"
+      >
+        <defs>
+          <mask id={maskId}>
+            <rect x="0" y="0" width="100%" height="100%" fill="white" />
+            {spotlightStyle ? (
+              <rect
+                x={spotlightStyle.left}
+                y={spotlightStyle.top}
+                width={spotlightStyle.width}
+                height={spotlightStyle.height}
+                rx={16}
+                ry={16}
+                fill="black"
+              />
+            ) : null}
+          </mask>
+        </defs>
+        <rect
+          x="0"
+          y="0"
+          width="100%"
+          height="100%"
+          fill="rgba(9, 9, 11, 0.76)"
+          mask={`url(#${maskId})`}
+        />
+      </svg>
+
+      {/* 高亮發光外框（與 SVG 圓角亮窗共用同一 rAF 座標，零脫節） */}
       {spotlightStyle ? (
         <div
           style={{
@@ -279,51 +484,76 @@ export function SpotlightTourOverlay({ open, onClose }: SpotlightTourOverlayProp
             width: `${spotlightStyle.width}px`,
             height: `${spotlightStyle.height}px`,
             boxShadow:
-              '0 0 0 3px rgba(255, 255, 255, 0.95), 0 0 28px 6px rgba(129, 140, 248, 0.85), 0 0 0 9999px rgba(9, 9, 11, 0.8)',
-            transition: 'all 340ms cubic-bezier(0.22, 1, 0.36, 1)',
+              '0 0 0 3px rgba(255, 255, 255, 0.96), 0 0 26px 6px rgba(129, 140, 248, 0.85)',
           }}
           className="pointer-events-none fixed rounded-2xl ring-2 ring-amber-300"
         />
-      ) : (
-        <div className="fixed inset-0 bg-zinc-950/80" />
-      )}
+      ) : null}
 
-      {/* 步驟氣泡說明卡 */}
+      {/* 步驟氣泡說明卡（保留同一外殼實例，平滑滑動至下一個目標，不再切步閃爍重建） */}
       <div
-        key={stepIndex}
         style={{
           top: `${cardTop}px`,
           left: `${cardLeft}px`,
-          transition: 'top 320ms cubic-bezier(0.22, 1, 0.36, 1), left 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+          transition: 'top 300ms cubic-bezier(0.22, 1, 0.36, 1), left 300ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
-        className="cbs-modal-sheet-enter fixed w-[340px] max-w-[calc(100vw-32px)] rounded-2xl border-2 border-indigo-400/85 bg-zinc-900/95 p-4 text-zinc-100 shadow-[0_20px_50px_rgba(0,0,0,0.65),0_0_24px_rgba(129,140,248,0.35)] ring-1 ring-white/20 backdrop-blur-md"
+        className="fixed w-[340px] max-w-[calc(100vw-32px)] rounded-2xl border-2 border-indigo-500/80 bg-white/95 p-4 text-zinc-900 shadow-[0_20px_50px_rgba(0,0,0,0.45),0_0_24px_rgba(129,140,248,0.35)] ring-1 ring-white/40 backdrop-blur-md dark:border-indigo-400/85 dark:bg-zinc-900/95 dark:text-zinc-100"
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="rounded-full bg-indigo-500/25 px-2 py-0.5 font-mono text-[10px] font-bold text-indigo-300">
+          <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-indigo-700 dark:bg-indigo-500/25 dark:text-indigo-300">
             {stepIndex + 1} / {TOUR_STEPS.length}
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="text-[11px] font-semibold text-zinc-400 hover:text-white"
+            className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
           >
             {isEn ? 'Skip Tour' : '跳過教學'}
           </button>
         </div>
 
-        <h3 className="mt-2 text-sm font-bold text-white">
+        <h3 className="mt-2 text-sm font-bold text-zinc-900 dark:text-white">
           {isEn ? step.titleEn : step.titleZh}
         </h3>
-        <p className="mt-1 text-xs leading-relaxed text-zinc-300">
+        <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
           {isEn ? step.descEn : step.descZh}
         </p>
+
+        {stepIndex === 0 ? (
+          <div className="mt-2.5 rounded-xl border border-indigo-200/80 bg-indigo-50/70 p-2 dark:border-indigo-500/30 dark:bg-indigo-950/40">
+            <div className="grid grid-cols-4 gap-1">
+              {TOOL_HIGHLIGHTS.map((item, idx) => {
+                const active = toolPreviewIdx === idx;
+                return (
+                  <button
+                    key={item.en}
+                    type="button"
+                    onClick={() => setToolPreviewIdx(idx)}
+                    className={`rounded-lg px-1.5 py-1 text-[10px] font-bold transition ${
+                      active
+                        ? 'bg-indigo-600 text-white shadow-sm'
+                        : 'bg-white/80 text-zinc-700 hover:bg-white dark:bg-zinc-900/70 dark:text-zinc-300'
+                    }`}
+                  >
+                    {isEn ? item.en : item.zh}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-indigo-900 dark:text-indigo-200">
+              {isEn
+                ? (TOOL_HIGHLIGHTS[toolPreviewIdx]?.tipEn ?? '')
+                : (TOOL_HIGHLIGHTS[toolPreviewIdx]?.tipZh ?? '')}
+            </p>
+          </div>
+        ) : null}
 
         <div className="mt-4 flex items-center justify-between gap-2">
           <button
             type="button"
             disabled={stepIndex === 0}
             onClick={() => setStepIndex((prev) => Math.max(0, prev - 1))}
-            className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:bg-zinc-800 disabled:opacity-35"
+            className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 disabled:opacity-35 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
           >
             {isEn ? 'Back' : '上一步'}
           </button>
@@ -336,7 +566,7 @@ export function SpotlightTourOverlay({ open, onClose }: SpotlightTourOverlayProp
                 setStepIndex((prev) => prev + 1);
               }
             }}
-            className="rounded-lg bg-indigo-500 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-400"
+            className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400"
           >
             {isLast ? (isEn ? 'Finish' : '完成教學') : isEn ? 'Next →' : '下一步 →'}
           </button>

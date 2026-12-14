@@ -1,5 +1,6 @@
 import type { ChangeEvent, FormEvent } from 'react';
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { usePreferences } from '../../../shell/preferences';
 import type { RandomTreeShape } from '../logic/types';
 
@@ -166,68 +167,73 @@ export function InputPanel({
         </div>
       </div>
 
-      {importModalOpen ? (
-        <div
-          className="cbs-modal-backdrop-enter fixed inset-0 z-[65] flex items-center justify-center bg-zinc-950/55 p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-label={isEn ? 'Import Tree File' : '匯入樹檔案與 AI 建樹提示詞'}
-          onClick={() => setImportModalOpen(false)}
-        >
-          <div
-            className="cbs-modal-sheet-enter liquid-glass w-full max-w-md rounded-2xl p-5 text-zinc-900 shadow-2xl dark:text-zinc-100"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold">
-                {isEn ? 'Import Tree File (.txt / .csv / .json)' : '匯入樹檔案（.txt / .csv / .json）'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setImportModalOpen(false)}
-                className="rounded-lg border border-zinc-300/80 px-2 py-0.5 text-xs font-semibold text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-              >
-                ✕
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setImportModalOpen(false);
-                fileInputRef.current?.click();
-              }}
-              className="mt-4 w-full rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+      {importModalOpen && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              className="cbs-modal-backdrop-enter fixed inset-0 z-[90] flex items-center justify-center bg-zinc-950/55 p-4 backdrop-blur-sm"
+              role="dialog"
+              aria-modal="true"
+              aria-label={isEn ? 'Import Tree File' : '匯入樹檔案與 AI 建樹提示詞'}
+              onClick={() => setImportModalOpen(false)}
             >
-              {isEn ? '📂 Choose Local File to Import' : '📂 直接選擇本機檔案匯入'}
-            </button>
+              <div
+                className="cbs-modal-sheet-enter liquid-glass w-full max-w-md rounded-2xl p-5 text-zinc-900 shadow-2xl dark:text-zinc-100"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold">
+                    {isEn
+                      ? 'Import Tree File (.txt / .csv / .json)'
+                      : '匯入樹檔案（.txt / .csv / .json）'}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setImportModalOpen(false)}
+                    className="rounded-lg border border-zinc-300/80 px-2 py-0.5 text-xs font-semibold text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                  >
+                    ✕
+                  </button>
+                </div>
 
-            <div className="mt-4 rounded-xl border border-indigo-200/80 bg-indigo-50/60 p-3 dark:border-indigo-500/30 dark:bg-indigo-950/35">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
-                  {isEn ? '✨ Optional: AI Tree Prompt' : '✨ 選用：丟給 AI 幫你建樹的提示詞'}
-                </span>
                 <button
                   type="button"
-                  onClick={() => void handleCopyAiPrompt()}
-                  className="rounded-lg bg-indigo-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-indigo-500"
+                  onClick={() => {
+                    setImportModalOpen(false);
+                    fileInputRef.current?.click();
+                  }}
+                  className="mt-4 w-full rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
                 >
-                  {promptCopied
-                    ? isEn
-                      ? '✓ Copied!'
-                      : '✓ 已複製！'
-                    : isEn
-                      ? 'Copy Prompt'
-                      : '複製提示詞'}
+                  {isEn ? '📂 Choose Local File to Import' : '📂 直接選擇本機檔案匯入'}
                 </button>
+
+                <div className="mt-4 rounded-xl border border-indigo-200/80 bg-indigo-50/60 p-3 dark:border-indigo-500/30 dark:bg-indigo-950/35">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+                      {isEn ? '✨ Optional: AI Tree Prompt' : '✨ 選用：丟給 AI 幫你建樹的提示詞'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyAiPrompt()}
+                      className="rounded-lg bg-indigo-600 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-indigo-500"
+                    >
+                      {promptCopied
+                        ? isEn
+                          ? '✓ Copied!'
+                          : '✓ 已複製！'
+                        : isEn
+                          ? 'Copy Prompt'
+                          : '複製提示詞'}
+                    </button>
+                  </div>
+                  <p className="mt-2 select-all rounded-lg border border-indigo-200/60 bg-white/80 p-2 font-mono text-[10px] leading-relaxed text-zinc-700 dark:border-indigo-500/20 dark:bg-zinc-900/70 dark:text-zinc-300">
+                    {aiTreePrompt}
+                  </p>
+                </div>
               </div>
-              <p className="mt-2 select-all rounded-lg border border-indigo-200/60 bg-white/80 p-2 font-mono text-[10px] leading-relaxed text-zinc-700 dark:border-indigo-500/20 dark:bg-zinc-900/70 dark:text-zinc-300">
-                {aiTreePrompt}
-              </p>
-            </div>
-          </div>
-        </div>
-      ) : null}
+            </div>,
+            document.body,
+          )
+        : null}
 
       {statusMessage ? (
         <p className="mt-2 text-xs font-medium text-indigo-700">{statusMessage}</p>

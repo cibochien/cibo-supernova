@@ -26,6 +26,7 @@ export function useShellModals(
   const [nodeLabOpen, setNodeLabOpen] = useState<boolean>(false);
   const [themeLabOpen, setThemeLabOpen] = useState<boolean>(false);
   const [perfSandboxOpen, setPerfSandboxOpen] = useState<boolean>(false);
+  const [whaleLabOpen, setWhaleLabOpen] = useState<boolean>(false);
   const [archInspectorOpen, setArchInspectorOpen] = useState<boolean>(false);
   const [exportStudioOpen, setExportStudioOpen] = useState<boolean>(false);
   const [themeCurtain, setThemeCurtain] = useState<ThemeCurtainState | null>(null);
@@ -128,6 +129,8 @@ export function useShellModals(
     setThemeLabOpen,
     perfSandboxOpen,
     setPerfSandboxOpen,
+    whaleLabOpen,
+    setWhaleLabOpen,
     archInspectorOpen,
     setArchInspectorOpen,
     exportStudioOpen,

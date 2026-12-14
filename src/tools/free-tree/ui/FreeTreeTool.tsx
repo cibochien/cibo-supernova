@@ -11,6 +11,8 @@ import {
   clipLineToCircleBoundary,
   NodeHoldHintPill,
   NodeLongPressRing,
+  SwissHoverGearRing,
+  GeistHoverDodecagonRing,
 } from '../../../shell/AppleGlassNodeEffects';
 import { usePreferences } from '../../../shell/preferences';
 import { useSupernovaFitListener } from '../../../shell/supernovaEvents';
@@ -909,7 +911,7 @@ export function FreeTreeTool() {
                       ) : null}
                       {isSelected ? (
                         <circle
-                          r={NODE_RADIUS + 6}
+                          r={NODE_RADIUS + 3}
                           fill="#6366f1"
                           fillOpacity={0.14}
                           stroke="#6366f1"
@@ -921,6 +923,10 @@ export function FreeTreeTool() {
                       {isHovered && !isDragging ? (
                         isAppleSkin ? (
                           <AppleLiquidRipple />
+                        ) : uiSkin === 'swiss' ? (
+                          <SwissHoverGearRing radius={NODE_RADIUS} />
+                        ) : uiSkin === 'geist' ? (
+                          <GeistHoverDodecagonRing radius={NODE_RADIUS} />
                         ) : (
                           <>
                             <circle

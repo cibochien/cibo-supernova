@@ -6,12 +6,15 @@ import {
   clipLineToCircleBoundary,
   NodeHoldHintPill,
   NodeLongPressRing,
+  SwissHoverGearRing,
+  GeistHoverDodecagonRing,
 } from '../../../shell/AppleGlassNodeEffects';
 import { CanvasLegendBox } from '../../../shell/CanvasLegendBox';
 import { CanvasZoomBar } from '../../../shell/CanvasZoomBar';
 import { usePreferences } from '../../../shell/preferences';
 import { useSupernovaFitListener } from '../../../shell/supernovaEvents';
 import { useLongPressEdit } from '../../../shell/useLongPressEdit';
+import { predictGhostChildPosition } from '../logic/ghostPreview';
 import { getPathToNode } from '../logic/inspector';
 import { resolveInspectedNodeId } from '../logic/shortcuts';
 import type {
@@ -21,6 +24,7 @@ import type {
   PositionedNode,
   TreeLayoutResult,
 } from '../logic/types';
+import { DynamicIslandAddOverlay } from './DynamicIslandAddOverlay';
 
 interface TreeCanvasProps {
   readonly layout: TreeLayoutResult;
@@ -100,6 +104,10 @@ export function TreeCanvas({
   const [viewport, setViewport] = useState<Viewport>({ x: 0, y: 0, scale: 1 });
   const [isDragging, setIsDragging] = useState(false);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [hoveredAddTarget, setHoveredAddTarget] = useState<{
+    readonly nodeId: string;
+    readonly side: 'left' | 'right';
+  } | null>(null);
   const [inlinePrompt, setInlinePrompt] = useState<{
     readonly mode: 'add-left' | 'add-right' | 'edit';
     readonly nodeId: string;
@@ -130,6 +138,41 @@ export function TreeCanvas({
     }
     return getPathToNode(inspectorMap, inspectedNodeId);
   }, [inspectorMap, inspectedNodeId]);
+
+  const ghostPreview = useMemo(() => {
+    const activeTarget =
+      inlinePrompt && (inlinePrompt.mode === 'add-left' || inlinePrompt.mode === 'add-right')
+        ? {
+            nodeId: inlinePrompt.nodeId,
+            side: inlinePrompt.mode === 'add-left' ? ('left' as const) : ('right' as const),
+            isEditing: true,
+          }
+        : hoveredAddTarget
+          ? { ...hoveredAddTarget, isEditing: false }
+          : null;
+
+    if (!activeTarget || !onQuickAddChild) {
+      return null;
+    }
+    const parent = nodeMap.get(activeTarget.nodeId);
+    const info = inspectorMap?.get(activeTarget.nodeId);
+    const slotOpen =
+      activeTarget.side === 'left'
+        ? info?.leftChildValue === null
+        : info?.rightChildValue === null;
+    if (!parent || !slotOpen) {
+      return null;
+    }
+    const predicted = predictGhostChildPosition(layout.nodes, parent, activeTarget.side);
+    return {
+      parentX: parent.x,
+      parentY: parent.y,
+      targetX: predicted.x,
+      targetY: predicted.y,
+      side: activeTarget.side,
+      isEditing: activeTarget.isEditing,
+    };
+  }, [inlinePrompt, hoveredAddTarget, onQuickAddChild, nodeMap, inspectorMap, layout.nodes]);
 
   const incomingAnchor = useMemo(() => {
     if (!incomingNode) {
@@ -646,6 +689,10 @@ export function TreeCanvas({
                     {isHoveredNode ? (
                       isAppleSkin ? (
                         <AppleLiquidRipple />
+                      ) : uiSkin === 'swiss' ? (
+                        <SwissHoverGearRing radius={NODE_RADIUS} />
+                      ) : uiSkin === 'geist' ? (
+                        <GeistHoverDodecagonRing radius={NODE_RADIUS} />
                       ) : (
                         <>
                           <circle
@@ -684,10 +731,10 @@ export function TreeCanvas({
                       />
                     ) : isPinnedNode ? (
                       <circle
-                        r={NODE_RADIUS + 7}
+                        r={NODE_RADIUS + 3}
                         fill="none"
                         stroke="#4f46e5"
-                        strokeWidth={2.5}
+                        strokeWidth={2}
                         strokeDasharray="4 3"
                       />
                     ) : isOnPath ? (
@@ -805,13 +852,21 @@ export function TreeCanvas({
                     {showQuickActions && canAddLeft && onQuickAddChild ? (
                       <g
                         transform={`translate(${-NODE_RADIUS - 6}, ${NODE_RADIUS + 6})`}
+                        onPointerEnter={() => setHoveredAddTarget({ nodeId: node.id, side: 'left' })}
+                        onPointerLeave={() =>
+                          setHoveredAddTarget((prev) =>
+                            prev?.nodeId === node.id && prev.side === 'left' ? null : prev,
+                          )
+                        }
                         onPointerDown={(event) => event.stopPropagation()}
                         onClick={(event) => {
                           event.stopPropagation();
+                          setHoveredAddTarget(null);
                           openInlinePrompt('add-left', node.id, node.value);
                         }}
                         className="cursor-pointer"
                       >
+                        <circle r={12} fill="transparent" />
                         <g className="node-quick-btn">
                           <title>{isEn ? 'Add left child' : '新增左子節點'}</title>
                           <circle
@@ -838,13 +893,21 @@ export function TreeCanvas({
                     {showQuickActions && canAddRight && onQuickAddChild ? (
                       <g
                         transform={`translate(${NODE_RADIUS + 6}, ${NODE_RADIUS + 6})`}
+                        onPointerEnter={() => setHoveredAddTarget({ nodeId: node.id, side: 'right' })}
+                        onPointerLeave={() =>
+                          setHoveredAddTarget((prev) =>
+                            prev?.nodeId === node.id && prev.side === 'right' ? null : prev,
+                          )
+                        }
                         onPointerDown={(event) => event.stopPropagation()}
                         onClick={(event) => {
                           event.stopPropagation();
+                          setHoveredAddTarget(null);
                           openInlinePrompt('add-right', node.id, node.value);
                         }}
                         className="cursor-pointer"
                       >
+                        <circle r={12} fill="transparent" />
                         <g className="node-quick-btn">
                           <title>{isEn ? 'Add right child' : '新增右子節點'}</title>
                           <circle
@@ -920,6 +983,21 @@ export function TreeCanvas({
                 </g>
               );
             })}
+
+            {/* 靈動島液態分離新增節點預覽圖層（獨立 pointer-events-none，零干擾熱區） */}
+            {ghostPreview ? (
+              <DynamicIslandAddOverlay
+                parentX={ghostPreview.parentX}
+                parentY={ghostPreview.parentY}
+                targetX={ghostPreview.targetX}
+                targetY={ghostPreview.targetY}
+                side={ghostPreview.side}
+                nodeRadius={NODE_RADIUS}
+                isDark={isDark}
+                isEditing={ghostPreview.isEditing}
+                previewLabel={ghostPreview.isEditing ? inlineInput : undefined}
+              />
+            ) : null}
 
             {/* 外部待插入節點（沿著比對路徑平滑滑入樹中） */}
             {incomingAnchor ? (

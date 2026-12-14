@@ -306,3 +306,94 @@ export function clipLineToCircleBoundary(
     y2: y2 - uy * radius,
   };
 }
+
+/**
+ * Swiss 工業主題專屬：懸停節點外圈的 12 齒旋轉機械齒輪（純 SVG + GPU rotate，O(1) 零重算）。
+ */
+export function SwissHoverGearRing({ radius = 24 }: { readonly radius?: number }) {
+  const outer = radius + 8;
+  const inner = radius + 4.5;
+  const teeth = 12;
+  const step = (Math.PI * 2) / teeth;
+  let d = '';
+  for (let i = 0; i < teeth; i += 1) {
+    const a0 = i * step;
+    const a1 = a0 + step * 0.22;
+    const a2 = a0 + step * 0.5;
+    const a3 = a0 + step * 0.72;
+    const p0x = (Math.cos(a0) * inner).toFixed(2);
+    const p0y = (Math.sin(a0) * inner).toFixed(2);
+    const p1x = (Math.cos(a1) * outer).toFixed(2);
+    const p1y = (Math.sin(a1) * outer).toFixed(2);
+    const p2x = (Math.cos(a2) * outer).toFixed(2);
+    const p2y = (Math.sin(a2) * outer).toFixed(2);
+    const p3x = (Math.cos(a3) * inner).toFixed(2);
+    const p3y = (Math.sin(a3) * inner).toFixed(2);
+    d += `${i === 0 ? 'M' : 'L'}${p0x} ${p0y} L${p1x} ${p1y} L${p2x} ${p2y} L${p3x} ${p3y} `;
+  }
+  d += 'Z';
+
+  return (
+    <g className="cbs-swiss-gear-spin pointer-events-none">
+      <path
+        d={d}
+        fill="none"
+        stroke="#ea580c"
+        strokeWidth={1.75}
+        strokeLinejoin="round"
+        strokeOpacity={0.85}
+      />
+      <circle
+        r={radius + 2}
+        fill="none"
+        stroke="#ea580c"
+        strokeWidth={0.9}
+        strokeDasharray="3 3"
+        strokeOpacity={0.55}
+      />
+    </g>
+  );
+}
+
+/**
+ * Linear 極客主題專屬：將 3 個旋轉正方形（0° / 30° / 60°）的聯集外輪廓合併為單一 12 尖角星形 <path>，
+ * 複用既有純 GPU 旋轉 class（零卡頓、不修改 src/index.css、O(1) 資源）。
+ */
+export function GeistHoverDodecagonRing({ radius = 24 }: { readonly radius?: number }) {
+  const outer = radius + 8.5;
+  const inner = outer * Math.SQRT2 / Math.sqrt(3);
+  const points = 12;
+  const step = (Math.PI * 2) / points;
+  let d = '';
+  for (let i = 0; i < points; i += 1) {
+    const aOut = i * step;
+    const aIn = aOut + step * 0.5;
+    const ox = (Math.cos(aOut) * outer).toFixed(2);
+    const oy = (Math.sin(aOut) * outer).toFixed(2);
+    const ix = (Math.cos(aIn) * inner).toFixed(2);
+    const iy = (Math.sin(aIn) * inner).toFixed(2);
+    d += `${i === 0 ? 'M' : 'L'}${ox} ${oy} L${ix} ${iy} `;
+  }
+  d += 'Z';
+
+  return (
+    <g className="cbs-swiss-gear-spin pointer-events-none">
+      <path
+        d={d}
+        fill="none"
+        stroke="#818cf8"
+        strokeWidth={3.2}
+        strokeLinejoin="round"
+        strokeOpacity={0.28}
+      />
+      <path
+        d={d}
+        fill="none"
+        stroke="#38bdf8"
+        strokeWidth={2.15}
+        strokeLinejoin="round"
+        strokeOpacity={0.95}
+      />
+    </g>
+  );
+}

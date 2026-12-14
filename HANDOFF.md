@@ -1,19 +1,19 @@
 # Cibo Supernova (`cbs-nova-tree`) — 跨模型開發交接摘要 (`HANDOFF.md`)
 
-> 最後更新：2026-12-14  
+> 最後更新：2026-12-15  
 > 適用對象：任何接手開發的 AI 模型（Claude / Gemini / Codex）與開發者。  
 > **開工必讀**：請先閱讀 `GEMINI.md`、`FRONTEND_NOTES.md`、`UI_DESIGN_REFERENCES.md`；系統操作安全見 `docs/OPS_SAFETY.md`；凡發版前必讀 `RELEASE_GUIDE.md`。
 
 ---
 
 ## 1. 目前專案狀態與驗證基線
-- **版本**：`v0.5.0`（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Tauri）
+- **版本**：`v0.6.0`（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Tauri）
 - **驗證指令**：
   - 前端：`npm run verify`（`tsc --noEmit && eslint . && vitest run`）與 `npm run build`
   - Rust：`npm run verify:rust`（`cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml`）
 - **目前測試基線**：
-  - `npm run verify`：**34 個測試檔 / 145 項前端測試全數通過**，`tsc --noEmit` 零錯誤，`eslint .` 0 errors（既有 `max-lines` / `max-lines-per-function` 技術債 warnings 採漸進重構）。
-  - `npm run verify:rust`：`cargo clippy --all-targets -- -D warnings` 零警告（`clippy 0.1.100` 實測支援 `src-tauri/clippy.toml` 之 `allow-unwrap-in-tests` / `allow-expect-in-tests` / `allow-panic-in-tests`），**5 項 Rust 單元測試全數通過**。
+  - `npm run verify`：**36 個測試檔 / 154 項前端測試全數通過**，`tsc --noEmit` 零錯誤，`eslint .` 0 errors（零架構 Drift）。
+  - `npm run verify:rust`：`cargo clippy --all-targets -- -D warnings` 零警告，**5 項 Rust 單元測試全數通過**。
   - `npm run build`：生產建置通過。
 - **開發伺服器**：本機試玩可用 `npm run dev -- --port 5180`（避免與舊版快取或預設 `5173` 衝突）。
 
@@ -100,6 +100,18 @@
 - **前端全域 ErrorBoundary 與脫敏回報通道（`src/shell/errorCodes.ts`、`src/shell/AppErrorBoundary.tsx`、`src/App.tsx`、`src/shell/SettingsModal.tsx`）**：統一錯誤碼字典（`CS-BOOT-*`、`CS-CORE-*`、`CS-UI-*`）、本機路徑／Email／Token 脫敏與 GitHub Issues 預填連結產生器（附 3 項 Vitest 測試）；於設定底部與救援畫面接入「排查手冊 ↗」與「問題回報 ↗」，並同步登記至 `architectureRegistry.ts` 維持 `DRIFT_WARNINGS: CLEAN`。
 - **排查手冊與發版前隱私掃描**：新增 `docs/TROUBLESHOOTING.md`（涵蓋全平台未簽章引導、WebView2/FUSE 排查、錯誤碼速查與乾淨反安裝）；全倉本機路徑外洩掃描通過（零真實路徑外洩）。
 
+### J. `v0.5.0` 後體驗優化與第二批進度（2026-12-15，工作區待確認後提交／同步）
+- **三套可切換液態玻璃光學風格**（已推送至 `main` `7076da6`）：`preferences.tsx` 新增 `GlassStyle`（`apple` 原生液態 / `prism` 微色散水晶 / `minimal` 極簡柔霧），設定選單內可即時切換並於預覽條有感；移除設定面板內假白球手電筒光斑，改為 1px 邊框追光折射；圓形節點移除舊式 44% 白月牙改為 360° 菲涅爾亮環（**鏈結串列 `.apple-glass-node-rect` 保持原貌不動**）。
+- **真隨機產樹與過渡動畫**（已推送至 `main` `7076da6`）：`generator.ts` 支援 `randomizeValues` Fisher-Yates 洗牌不重複整數；隨機產樹加入 `140ms` 舊樹抹除（`.cbs-tree-wipe-out`）→ 新樹階層綻放；單點 `+` 新增節點不觸發整棵樹重整。
+- **本輪待提交優化（綠燈，尚未 commit）**：
+  - 匯入檔案跳窗改用 `createPortal(..., document.body)` 修復被多工視窗裁切問題（`InputPanel.tsx`）。
+  - 啟動歡迎導覽與黑畫面教學（`OnboardingTour.tsx`）：換成純線條書本／羅盤 SVG、白底黑字／黑底白字動態對比、第 1 步四大工具可點擊高亮；聚光燈暗幕改為單一全螢幕 SVG `<mask>` 並以 `useAnimatedSpotlightBox`（單一 `rAF` 插值）與高亮發光框像素級同步（修正 Safari/WKWebView 洞與框脫節）、移除卡片外殼 `key` 避免切步閃爍重建、大畫布步驟卡片自動避讓右下安全區。
+  - 開發人員鎖頭裁切修復與清理（`DevOptionsSection.tsx`）：鎖頭 SVG 加上 `viewBox="0 -2 24 26"` 與 `overflow-visible` 避免開鎖上浮旋轉時切到鎖鉤，並將 5 個重複工具列收斂為單一陣列渲染。
+  - 獨立隔離沙盒「說明欄：滑鼠自動操作全功能示範」（`src/ui/demo-sandbox/`：`demoScripts.ts`、`DynamicIslandStage.tsx`、`GenericDemoStage.tsx`、`FeatureDemoSandboxPanel.tsx`）：嵌入 `HelpManualModal` 的 `🎬 自動示範` 分頁，完全不碰主畫布程式碼；收錄 5 大功能虛擬滑鼠自動連播，內含 SVG Gooey **靈動島液態分離新增節點＋半透明虛化模擬**（並支援真滑鼠直接懸停／點擊沙盒 `+` 泡泡試手感）。
+  - **二元樹畫布「靈動島液態分離新增節點預覽」**：抽離純邏輯 `src/tools/tree-visualizer/logic/ghostPreview.ts`（含 3 項 `ghostPreview.test.ts` 同層防重疊測試）與獨立純 SVG 圖層 `src/tools/tree-visualizer/ui/DynamicIslandAddOverlay.tsx`（全程 `pointer-events-none`、穩定熱區杜絕 hover 死亡迴圈、純 GPU Gooey 拉絲分離＋虛線邊＋半透明虛影節點），並最小化掛載至 `TreeCanvas.tsx`（懸停 `+` 即預覽、點擊 `+` 後保留虛影且即時同步顯示輸入框文字，全主題啟用）。
+  - Swiss 工業主題懸停節點外圈 12 齒旋轉齒輪（`SwissHoverGearRing`，已同步至二元樹／自由樹／LCRS／圖論 4 畫布）；鎖定／選取虛線框內縮至 `NODE_RADIUS + 3`。
+  - 獨立沙盒「名詞圖解百科」（`src/ui/glossary/`：`glossaryData.ts`、`GlossaryMiniSvg.tsx`、`AutoDemoStage.tsx`、`GlossarySandboxPanel.tsx`）嵌入 `HelpManualModal` 的 `📖 名詞圖解` 分頁，支援即時搜尋、雙向工具對應、彈性縮放詳解與 4 大自動操作模擬。
+
 ---
 1. **1 / 2 / 3 / 4 圖多工視窗系統**（`ToolboxShell.tsx`、`workspacePane.tsx`、`PaneEmptyPicker.tsx`）：支援拖曳分割、3/4 圖共用控制列投射、單一放大／最小化、純淨預覽與多視窗同步播放。
 2. **全視圖微互動與節點編輯**：Hover 浮動 `+` / `×`、呼吸跳動與光暈漣漪、根至懸停節點琥珀金路徑高亮、長按 2 秒蓄力編輯（`useLongPressEdit`）、跨視窗複製貼上。
@@ -113,6 +125,8 @@
 1. **CBS Nova Studio 自動寫碼執行環境**：連續 3 次 `cbs-app run optimize.toml` 皆因引擎執行環境讀不到 `GEMINI_API_KEY` 於第 1 輪失敗（已安全回滾、無殘留分支）；`optimize-cli.toml` 依賴的 `agy` 亦不在 `PATH`。在環境打通前一律手動小步開發，**切勿**嘗試讀取或傳遞金鑰內容。
 2. **ESLint 9 Flat Config `no-restricted-imports` 覆蓋陷阱**：同一檔案路徑若拆成多個規則物件宣告 `no-restricted-imports`，後段會直接覆蓋前段導致隔間鎖失效，必須合併在同一個規則物件內。
 3. **`.gitignore` 排除順序**：`!.env.example` 若寫在 `.env.*` 之前會被後段通配符覆蓋而誤擋，必須緊接在 `.env.*` 之後並以 `git check-ignore -v .env.example` 驗證。
+4. **`+` 泡泡虛影預覽切勿直接硬塞 `TreeCanvas.tsx`**：將計時器與寫死座標 `(-58, 80)` 直接塞進破千行主畫布會造成小圓 `onPointerLeave` 死亡迴圈與深層節點重疊（已回朔）；未來做靈動島液態分離效果必先在獨立沙盒驗證手感並使用真實排版座標。
+5. **黑畫面教學聚光燈勿用 4 塊獨立 `div` 拼湊**：容易在圓角處露暗角或在找不到元素時整面變暗，應改用單一全螢幕 SVG `<mask>`（外白內黑挖圓角洞）確保目標區域 100% 透亮無遮罩。
 
 ---
 
@@ -126,8 +140,11 @@
 ---
 
 ## 6. 下一步優先目標（新聊天室接續）
-1. **後續修正與功能迭代統一以 `v0.5.1` 發版**：於 `v0.5.0` CI 產出全平台資產後，於乾淨環境實測下載、安裝、啟動與反安裝；注意**開發人員選項相關內容不寫入更新日誌**。
-2. **主線重構與程式碼長度維護**：詳見 `REFACTOR_ROADMAP.md` 與 `IDEAS_BACKLOG.md`（定期巡檢並拆解超過 400 行的大型檔案，消除 `max-lines` warnings，防止演化成難以維護的程式碼）。
+1. **`v0.6.0` 已收尾發版**：涵蓋啟動導覽 4 入口＋視覺風格展示、說明書「所有功能」18 項搜尋與零干擾 3 秒高亮定位、名詞圖解與自動示範沙盒、靈動島虛影新增節點、設定 3 大分頁整理、Linear 12 尖角旋轉星環與 3D 魔幻星空鯨魚空間破碎彩蛋。
+2. **下一階段主力待辦（見 `IDEAS_BACKLOG.md`）**：
+   - 自動示範雙軌模式之「實機虛擬滑鼠點擊＋鍵盤逐字輸入演練（含快照還原＋`ESC` 即時中斷護欄）」。
+   - 純線上受控自動優化流程（Phase 0 唯讀盤點與零侵入設計）。
+   - 大型 Modal 採 `React.lazy()` 動態分包（將主 chunk 壓回 500 kB 內）與既有超長檔案漸進瘦身。
 
 ---
 
