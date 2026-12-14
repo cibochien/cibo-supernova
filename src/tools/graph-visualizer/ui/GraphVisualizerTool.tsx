@@ -83,7 +83,7 @@ export function GraphVisualizerTool() {
   );
 
   const [activeTab, setActiveTab] = useState<ControlTab>('simulate');
-  const [panelCollapsed, setPanelCollapsed] = useState<boolean>(false);
+  const [panelCollapsed, setPanelCollapsed] = useState<boolean>(true);
   const hideChrome = cleanPreview || panelCollapsed;
   const effectiveShowZoomBar = !cleanPreview && showCornerLegend;
   const [presetId, setPresetId] = useState<GraphPresetId>(() =>

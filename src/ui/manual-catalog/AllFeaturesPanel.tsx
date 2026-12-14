@@ -139,9 +139,9 @@ export function AllFeaturesPanel({ isEn, onLocateFeature }: AllFeaturesPanelProp
                   <button
                     type="button"
                     onClick={() => onLocateFeature(item)}
-                    className="shrink-0 rounded-lg border border-indigo-400/70 bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 transition hover:bg-indigo-600 hover:text-white dark:border-indigo-500/60 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-500 dark:hover:text-white"
+                    className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-indigo-500 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-200"
                   >
-                    {isEn ? 'Go to Tool' : '跳轉至工具'}
+                    {isEn ? 'Locate →' : '前往定位 →'}
                   </button>
                 </div>
                 <ol className="mt-2 list-decimal space-y-1 pl-4 text-[11px] leading-relaxed text-slate-700 dark:text-slate-300">

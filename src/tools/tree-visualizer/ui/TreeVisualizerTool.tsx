@@ -99,7 +99,7 @@ export function TreeVisualizerTool() {
   } = useWorkspacePane();
   const isEn = locale === 'en';
   const [activeTab, setActiveTab] = useState<ToolTab>('build');
-  const [panelCollapsed, setPanelCollapsed] = useState<boolean>(false);
+  const [panelCollapsed, setPanelCollapsed] = useState<boolean>(true);
   const hideChrome = cleanPreview || panelCollapsed;
   const effectiveShowZoomBar = !cleanPreview && showCornerLegend;
   const [inputText, setInputText] = useState<string>(INITIAL_TREE_TEXT);

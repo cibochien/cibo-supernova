@@ -21,5 +21,6 @@ public/downloads/*.ipa
 
 # Local automation runs, ad-hoc engine configs & non-ASCII staging inbox
 .cbs-runs/
+.cbs-health-snapshot.json
 _inbox/
 optimize*.toml

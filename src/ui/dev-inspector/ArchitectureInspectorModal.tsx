@@ -82,6 +82,7 @@ export function ArchitectureInspectorModal({
         drift,
         registry: ARCHITECTURE_REGISTRY,
         techStack: meta.techStack,
+        healthSnapshot: meta.healthSnapshot,
         runtimeSummary: {
           activeToolId,
           activePaneCount,

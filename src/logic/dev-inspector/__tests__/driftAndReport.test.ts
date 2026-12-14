@@ -117,8 +117,35 @@ describe('dev-inspector drift detector, virtual module & AI report', () => {
     expect(md).toContain('## 3. 架構斷層警示');
     expect(md).toContain('## 4. 架構註冊表摘要');
     expect(md).toContain('## 5. 當下畫布運行摘要');
+    expect(md).toContain('## 6. 離線健康快照');
+    expect(md).toContain('Top 10 Largest Files');
+    expect(md).toContain('NOT_RUN');
     expect(md).toContain('CLEAN');
     expect(md).not.toContain('Canvas Metrics');
+
+    const staleMd = generateAiStateReportMarkdown({
+      generatedAt: '2026-12-15T00:00:00Z',
+      git: { status: 'available', branch: 'main', shortCommit: 'head999', dirty: false },
+      languageStats: DEV_INSPECTOR_META.languageStats,
+      drift: { checkedAt: '2026-12-15T00:00:00Z', trackedCount: 1, scannedCount: 1, status: { kind: 'clean' } },
+      registry: SAMPLE_REGISTRY,
+      techStack: DEV_INSPECTOR_META.techStack,
+      healthSnapshot: {
+        status: 'available',
+        commit: 'old1234',
+        generatedAt: '2026-12-15T00:00:00Z',
+        eslintErrors: 0,
+        eslintWarnings: 69,
+        vitestFiles: 36,
+        vitestPassed: 154,
+        vitestFailed: 0,
+        verifyDurationSec: 7.9,
+        verifyPassed: true,
+      },
+      runtimeSummary: { activeToolId: 'tree-visualizer', activePaneCount: 1, registeredToolCount: 4 },
+    });
+    expect(staleMd).toContain('`STALE` (snapshot@old1234 != head@head999)');
+    expect(DEV_INSPECTOR_META.languageStats.topLargestFiles?.length).toBeLessThanOrEqual(10);
   });
 
   it('Test A: forbids top-level container directory prefixes in ARCHITECTURE_REGISTRY', () => {

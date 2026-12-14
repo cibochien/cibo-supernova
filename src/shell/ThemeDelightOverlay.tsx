@@ -111,7 +111,7 @@ export function ThemeDelightOverlay({ onOpenCommandPalette }: ThemeDelightOverla
       />
 
       {uiSkin === 'geist' ? (
-        <div className="pointer-events-none fixed inset-x-0 bottom-2 z-30 hidden justify-center md:flex">
+        <div className="pointer-events-none fixed bottom-2 right-3 z-30 hidden md:flex">
           <button
             type="button"
             onClick={onOpenCommandPalette}
@@ -131,7 +131,7 @@ export function ThemeDelightOverlay({ onOpenCommandPalette }: ThemeDelightOverla
       ) : null}
 
       {uiSkin === 'swiss' ? (
-        <div className="pointer-events-none fixed inset-x-0 bottom-2 z-30 hidden justify-center md:flex">
+        <div className="pointer-events-none fixed bottom-2 right-3 z-30 hidden md:flex">
           <button
             type="button"
             data-skip-ui-click="true"
@@ -170,7 +170,7 @@ export function ThemeDelightOverlay({ onOpenCommandPalette }: ThemeDelightOverla
       ) : null}
 
       {uiSkin === 'default' ? (
-        <div className="pointer-events-none fixed inset-x-0 bottom-2 z-30 hidden justify-center md:flex">
+        <div className="pointer-events-none fixed bottom-2 right-3 z-30 hidden md:flex">
           <button
             type="button"
             onClick={() => setExamPaperMode((prev) => !prev)}

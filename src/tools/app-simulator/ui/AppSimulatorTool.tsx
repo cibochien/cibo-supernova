@@ -3,6 +3,7 @@ import { huffmanEngine, type HuffmanSnapshot } from '../../../logic/sandbox/engi
 import { DEFAULT_AUTOCOMPLETE_WORDS } from '../../../logic/sandbox/engines/trieAutocomplete';
 import { SANDBOX_BRIDGES } from '../../../logic/sandbox/registry';
 import { usePreferences } from '../../../shell/preferences';
+import { ThemeIcon } from '../../../shell/ThemeIcon';
 import {
   queuePendingTreeImport,
   serializeGeneralTreeToLcrsText,
@@ -79,24 +80,26 @@ export function AppSimulatorTool() {
           <button
             type="button"
             onClick={() => setActiveTab('huffman')}
-            className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
               activeTab === 'huffman'
                 ? 'border-zinc-900 bg-zinc-900 text-white shadow-sm dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
                 : 'border-zinc-200/90 bg-white/80 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900/80 dark:text-zinc-200'
             }`}
           >
-            {isEn ? '📦 Lossless Compression (Huffman)' : '📦 無損文字壓縮（Huffman）'}
+            <ThemeIcon name="package" />
+            <span>{isEn ? 'Lossless Compression (Huffman)' : '無損文字壓縮（Huffman）'}</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('autocomplete')}
-            className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
               activeTab === 'autocomplete'
                 ? 'border-zinc-900 bg-zinc-900 text-white shadow-sm dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
                 : 'border-zinc-200/90 bg-white/80 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900/80 dark:text-zinc-200'
             }`}
           >
-            {isEn ? '🔍 Live Search Autocomplete (Trie)' : '🔍 即時搜尋補全（Trie）'}
+            <ThemeIcon name="search" />
+            <span>{isEn ? 'Live Search Autocomplete (Trie)' : '即時搜尋補全（Trie）'}</span>
           </button>
         </div>
 
@@ -113,9 +116,10 @@ export function AppSimulatorTool() {
                 ? 'Automatically imports this live tree into Binary Tree (LCRS) and renders immediately'
                 : '將目前畫面即時生成的樹一鍵匯入二元樹（LCRS）並自動渲染'
             }
-            className="rounded-full border border-emerald-200/90 bg-emerald-50/90 px-2.5 py-1 font-semibold text-emerald-900 transition hover:bg-emerald-100 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-200"
+            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/90 bg-emerald-50/90 px-2.5 py-1 font-semibold text-emerald-900 transition hover:bg-emerald-100 dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-200"
           >
-            {isEn ? '🌳 Render in Binary Tree (LCRS)' : '🌳 一鍵匯入二元樹（LCRS）'}
+            <ThemeIcon name="tree" />
+            <span>{isEn ? 'Render in Binary Tree (LCRS)' : '一鍵匯入二元樹（LCRS）'}</span>
           </button>
           <button
             type="button"
@@ -125,9 +129,10 @@ export function AppSimulatorTool() {
                 ? 'Automatically imports this live tree into Free General Tree and auto-layouts'
                 : '將目前畫面即時生成的樹一鍵匯入自由多叉樹並自動排版渲染'
             }
-            className="rounded-full border border-violet-200/90 bg-violet-50/90 px-2.5 py-1 font-semibold text-violet-900 transition hover:bg-violet-100 dark:border-violet-800/70 dark:bg-violet-950/60 dark:text-violet-200"
+            className="inline-flex items-center gap-1.5 rounded-full border border-violet-200/90 bg-violet-50/90 px-2.5 py-1 font-semibold text-violet-900 transition hover:bg-violet-100 dark:border-violet-800/70 dark:bg-violet-950/60 dark:text-violet-200"
           >
-            {isEn ? '🌿 Render in Free Tree' : '🌿 一鍵匯入自由多叉樹'}
+            <ThemeIcon name="leaf" />
+            <span>{isEn ? 'Render in Free Tree' : '一鍵匯入自由多叉樹'}</span>
           </button>
         </div>
       </div>

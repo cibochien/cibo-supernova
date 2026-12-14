@@ -47,11 +47,21 @@ function formatStackAndLangSection(input: AiStateReportInput): string {
   const langLines = languageStats.items.map(
     (item) => `- **${item.label}**: ${item.loc.toLocaleString()} LOC (${item.percentage}%) · ${item.files} files`,
   );
+  const topLines =
+    languageStats.topLargestFiles && languageStats.topLargestFiles.length > 0
+      ? [
+          '- **Top 10 Largest Files (effective LOC)**:',
+          ...languageStats.topLargestFiles.map(
+            (f, idx) => `  ${idx + 1}. \`${f.filePath}\` (${f.loc.toLocaleString()} LOC)`,
+          ),
+        ]
+      : [];
   return [
     '## 2. 技術棧與語言佔比 (Tech Stack & Language Stats)',
     `- **Core Versions**: React \`${techStack.react}\` · Vite \`${techStack.vite}\` · Tauri \`${techStack.tauri}\``,
     `- **Total**: ${languageStats.totalFiles} files / ${languageStats.totalLoc.toLocaleString()} effective LOC`,
     ...langLines,
+    ...topLines,
   ].join('\n');
 }
 
@@ -109,6 +119,28 @@ function formatRuntimeSection(input: AiStateReportInput): string {
   return lines.join('\n');
 }
 
+function formatHealthSnapshotSection(input: AiStateReportInput): string {
+  const snap = input.healthSnapshot;
+  if (!snap || snap.status === 'not_run') {
+    return [
+      '## 6. 離線健康快照 (Offline Health Snapshot)',
+      '- **Status**: `NOT_RUN`（執行 `npm run snapshot:health` 可寫入本機快照）',
+    ].join('\n');
+  }
+  const headCommit = input.git.status === 'available' ? input.git.shortCommit : 'UNKNOWN';
+  const freshness =
+    headCommit !== 'UNKNOWN' && snap.commit !== headCommit
+      ? `\`STALE\` (snapshot@${snap.commit} != head@${headCommit})`
+      : `\`FRESH\` (${snap.commit})`;
+  return [
+    '## 6. 離線健康快照 (Offline Health Snapshot)',
+    `- **Status**: ${freshness} · Generated ${snap.generatedAt}`,
+    `- **ESLint**: ${snap.eslintErrors} errors / ${snap.eslintWarnings} warnings`,
+    `- **Vitest**: ${snap.vitestPassed} passed / ${snap.vitestFailed} failed (${snap.vitestFiles} files)`,
+    `- **Verify**: ${snap.verifyPassed ? 'PASS' : 'FAIL'} (${snap.verifyDurationSec}s)`,
+  ].join('\n');
+}
+
 export function generateAiStateReportMarkdown(input: AiStateReportInput): string {
   const raw = [
     '# Cibo Supernova — AI System State Report',
@@ -122,6 +154,8 @@ export function generateAiStateReportMarkdown(input: AiStateReportInput): string
     formatRegistrySection(input),
     '',
     formatRuntimeSection(input),
+    '',
+    formatHealthSnapshotSection(input),
   ].join('\n');
 
   return sanitizeReportText(raw);

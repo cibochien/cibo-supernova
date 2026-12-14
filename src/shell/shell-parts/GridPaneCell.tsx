@@ -112,10 +112,14 @@ export function GridPaneCell({
             }`}
           />
           <span>{locale === 'en' ? `View ${idx + 1}` : `圖 ${idx + 1}`}</span>
-          <span className="font-normal text-slate-400">·</span>
-          <span className="font-medium text-slate-500 dark:text-slate-400">
-            {localized?.name ?? paneTool?.name}
-          </span>
+          {paneTool ? (
+            <>
+              <span className="font-normal text-slate-400">·</span>
+              <span className="font-medium text-slate-500 dark:text-slate-400">
+                {localized?.name ?? paneTool.name}
+              </span>
+            </>
+          ) : null}
         </div>
       ) : null}
       <WorkspacePaneProvider

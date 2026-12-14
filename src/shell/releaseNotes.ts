@@ -8,9 +8,29 @@ export interface ReleaseLogEntry {
 }
 
 /**
- * 精簡版全歷程更新日誌（v0.1.0 ～ v0.6.0），供設定中心直接查閱。
+ * 精簡版全歷程更新日誌（v0.1.0 ～ v0.6.1），供設定中心直接查閱。
  */
 export const RELEASE_NOTES: readonly ReleaseLogEntry[] = [
+  {
+    version: '0.6.1',
+    date: '2026-12-15',
+    titleZh: '介面去噪與對比度精修 × 手機端安裝包優化 × 監察報告擴充',
+    titleEn: 'UI Polish & Contrast · Mobile Package Optimization · Dev Inspector Upgrade',
+    highlightsZh: [
+      '新增主題自適應圖示（ThemeIcon）：經典 Slate 保留 Emoji，Apple 紙白／Linear 極致／Swiss 工業自動切換單色向量 SVG。',
+      '修復五大彈窗底層透字與歡迎導覽淺色模式對比度不足問題；二元樹與圖論上方控制列改為預設收合，釋放更大畫布空間。',
+      '針對手機端安裝包新增獨立優化樣式：支援瀏海與手勢條安全區、消除觸控延遲、防 iOS 輸入自動放大，並降載手機端玻璃模糊維持 60fps。',
+      '修復極速指令列搜尋 4P 徽章與點擊穿透、底部彩蛋膠囊橫跨分割線、4P 空視窗多餘中點與 Huffman 8-bit 基準標示。',
+      '開發者監察報告擴充「Top 10 最大檔案」與離線健康快照（npm run snapshot:health），零拖慢熱更新。',
+    ],
+    highlightsEn: [
+      'Added theme-aware ThemeIcon: Classic Slate keeps emojis while Apple Paper, Linear Geist, and Swiss Orange render crisp monochrome SVG icons.',
+      'Fixed modal bleed-through and Startup Welcome Guide light-mode contrast; collapsed Tree & Graph top control bars by default for larger canvases.',
+      'Added targeted mobile-only optimizations: safe-area insets for notches/gesture bars, zero 300ms tap delay, iOS input auto-zoom prevention, and 8px blur cap for 60fps.',
+      'Fixed Command Palette badge search (e.g. 4P) and backdrop click-through, 2P/4P floating pill overlap, empty pane trailing dot, and Huffman 8-bit baseline label.',
+      'Extended Dev Inspector AI report with Top 10 Largest Files and offline health snapshot (npm run snapshot:health) with zero HMR overhead.',
+    ],
+  },
   {
     version: '0.6.0',
     date: '2026-12-15',

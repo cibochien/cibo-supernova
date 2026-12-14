@@ -99,8 +99,8 @@ export function HuffmanSimView({
           </span>
           <span className="font-mono text-zinc-500">
             {isEn
-              ? `Data Savings: ${(snapshot.dataSavingsRatio * 100).toFixed(1)}% · With Header: ${(snapshot.totalSavingsRatio * 100).toFixed(1)}%`
-              : `純資料節省 ${(snapshot.dataSavingsRatio * 100).toFixed(1)}%・含碼表標頭 ${(snapshot.totalSavingsRatio * 100).toFixed(1)}%`}
+              ? `vs. 8-bit Fixed: Data ${(snapshot.dataSavingsRatio * 100).toFixed(1)}% · With Header ${(snapshot.totalSavingsRatio * 100).toFixed(1)}%`
+              : `對比 8-bit 固定編碼：純資料省 ${(snapshot.dataSavingsRatio * 100).toFixed(1)}%・含碼表標頭 ${(snapshot.totalSavingsRatio * 100).toFixed(1)}%`}
           </span>
         </div>
       </div>

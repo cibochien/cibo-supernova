@@ -38,3 +38,4 @@
 - **全域鍵盤快捷鍵防誤觸**：統一過濾 `ctrlKey / metaKey / altKey`、表單輸入元素（`INPUT / TEXTAREA / SELECT / contentEditable`）以及開啟中的 Modal（`[role="dialog"]`）。
 - **Web Audio 零素材合成音效**：以瀏覽器原生 `AudioContext` 合成輕量音效，附靜音開關與音量滑桿。
 - **PWA 與 Service Worker**：`sw.js` 僅快取 `GET` 且 `http/https` 請求，升版遞增 `CACHE_NAME` 清舊快取。
+- **主題圖示分流**：僅經典 Slate 主題保留 Emoji；其餘所有主題（Apple / Linear / Swiss 及未來新增主題）一律透過 `src/shell/ThemeIcon.tsx` 渲染單色向量 SVG（純裝飾圖示須加 `aria-hidden="true"`）。

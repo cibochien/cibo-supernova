@@ -39,8 +39,8 @@ const STYLE_CARDS: readonly StyleCardMeta[] = [
   {
     id: 'apple',
     emoji: '🫧',
-    zh: 'Apple 液態玻璃',
-    en: 'Apple Liquid Glass',
+    zh: 'Apple 紙白',
+    en: 'Apple Paper',
     fontLabel: 'SF Pro · Rounded Glass',
     fontClass: 'font-sans tracking-[-0.01em]',
     cardClass:
@@ -56,7 +56,7 @@ const STYLE_CARDS: readonly StyleCardMeta[] = [
   {
     id: 'geist',
     emoji: '⌨️',
-    zh: 'Linear 極客',
+    zh: 'Linear 極致',
     en: 'Linear Geist',
     fontLabel: 'JetBrains Mono · Terminal',
     fontClass: 'font-mono',

@@ -9,11 +9,18 @@ export interface LanguageStatItem {
   readonly percentage: number;
 }
 
+export interface LargestFileEntry {
+  readonly filePath: string;
+  readonly loc: number;
+  readonly language: CodeLanguage;
+}
+
 export interface LanguageStats {
   readonly generatedAt: string;
   readonly totalFiles: number;
   readonly totalLoc: number;
   readonly items: readonly LanguageStatItem[];
+  readonly topLargestFiles?: readonly LargestFileEntry[];
 }
 
 export interface PopoverExplanation {
@@ -85,12 +92,28 @@ export interface TechStackVersions {
   readonly tauri: string;
 }
 
+export type HealthSnapshot =
+  | { readonly status: 'not_run' }
+  | {
+      readonly status: 'available';
+      readonly commit: string;
+      readonly generatedAt: string;
+      readonly eslintErrors: number;
+      readonly eslintWarnings: number;
+      readonly vitestFiles: number;
+      readonly vitestPassed: number;
+      readonly vitestFailed: number;
+      readonly verifyDurationSec: number;
+      readonly verifyPassed: boolean;
+    };
+
 export interface DevInspectorVirtualMeta {
   readonly generatedAt: string;
   readonly git: GitFingerprint;
   readonly languageStats: LanguageStats;
   readonly scannedFiles: readonly string[];
   readonly techStack: TechStackVersions;
+  readonly healthSnapshot?: HealthSnapshot;
 }
 
 export interface AiStateReportInput {
@@ -100,6 +123,7 @@ export interface AiStateReportInput {
   readonly drift: DriftReport;
   readonly registry: ArchitectureRegistry;
   readonly techStack: TechStackVersions;
+  readonly healthSnapshot?: HealthSnapshot;
   readonly runtimeSummary: {
     readonly activeToolId: string;
     readonly activePaneCount: number;

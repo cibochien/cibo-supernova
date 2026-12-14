@@ -125,16 +125,16 @@ export function StartupGuideModal({
       aria-modal="true"
       aria-label={isEn ? 'Welcome Guide' : '歡迎使用導覽'}
     >
-      <div className="cbs-modal-sheet-enter liquid-glass flex max-h-[90vh] w-full max-w-2xl flex-col overflow-y-auto rounded-3xl p-6 text-zinc-900 shadow-2xl dark:text-zinc-100">
+      <div className="cbs-modal-sheet-enter flex max-h-[90vh] w-full max-w-2xl flex-col overflow-y-auto rounded-3xl border border-slate-300/90 bg-white p-6 text-slate-900 shadow-2xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <span className="inline-flex items-center rounded-full bg-indigo-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">
+            <span className="inline-flex items-center rounded-full bg-indigo-100 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300">
               Cibo Supernova
             </span>
-            <h2 className="mt-2 text-xl font-bold tracking-tight">
+            <h2 className="mt-2 text-xl font-bold tracking-tight text-slate-950 dark:text-zinc-50">
               {isEn ? 'Welcome! Choose how to get started' : '歡迎使用！選擇你的上手方式'}
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+            <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-zinc-300">
               {isEn
                 ? 'Explore trees, graphs, and real-world data structures visually. Pick a quick guide below or jump straight in.'
                 : '透過互動畫布與即時動畫探索二元樹、自由樹、圖論與實戰應用。選擇下方任一導覽快速上手，或直接開始使用。'}
@@ -157,18 +157,18 @@ export function StartupGuideModal({
               onClose();
               onOpenManual('quickstart');
             }}
-            className="group flex flex-col items-start rounded-2xl border border-zinc-200/90 bg-white/75 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-md dark:border-zinc-700/80 dark:bg-zinc-900/70 dark:hover:border-indigo-400"
+            className="group flex flex-col items-start rounded-2xl border border-slate-300 bg-slate-50 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-indigo-500 hover:bg-white hover:shadow-md dark:border-zinc-700/80 dark:bg-zinc-900/70 dark:hover:border-indigo-400"
           >
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-zinc-900/10 text-zinc-800 dark:bg-zinc-100/15 dark:text-zinc-100" aria-hidden="true">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-slate-200 text-slate-900 dark:bg-zinc-100/15 dark:text-zinc-100" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
                 <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
               </svg>
             </span>
-            <span className="mt-2 text-sm font-bold text-zinc-900 dark:text-zinc-100">
+            <span className="mt-2 text-sm font-bold text-slate-950 dark:text-zinc-100">
               {isEn ? '1. Read the Manual' : '1. 自己看說明書'}
             </span>
-            <span className="mt-0.5 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+            <span className="mt-0.5 text-[11px] leading-relaxed text-slate-700 dark:text-zinc-400">
               {isEn
                 ? 'Quick start, shortcuts, multi-view tips, and per-tool guides.'
                 : '快速瀏覽操作說明書、快捷鍵、多視窗與各工具重點。'}
@@ -181,18 +181,18 @@ export function StartupGuideModal({
               onClose();
               onStartTour();
             }}
-            className="group flex flex-col items-start rounded-2xl border border-indigo-500/40 bg-indigo-500/10 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-indigo-500 hover:bg-indigo-500/15 hover:shadow-md dark:border-indigo-400/40 dark:bg-indigo-500/15"
+            className="group flex flex-col items-start rounded-2xl border border-indigo-300 bg-indigo-50 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-indigo-500 hover:bg-indigo-100/70 hover:shadow-md dark:border-indigo-400/40 dark:bg-indigo-500/15"
           >
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-600 dark:bg-indigo-400/20 dark:text-indigo-300" aria-hidden="true">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-indigo-200/80 text-indigo-800 dark:bg-indigo-400/20 dark:text-indigo-300" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="9.5" />
                 <polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8" />
               </svg>
             </span>
-            <span className="mt-2 text-sm font-bold text-indigo-700 dark:text-indigo-200">
+            <span className="mt-2 text-sm font-bold text-indigo-950 dark:text-indigo-200">
               {isEn ? '2. Spotlight Tour' : '2. 黑畫面互動教學'}
             </span>
-            <span className="mt-0.5 text-[11px] leading-relaxed text-indigo-900/75 dark:text-indigo-200/80">
+            <span className="mt-0.5 text-[11px] leading-relaxed text-indigo-950/85 dark:text-indigo-200/80">
               {isEn
                 ? 'Dim the screen and spotlight every core area step-by-step.'
                 : '全畫面暗幕聚光燈，逐一高亮帶你認識每個主要功能！'}
@@ -205,18 +205,18 @@ export function StartupGuideModal({
               onClose();
               onOpenManual('glossary');
             }}
-            className="group flex flex-col items-start rounded-2xl border border-emerald-500/35 bg-emerald-500/8 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-emerald-500 hover:shadow-md dark:border-emerald-400/35 dark:bg-emerald-500/10"
+            className="group flex flex-col items-start rounded-2xl border border-emerald-300 bg-emerald-50 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-emerald-500 hover:bg-emerald-100/70 hover:shadow-md dark:border-emerald-400/35 dark:bg-emerald-500/10"
           >
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" aria-hidden="true">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-emerald-200/80 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-300" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="11" cy="11" r="7.5" />
                 <path d="m20 20-3.5-3.5" />
               </svg>
             </span>
-            <span className="mt-2 text-sm font-bold text-emerald-800 dark:text-emerald-200">
+            <span className="mt-2 text-sm font-bold text-emerald-950 dark:text-emerald-200">
               {isEn ? '3. Visual Glossary' : '3. 名詞解釋百科'}
             </span>
-            <span className="mt-0.5 text-[11px] leading-relaxed text-emerald-900/75 dark:text-emerald-200/80">
+            <span className="mt-0.5 text-[11px] leading-relaxed text-emerald-950/85 dark:text-emerald-200/80">
               {isEn
                 ? 'Visual cards for BST, Heap, LCRS & Graphs. Reopen anytime via "?" → Glossary.'
                 : '圖解 BST／Heap／LCRS 與圖論術語，忘記隨時點右上「? → 名詞圖解」或與定義速查連動。'}
@@ -229,17 +229,17 @@ export function StartupGuideModal({
               onClose();
               onOpenManual('demo');
             }}
-            className="group flex flex-col items-start rounded-2xl border border-amber-500/35 bg-amber-500/8 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-amber-500 hover:shadow-md dark:border-amber-400/35 dark:bg-amber-500/10"
+            className="group flex flex-col items-start rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-amber-500 hover:bg-amber-100/70 hover:shadow-md dark:border-amber-400/35 dark:bg-amber-500/10"
           >
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300" aria-hidden="true">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-amber-200/80 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <polygon points="6 4 20 12 6 20 6 4" />
               </svg>
             </span>
-            <span className="mt-2 text-sm font-bold text-amber-800 dark:text-amber-200">
+            <span className="mt-2 text-sm font-bold text-amber-950 dark:text-amber-200">
               {isEn ? '4. Auto Feature Demo' : '4. 自動示範動畫'}
             </span>
-            <span className="mt-0.5 text-[11px] leading-relaxed text-amber-900/75 dark:text-amber-200/80">
+            <span className="mt-0.5 text-[11px] leading-relaxed text-amber-950/85 dark:text-amber-200/80">
               {isEn
                 ? 'Watch virtual cursor demos of node add, long-press edit & multi-view.'
                 : '觀看虛擬滑鼠自動示範新增節點、長按編輯、拉線與多視窗操作。'}
@@ -249,8 +249,8 @@ export function StartupGuideModal({
 
         <StartupStyleShowcase />
 
-        <div className="mt-5 rounded-xl border border-zinc-200/80 bg-zinc-50/75 px-3.5 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/60">
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+        <div className="mt-5 rounded-xl border border-slate-300 bg-slate-100/90 px-3.5 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/60">
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-900 dark:text-zinc-200">
             <input
               type="checkbox"
               checked={!showOnboardingOnStartup}
@@ -259,7 +259,7 @@ export function StartupGuideModal({
             />
             <span>{isEn ? "Don't show this on startup next time" : '下次開啟軟體時不再提示'}</span>
           </label>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-700 dark:text-zinc-400">
             {isEn
               ? 'Note: You can always open the manual from the "?" Help button at the top-right, or re-enable this startup guide in Settings.'
               : '備註：之後若要查看說明書，請點選右上角「?」說明欄；「下次不再提示」開關也可隨時至「系統設定」中重新開啟。'}

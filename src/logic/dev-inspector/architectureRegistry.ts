@@ -448,7 +448,10 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
       'src/ui/visuals/',
       'src/ui/manual-catalog/',
       'src/shell/FeatureLocatorOverlay.tsx',
+      'src/shell/ThemeIcon.tsx',
       'src/shell/whaleAudio.ts',
+      'src/styles/modal-surface.css',
+      'src/styles/mobile-optimize.css',
     ],
   },
 ];

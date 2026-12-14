@@ -10,6 +10,7 @@ import {
 } from '../ui/manual-catalog/ToolGuidesSubPanel';
 import { dispatchLocateFeature } from './FeatureLocatorOverlay';
 import { usePreferences } from './preferences';
+import { ThemeIcon, type ThemeIconName } from './ThemeIcon';
 
 export type ManualMainTab = 'quickstart' | 'all-features' | 'demo' | 'glossary' | 'guides';
 
@@ -24,14 +25,15 @@ interface HelpManualModalProps {
 
 const MAIN_TABS: ReadonlyArray<{
   readonly id: ManualMainTab;
+  readonly icon: ThemeIconName;
   readonly zh: string;
   readonly en: string;
 }> = [
-  { id: 'quickstart', zh: '⚡ 快速上手', en: '⚡ Quick Start' },
-  { id: 'demo', zh: '🎬 自動示範', en: '🎬 Auto Demo' },
-  { id: 'glossary', zh: '📖 名詞圖解', en: '📖 Glossary' },
-  { id: 'guides', zh: '🧭 工具指南', en: '🧭 Tool Guides' },
-  { id: 'all-features', zh: '📚 所有功能', en: '📚 All Features' },
+  { id: 'quickstart', icon: 'bolt', zh: '快速上手', en: 'Quick Start' },
+  { id: 'demo', icon: 'film', zh: '自動示範', en: 'Auto Demo' },
+  { id: 'glossary', icon: 'book', zh: '名詞圖解', en: 'Glossary' },
+  { id: 'guides', icon: 'compass', zh: '工具指南', en: 'Tool Guides' },
+  { id: 'all-features', icon: 'library', zh: '所有功能', en: 'All Features' },
 ];
 
 export function HelpManualModal({
@@ -102,8 +104,9 @@ export function HelpManualModal({
       >
         <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-slate-700">
           <div>
-            <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-              {isEn ? '📖 Cibo Supernova — User Manual' : '📖 Cibo Supernova — 操作說明書'}
+            <h2 className="flex items-center gap-1.5 text-base font-extrabold text-slate-900 dark:text-slate-100">
+              <ThemeIcon name="book" className="h-4 w-4 shrink-0" />
+              <span>{isEn ? 'Cibo Supernova — User Manual' : 'Cibo Supernova — 操作說明書'}</span>
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {isEn
@@ -115,9 +118,10 @@ export function HelpManualModal({
             type="button"
             onClick={onClose}
             aria-label={isEn ? 'Close manual' : '關閉說明書'}
-            className="rounded-lg px-2 py-1 font-mono text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+            title="ESC"
+            className="rounded-lg px-2 py-1 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
-            ESC
+            ✕
           </button>
         </div>
 
@@ -129,13 +133,14 @@ export function HelpManualModal({
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                   tab === item.id
                     ? 'bg-indigo-600 text-white shadow-sm'
                     : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-800'
                 }`}
               >
-                {isEn ? item.en : item.zh}
+                <ThemeIcon name={item.icon} />
+                <span>{isEn ? item.en : item.zh}</span>
               </button>
             ))}
           </div>

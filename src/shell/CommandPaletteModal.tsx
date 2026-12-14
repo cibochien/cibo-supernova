@@ -179,7 +179,8 @@ export function CommandPaletteModal({
       (item) =>
         item.label.toLowerCase().includes(q) ||
         item.keywords.toLowerCase().includes(q) ||
-        item.group.toLowerCase().includes(q),
+        item.group.toLowerCase().includes(q) ||
+        (item.hint?.toLowerCase().includes(q) ?? false),
     );
   }, [commands, query]);
 
@@ -193,10 +194,15 @@ export function CommandPaletteModal({
       aria-modal="true"
       aria-label={isEn ? 'Command Palette' : '極速指令列'}
       className="cbs-modal-backdrop-enter fixed inset-0 z-[75] flex items-start justify-center bg-slate-950/55 px-4 pt-[14vh] backdrop-blur-sm"
-      onClick={onClose}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClose();
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
     >
       <div
         onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
         className="cbs-modal-sheet-enter liquid-glass w-full max-w-lg overflow-hidden rounded-2xl border border-zinc-300/80 shadow-2xl dark:border-zinc-700/90"
       >
         <div className="flex items-center gap-2 border-b border-zinc-200/80 px-4 py-3 dark:border-zinc-800">
@@ -233,14 +239,15 @@ export function CommandPaletteModal({
             placeholder={
               isEn ? 'Type a command, tool, or theme…' : '輸入工具、主題或動作關鍵字…'
             }
-            className="w-full bg-transparent text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none dark:text-zinc-100"
+            className="w-full bg-transparent text-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-400"
           />
           <button
             type="button"
             onClick={onClose}
-            className="rounded border border-zinc-300 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
+            aria-label={isEn ? 'Close' : '關閉'}
+            className="rounded-lg px-2 py-1 text-sm font-bold text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
           >
-            ESC
+            ✕
           </button>
         </div>
 

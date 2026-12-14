@@ -1,4 +1,4 @@
-import type { CodeLanguage, LanguageStatItem, LanguageStats } from './types';
+import type { CodeLanguage, LanguageStatItem, LanguageStats, LargestFileEntry } from './types';
 
 export interface FileLocSample {
   readonly filePath: string;
@@ -55,6 +55,7 @@ export function aggregateLanguageStats(
   generatedAt: string,
 ): LanguageStats {
   const bucket = new Map<CodeLanguage, { files: number; loc: number }>();
+  const allFileLocs: LargestFileEntry[] = [];
   let totalFiles = 0;
   let totalLoc = 0;
 
@@ -64,9 +65,14 @@ export function aggregateLanguageStats(
     const loc = countEffectiveLoc(sample.content);
     const cur = bucket.get(lang) ?? { files: 0, loc: 0 };
     bucket.set(lang, { files: cur.files + 1, loc: cur.loc + loc });
+    allFileLocs.push({ filePath: sample.filePath, loc, language: lang });
     totalFiles += 1;
     totalLoc += loc;
   }
+
+  const topLargestFiles = allFileLocs
+    .sort((a, b) => b.loc - a.loc || a.filePath.localeCompare(b.filePath))
+    .slice(0, 10);
 
   const items: LanguageStatItem[] = Array.from(bucket.entries())
     .map(([language, stat]) => ({
@@ -79,5 +85,5 @@ export function aggregateLanguageStats(
     }))
     .sort((a, b) => b.loc - a.loc);
 
-  return { generatedAt, totalFiles, totalLoc, items };
+  return { generatedAt, totalFiles, totalLoc, items, topLargestFiles };
 }

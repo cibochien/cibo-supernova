@@ -6,6 +6,7 @@ import { aggregateLanguageStats, isExcludedPath } from '../src/logic/dev-inspect
 import type {
   DevInspectorVirtualMeta,
   GitFingerprint,
+  HealthSnapshot,
   TechStackVersions,
 } from '../src/logic/dev-inspector/types';
 
@@ -100,6 +101,45 @@ function readTechStackVersions(repoRoot: string): TechStackVersions {
   }
 }
 
+const HEALTH_SNAPSHOT_FILE = '.cbs-health-snapshot.json';
+
+function readHealthSnapshot(repoRoot: string): HealthSnapshot {
+  const filePath = path.join(repoRoot, HEALTH_SNAPSHOT_FILE);
+  if (!fs.existsSync(filePath)) return { status: 'not_run' };
+  try {
+    const raw = JSON.parse(fs.readFileSync(filePath, 'utf8')) as Partial<
+      Extract<HealthSnapshot, { status: 'available' }>
+    >;
+    if (
+      typeof raw.commit === 'string' &&
+      typeof raw.generatedAt === 'string' &&
+      typeof raw.eslintErrors === 'number' &&
+      typeof raw.eslintWarnings === 'number' &&
+      typeof raw.vitestFiles === 'number' &&
+      typeof raw.vitestPassed === 'number' &&
+      typeof raw.vitestFailed === 'number' &&
+      typeof raw.verifyDurationSec === 'number' &&
+      typeof raw.verifyPassed === 'boolean'
+    ) {
+      return {
+        status: 'available',
+        commit: raw.commit,
+        generatedAt: raw.generatedAt,
+        eslintErrors: raw.eslintErrors,
+        eslintWarnings: raw.eslintWarnings,
+        vitestFiles: raw.vitestFiles,
+        vitestPassed: raw.vitestPassed,
+        vitestFailed: raw.vitestFailed,
+        verifyDurationSec: raw.verifyDurationSec,
+        verifyPassed: raw.verifyPassed,
+      };
+    }
+  } catch {
+    // 損毀或格式不符時安全回退 NOT_RUN
+  }
+  return { status: 'not_run' };
+}
+
 function buildSnapshot(repoRoot: string): DevInspectorVirtualMeta {
   const generatedAt = new Date().toISOString();
   const { scannedFiles, fileContents } = collectSourceFiles(repoRoot);
@@ -109,6 +149,7 @@ function buildSnapshot(repoRoot: string): DevInspectorVirtualMeta {
     languageStats: aggregateLanguageStats(fileContents, generatedAt),
     scannedFiles,
     techStack: readTechStackVersions(repoRoot),
+    healthSnapshot: readHealthSnapshot(repoRoot),
   };
 }
 
