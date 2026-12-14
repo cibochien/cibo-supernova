@@ -105,17 +105,6 @@ export function ShellSidebar({
                       <span className="text-sm font-extrabold">
                         {localizedTool?.name ?? tool.name}
                       </span>
-                      {tool.badge ? (
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                            isActive
-                              ? 'bg-indigo-600 text-white'
-                              : 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200'
-                          }`}
-                        >
-                          {tool.badge}
-                        </span>
-                      ) : null}
                     </div>
                     <p
                       className={`mt-1 line-clamp-2 text-[11px] leading-relaxed ${

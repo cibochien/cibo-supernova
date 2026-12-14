@@ -42,7 +42,7 @@ export function DriftWarningPill({ drift, isEn }: DriftWarningPillProps) {
       </button>
 
       {expanded ? (
-        <div className="space-y-2 rounded-xl border border-amber-200/90 bg-amber-50/60 p-3 text-[11px] dark:border-amber-800/60 dark:bg-amber-950/30">
+        <div className="animate-modal-spring space-y-2 rounded-xl border border-amber-200/90 bg-amber-50/60 p-3 text-[11px] dark:border-amber-800/60 dark:bg-amber-950/30">
           {drift.status.untracked.length > 0 ? (
             <div>
               <div className="font-mono font-bold text-amber-900 dark:text-amber-200">

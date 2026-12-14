@@ -1,4 +1,5 @@
 import { BeginnerTip } from '../BeginnerTip';
+import { APP_VERSION } from '../downloads';
 import { TOOL_NAME_EN, type ShellMessages } from '../i18n';
 import { PlayPauseButton } from '../PlayPauseButton';
 import type { UiSkin } from '../preferences';
@@ -91,8 +92,13 @@ export function ShellTopBar(props: ShellTopBarProps) {
           ☰
         </button>
 
-        <span className="hidden text-xs font-extrabold tracking-wide text-indigo-600 dark:text-indigo-400 sm:inline">
-          Cibo Supernova
+        <span className="hidden items-center gap-1.5 sm:inline-flex">
+          <span className="text-xs font-extrabold tracking-wide text-indigo-600 dark:text-indigo-400">
+            Cibo Supernova
+          </span>
+          <span className="rounded-full border border-indigo-200/80 bg-indigo-50/80 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-indigo-700 dark:border-indigo-700/60 dark:bg-indigo-950/60 dark:text-indigo-300">
+            v{APP_VERSION}
+          </span>
         </span>
 
         {layoutCount > 1 ? (

@@ -14,7 +14,7 @@ export function AiReportDrawer({
   onClose,
 }: AiReportDrawerProps) {
   return (
-    <section className="rounded-xl border border-sky-200/90 bg-sky-50/50 p-3 dark:border-sky-800/60 dark:bg-sky-950/25">
+    <section className="animate-modal-spring rounded-xl border border-sky-200/90 bg-sky-50/50 p-3 dark:border-sky-800/60 dark:bg-sky-950/25">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono text-[11px] font-bold text-sky-900 dark:text-sky-200">
           {isEn ? 'AI State Report Preview (Sanitized Markdown)' : 'AI 系統狀態報告預覽（已強制脫敏）'}
