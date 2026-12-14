@@ -1907,4 +1907,74 @@ html[data-locale-morph='true'] #root {
     animation-duration: 160ms;
     filter: none;
   }
+  .cbs-lock-shake,
+  .cbs-lock-unlock-pop,
+  .cbs-lock-snap {
+    animation: none !important;
+  }
+}
+
+/* 開發人員選項密碼鎖動效：錯誤左右搖晃 / 解鎖彈跳 / 上鎖扣合（純 GPU O(1)） */
+@keyframes cbs-lock-shake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  16% {
+    transform: translate3d(-7px, 0, 0);
+  }
+  34% {
+    transform: translate3d(6px, 0, 0);
+  }
+  52% {
+    transform: translate3d(-5px, 0, 0);
+  }
+  70% {
+    transform: translate3d(4px, 0, 0);
+  }
+  86% {
+    transform: translate3d(-2px, 0, 0);
+  }
+}
+
+@keyframes cbs-lock-unlock-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.22) translateY(-1.5px);
+  }
+  75% {
+    transform: scale(0.96);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes cbs-lock-snap {
+  0% {
+    transform: scale(1.12) translateY(-1px);
+  }
+  45% {
+    transform: scale(0.9) translateY(1.5px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+.cbs-lock-shake {
+  will-change: transform;
+  animation: cbs-lock-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.cbs-lock-unlock-pop {
+  will-change: transform;
+  animation: cbs-lock-unlock-pop 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.cbs-lock-snap {
+  will-change: transform;
+  animation: cbs-lock-snap 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }

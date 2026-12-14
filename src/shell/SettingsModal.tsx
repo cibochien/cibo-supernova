@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { DevOptionsSection } from './DevOptionsSection';
 import { DEFAULT_GLASS_DEPTH, usePreferences, type UiSkin } from './preferences';
 import { RELEASE_NOTES } from './releaseNotes';
 import { triggerStarlightEasterEgg } from './supernovaEvents';
@@ -44,7 +45,6 @@ export function SettingsModal({
   } = usePreferences();
   const isEn = locale === 'en';
   const [section, setSection] = useState<'general' | 'changelog'>('general');
-  const [devExpanded, setDevExpanded] = useState<boolean>(false);
   const [sealTaps, setSealTaps] = useState<number>(0);
   const sealTimerRef = useRef<number | null>(null);
 
@@ -251,141 +251,16 @@ export function SettingsModal({
                 </button>
               </div>
 
-              {/* 開發人員選項（收納所有實驗性功能與 UI 試錯工具） */}
-              <div className="overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800">
-                <button
-                  type="button"
-                  data-sound-layer="tab"
-                  onClick={() => setDevExpanded((prev) => !prev)}
-                  aria-expanded={devExpanded}
-                  className="flex w-full items-center justify-between bg-zinc-50 px-3 py-2.5 text-left transition hover:bg-zinc-100 dark:bg-zinc-900/80 dark:hover:bg-zinc-900"
-                >
-                  <span className="font-mono text-[11px] font-bold text-zinc-700 dark:text-zinc-200">
-                    {isEn ? 'Developer Options' : '開發人員選項'}
-                  </span>
-                  <span className="font-mono text-[11px] text-zinc-400">
-                    {devExpanded ? '▴' : '▾'}
-                  </span>
-                </button>
-                {devExpanded ? (
-                  <div className="animate-modal-spring space-y-2 border-t border-zinc-200 bg-white px-1.5 py-2.5 dark:border-zinc-800 dark:bg-zinc-950">
-                    <div className="flex items-center justify-between gap-2 px-1.5">
-                      <div>
-                        <div className="font-semibold text-zinc-800 dark:text-zinc-100">
-                          {isEn ? 'UI Craft & Animation Lab' : 'UI 動效與按鍵實驗室'}
-                        </div>
-                        <div className="text-[11px] text-zinc-500">
-                          {isEn
-                            ? 'Sandbox for testing button physics, Liquid Glass, and audio layers.'
-                            : '測試按鍵手感、液態玻璃、分層音效與實驗性元件。'}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onClose();
-                          onOpenButtonLab();
-                        }}
-                        className="btn-craft-linear shrink-0 rounded-lg border border-zinc-900 bg-zinc-900 px-3 py-1.5 font-mono text-[11px] font-bold text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950"
-                      >
-                        OPEN
-                      </button>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 border-t border-zinc-200/70 px-1.5 pt-2 dark:border-zinc-800/80">
-                      <div>
-                        <div className="font-semibold text-zinc-800 dark:text-zinc-100">
-                          {isEn ? 'Node Animation Test' : '節點動畫測試'}
-                        </div>
-                        <div className="text-[11px] text-zinc-500">
-                          {isEn
-                            ? 'Isolated sandbox for Liquid Glass tree nodes and bright green long-press ring.'
-                            : '獨立測試液態玻璃樹節點與醒目綠色長按讀秒圈（不影響正式畫布）。'}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onClose();
-                          onOpenNodeLab();
-                        }}
-                        className="btn-craft-linear shrink-0 rounded-lg border border-emerald-600 bg-emerald-600 px-3 py-1.5 font-mono text-[11px] font-bold text-white hover:bg-emerald-500 dark:border-emerald-500 dark:bg-emerald-500 dark:text-zinc-950"
-                      >
-                        TEST
-                      </button>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 border-t border-zinc-200/70 px-1.5 pt-2 dark:border-zinc-800/80">
-                      <div>
-                        <div className="font-semibold text-zinc-800 dark:text-zinc-100">
-                          {isEn ? 'Theme Transition Sandbox' : '黑白模式切換沙盒'}
-                        </div>
-                        <div className="text-[11px] text-zinc-500">
-                          {isEn
-                            ? 'Isolated sandbox for testing Light/Dark transitions without affecting the main app.'
-                            : '獨立測試黑白切換過場動畫與時長，不影響主程式目前主題。'}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onClose();
-                          onOpenThemeLab();
-                        }}
-                        className="btn-craft-linear shrink-0 rounded-lg border border-indigo-600 bg-indigo-600 px-3 py-1.5 font-mono text-[11px] font-bold text-white hover:bg-indigo-500 dark:border-indigo-500 dark:bg-indigo-500 dark:text-zinc-950"
-                      >
-                        TEST
-                      </button>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 border-t border-zinc-200/70 px-1.5 pt-2 dark:border-zinc-800/80">
-                      <div>
-                        <div className="font-semibold text-zinc-800 dark:text-zinc-100">
-                          {isEn
-                            ? 'Tree Performance & Storage Sandbox'
-                            : '樹狀結構效能對比與模擬沙盒'}
-                        </div>
-                        <div className="text-[11px] text-zinc-500">
-                          {isEn
-                            ? 'Isolated sandbox comparing Array / BST / AVL & Array vs. Pointer storage.'
-                            : '獨立沙盒：Array / BST / AVL 迭代壓測、O/Ω/Θ 對照與底層儲存浪費率分析。'}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onClose();
-                          onOpenPerfSandbox();
-                        }}
-                        className="btn-craft-linear shrink-0 rounded-lg border border-amber-600 bg-amber-600 px-3 py-1.5 font-mono text-[11px] font-bold text-white hover:bg-amber-500 dark:border-amber-500 dark:bg-amber-500 dark:text-zinc-950"
-                      >
-                        LAB
-                      </button>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 rounded-lg bg-sky-50/70 px-1.5 py-2 ring-1 ring-sky-200/80 dark:bg-sky-950/30 dark:ring-sky-800/50">
-                      <div>
-                        <div className="text-xs font-bold text-zinc-800 dark:text-zinc-100">
-                          {isEn
-                            ? 'System Architecture & Data Structure Inspector'
-                            : '系統架構與資料結構監測面板'}
-                        </div>
-                        <div className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-                          {isEn
-                            ? 'Read-only language pie chart, macro modules & micro drill-down.'
-                            : '唯讀檢視語言佔比圓餅圖、大部件資料結構與小部件下鑽科普。'}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onClose();
-                          onOpenArchInspector();
-                        }}
-                        className="btn-craft-linear shrink-0 rounded-lg border border-sky-600 bg-sky-600 px-3 py-1.5 font-mono text-[11px] font-bold text-white hover:bg-sky-500 dark:border-sky-500 dark:bg-sky-500 dark:text-zinc-950"
-                      >
-                        INSPECT
-                      </button>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
+              {/* 開發人員選項（附密碼鎖與開鎖／上鎖／錯誤搖晃動畫） */}
+              <DevOptionsSection
+                isEn={isEn}
+                onClose={onClose}
+                onOpenButtonLab={onOpenButtonLab}
+                onOpenNodeLab={onOpenNodeLab}
+                onOpenThemeLab={onOpenThemeLab}
+                onOpenPerfSandbox={onOpenPerfSandbox}
+                onOpenArchInspector={onOpenArchInspector}
+              />
             </div>
           ) : (
             <div className="space-y-3">
