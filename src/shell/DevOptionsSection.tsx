@@ -89,6 +89,7 @@ export function DevOptionsSection({
   );
   const [passcode, setPasscode] = useState('');
   const [shakeTick, setShakeTick] = useState(0);
+  const [failedAttempts, setFailedAttempts] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const timerRef = useRef<number | null>(null);
 
@@ -112,6 +113,7 @@ export function DevOptionsSection({
     if (verifyDevPasscode(passcode)) {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
       setPhase('unlocking');
+      setFailedAttempts(0);
       writeDevUnlockedSession(true);
       timerRef.current = window.setTimeout(() => {
         setPasscode('');
@@ -121,6 +123,7 @@ export function DevOptionsSection({
     }
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     setPhase('error');
+    setFailedAttempts((n) => n + 1);
     setShakeTick((n) => n + 1);
     inputRef.current?.select();
     timerRef.current = window.setTimeout(() => {
@@ -134,6 +137,7 @@ export function DevOptionsSection({
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     writeDevUnlockedSession(false);
     setPasscode('');
+    setFailedAttempts(0);
     setPhase('locking');
     timerRef.current = window.setTimeout(() => {
       setPhase('locked');
@@ -355,6 +359,11 @@ export function DevOptionsSection({
             {phase === 'error' ? (
               <p className="mt-1.5 pl-10 text-[11px] font-medium text-rose-600 dark:text-rose-400">
                 {isEn ? 'Incorrect passcode.' : '密碼錯誤，請再試一次。'}
+              </p>
+            ) : null}
+            {failedAttempts >= 3 ? (
+              <p className="mt-1 pl-10 text-[11px] text-amber-700 dark:text-amber-300">
+                {isEn ? 'Hint: 西賓斯的學號默馬(3)' : '提示：西賓斯的學號默馬(3)'}
               </p>
             ) : null}
           </form>

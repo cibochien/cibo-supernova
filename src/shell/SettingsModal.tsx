@@ -222,6 +222,17 @@ export function SettingsModal({
                     aria-label={isEn ? 'Liquid Glass Opacity' : '液態玻璃深淺度'}
                     className="mt-2 h-1.5 w-full cursor-pointer accent-zinc-900 dark:accent-zinc-100"
                   />
+                  {/* 即時玻璃通透／磨砂預覽條（讓滑桿拉動當下肉眼立即有感） */}
+                  <div className="relative mt-2.5 flex h-10 items-center justify-center overflow-hidden rounded-lg border border-zinc-200/80 bg-gradient-to-r from-sky-400 via-indigo-500 to-fuchsia-500 dark:border-zinc-700/80">
+                    <span className="pointer-events-none absolute left-4 h-6 w-6 rounded-full bg-amber-300/90" />
+                    <span className="pointer-events-none absolute right-6 h-7 w-7 rounded-lg bg-emerald-300/90 rotate-12" />
+                    <div className="liquid-glass relative z-10 flex items-center gap-2 rounded-full px-3.5 py-1 text-[10px] font-bold text-zinc-900 dark:text-zinc-100">
+                      <span>{isEn ? 'Live Glass Preview' : '即時液態玻璃預覽'}</span>
+                      <span className="font-mono opacity-75">
+                        blur {Math.round(4 + glassDepth * 30)}px
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
 
