@@ -94,14 +94,15 @@ function StyleMiniPreview({ skin }: { readonly skin: UiSkin }) {
     <svg viewBox="0 0 64 64" className="h-14 w-14 shrink-0" aria-hidden="true">
       {skin === 'default' ? (
         <>
-          <circle cx="32" cy="32" r="22" fill="none" stroke="#f59e0b" strokeWidth="2.2" strokeOpacity="0.6" />
+          <circle cx="32" cy="32" r="22" fill="none" stroke="#f59e0b" strokeWidth="2.2" className="cbs-preview-halo" />
           <circle cx="32" cy="32" r="14" fill="#334155" stroke="#f59e0b" strokeWidth="2" />
         </>
       ) : null}
       {skin === 'apple' ? (
         <>
-          <circle cx="32" cy="32" r="22" fill="none" stroke="#818cf8" strokeWidth="1.5" strokeOpacity="0.55" />
-          <circle cx="32" cy="32" r="14" fill="rgba(129,140,248,0.28)" stroke="#e0e7ff" strokeWidth="1.8" />
+          <circle cx="32" cy="32" r="22" fill="none" stroke="#818cf8" strokeWidth="1.6" className="cbs-preview-ripple" />
+          <circle cx="32" cy="32" r="22" fill="none" stroke="#38bdf8" strokeWidth="1.3" className="cbs-preview-ripple-delay" />
+          <circle cx="32" cy="32" r="14" fill="rgba(129,140,248,0.32)" stroke="#e0e7ff" strokeWidth="1.8" />
         </>
       ) : null}
       {skin === 'geist' ? (
@@ -146,12 +147,12 @@ export function StartupStyleShowcase() {
   const selected = STYLE_CARDS.find((c) => c.id === focusedSkin) ?? STYLE_CARDS[0]!;
 
   return (
-    <div className="mt-3 rounded-2xl border border-zinc-200/90 bg-white/65 dark:border-zinc-700/80 dark:bg-zinc-900/60">
+    <div className="mt-3 overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/65 dark:border-zinc-700/80 dark:bg-zinc-900/60">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
-        className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition hover:bg-zinc-100/60 dark:hover:bg-zinc-800/50"
+        className="flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-left transition hover:bg-zinc-100/70 dark:hover:bg-zinc-800/60"
       >
         <div className="flex items-center gap-2.5">
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-violet-500/15 text-violet-600 dark:text-violet-300">
@@ -163,16 +164,27 @@ export function StartupStyleShowcase() {
             </div>
             <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
               {isEn
-                ? '📐 Classic · 🫧 Apple Glass · ⌨️ Linear Geist · ⚙️ Swiss'
-                : '📐 經典 Slate · 🫧 Apple 液態玻璃 · ⌨️ Linear 極客 · ⚙️ Swiss 工業'}
+                ? '📐 Classic · 🫧 Apple Paper · ⌨️ Linear Geist · ⚙️ Swiss'
+                : '📐 經典 Slate · 🫧 Apple 紙白 · ⌨️ Linear 極致 · ⚙️ Swiss 工業'}
             </div>
           </div>
         </div>
-        <span className="font-mono text-xs font-bold text-zinc-400">{expanded ? '▴' : '▾'}</span>
+        <span
+          className={`font-mono text-xs font-bold text-zinc-400 transition-transform duration-300 ${
+            expanded ? 'rotate-180' : ''
+          }`}
+        >
+          ▾
+        </span>
       </button>
 
-      {expanded ? (
-        <div className="space-y-3 border-t border-zinc-200/80 px-4 py-3 dark:border-zinc-800">
+      <div
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+          expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        }`}
+      >
+        <div className="overflow-hidden">
+          <div className="space-y-3 border-t border-zinc-200/80 px-4 py-3 dark:border-zinc-800">
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
             {STYLE_CARDS.map((card) => {
               const active = focusedSkin === card.id;
@@ -242,8 +254,9 @@ export function StartupStyleShowcase() {
               ? 'Tip: Switch themes and Liquid Glass optics anytime in top-right Settings (⚙) → Appearance.'
               : '提示：日後隨時可點右上角「⚙ 系統設定 → 外觀風格」自由切換四大主題與液態玻璃質感。'}
           </p>
+          </div>
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }

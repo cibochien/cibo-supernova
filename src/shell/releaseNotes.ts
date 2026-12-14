@@ -8,9 +8,25 @@ export interface ReleaseLogEntry {
 }
 
 /**
- * 精簡版全歷程更新日誌（v0.1.0 ～ v0.6.1），供設定中心直接查閱。
+ * 精簡版全歷程更新日誌（v0.1.0 ～ v0.6.2），供設定中心直接查閱。
  */
 export const RELEASE_NOTES: readonly ReleaseLogEntry[] = [
+  {
+    version: '0.6.2',
+    date: '2026-12-15',
+    titleZh: '預設深色模式 × 歡迎導覽動畫與流暢展開修復',
+    titleEn: 'Dark Mode Default · Welcome Showcase Animations & Smooth Accordion',
+    highlightsZh: [
+      '首次啟動預設改為深色模式（Dark Mode），保留深淺切換與偏好記憶。',
+      '補回歡迎導覽「四大視覺風格展示」中經典 Slate 暖橘光環呼吸與 Apple 紙白雙層水波紋擴散動畫。',
+      '修正「視覺風格介紹」滑鼠懸停圓角外框，並加入展開／收合平滑過渡動畫與箭頭旋轉。',
+    ],
+    highlightsEn: [
+      'Switched default first-launch appearance to Dark Mode while preserving user theme preference persistence.',
+      'Restored animated previews in the Welcome Guide Style Showcase for Classic Slate (amber halo pulse) and Apple Paper (dual liquid ripple).',
+      'Fixed rounded hover clipping on the Visual Style Showcase toggle and added smooth expand/collapse grid transition.',
+    ],
+  },
   {
     version: '0.6.1',
     date: '2026-12-15',

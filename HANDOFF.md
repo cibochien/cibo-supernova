@@ -7,7 +7,7 @@
 ---
 
 ## 1. 目前專案狀態與驗證基線
-- **版本**：`v0.6.1`（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Tauri）
+- **版本**：`v0.6.2`（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Tauri）
 - **驗證指令**：
   - 前端：`npm run verify`（`tsc --noEmit && eslint . && vitest run`）與 `npm run build`
   - Rust：`npm run verify:rust`（`cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml`）

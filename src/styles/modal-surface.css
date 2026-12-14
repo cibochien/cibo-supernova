@@ -35,3 +35,45 @@
   stroke-width: 1.35px;
   filter: drop-shadow(0 2px 5px rgba(15, 23, 42, 0.1));
 }
+
+/* Welcome Guide theme mini-preview animations (Classic amber halo & Apple liquid ripple) */
+@keyframes cbs-preview-halo {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.9;
+  }
+}
+
+@keyframes cbs-preview-ripple {
+  0% {
+    transform: scale(0.74);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+.cbs-preview-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cbs-preview-halo 2.2s ease-in-out infinite;
+}
+
+.cbs-preview-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cbs-preview-ripple 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.cbs-preview-ripple-delay {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cbs-preview-ripple 2.1s cubic-bezier(0.22, 1, 0.36, 1) 1.05s infinite;
+}

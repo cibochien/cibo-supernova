@@ -89,7 +89,7 @@ export function readStoredTheme(): Theme {
   } catch {
     // 隱私模式或禁用儲存時安全回退
   }
-  return 'light';
+  return 'dark';
 }
 
 export function readStoredLocale(): Locale {
@@ -127,7 +127,7 @@ interface PreferencesContextValue {
 }
 
 const PreferencesContext = createContext<PreferencesContextValue>({
-  theme: 'light',
+  theme: 'dark',
   locale: 'zh-TW',
   beginnerHints: false,
   uiSkin: 'default',
