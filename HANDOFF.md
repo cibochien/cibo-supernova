@@ -117,6 +117,7 @@
 ## 6. 下一步優先目標
 1. **瀏覽器實機視覺驗收與發版規劃**：以 `npm run dev -- --port 5180` 實機目視驗收開發者選項密碼鎖動效、應用模擬器一鍵自動渲染、圖論流光脈衝邊與全站液態玻璃，並依 `RELEASE_GUIDE.md` 規劃下一個正式版本（如 `v0.5.0`）。
 2. **主線重構收尾**：詳見 `REFACTOR_ROADMAP.md` 與 `IDEAS_BACKLOG.md`（漸進拆解大型 UI 檔案，消除 `max-lines` warnings）。
+3. **全平台安裝體驗、打包優化與維運通道（Phase 3+）**：完整 Checklist 已建檔於 `IDEAS_BACKLOG.md`（打包壓縮、Logo 全平台適配、DMG/NSIS/Linux 安裝體驗、結構化錯誤碼 `CS-BOOT/CORE/UI-*`、`docs/TROUBLESHOOTING.md` 與脫敏 Feedback 回報接口）。
 
 ---
 

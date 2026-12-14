@@ -46,6 +46,64 @@ export interface MacroModuleEntry {
   readonly liveStatus: LiveStatusKind;
   readonly explanation: PopoverExplanation;
   readonly microComponents: readonly MicroComponentEntry[];
+  /** 同模組輔助檔案（相對路徑或資料夾前綴，如 `src/shell/`），用於消除重構時 UNTRACKED 雜訊 */
+  readonly trackedPaths?: readonly string[];
 }
 
 export type ArchitectureRegistry = readonly MacroModuleEntry[];
+
+export type GitFingerprint =
+  | {
+      readonly status: 'available';
+      readonly branch: string;
+      readonly shortCommit: string;
+      readonly dirty: boolean;
+    }
+  | {
+      readonly status: 'unknown';
+      readonly reason: string;
+    };
+
+export type DriftStatus =
+  | { readonly kind: 'clean' }
+  | {
+      readonly kind: 'drifted';
+      readonly untracked: readonly string[];
+      readonly missing: readonly string[];
+    };
+
+export interface DriftReport {
+  readonly checkedAt: string;
+  readonly trackedCount: number;
+  readonly scannedCount: number;
+  readonly status: DriftStatus;
+}
+
+export interface TechStackVersions {
+  readonly react: string;
+  readonly vite: string;
+  readonly tauri: string;
+}
+
+export interface DevInspectorVirtualMeta {
+  readonly generatedAt: string;
+  readonly git: GitFingerprint;
+  readonly languageStats: LanguageStats;
+  readonly scannedFiles: readonly string[];
+  readonly techStack: TechStackVersions;
+}
+
+export interface AiStateReportInput {
+  readonly generatedAt: string;
+  readonly git: GitFingerprint;
+  readonly languageStats: LanguageStats;
+  readonly drift: DriftReport;
+  readonly registry: ArchitectureRegistry;
+  readonly techStack: TechStackVersions;
+  readonly runtimeSummary: {
+    readonly activeToolId: string;
+    readonly activePaneCount: number;
+    readonly registeredToolCount: number;
+    readonly canvasMetricsLabel: string;
+  };
+}

@@ -71,6 +71,7 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
         },
       },
     ],
+    trackedPaths: ['src/tools/tree-visualizer/'],
   },
   {
     id: 'free-tree',
@@ -112,6 +113,7 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
         },
       },
     ],
+    trackedPaths: ['src/tools/free-tree/'],
   },
   {
     id: 'graph-visualizer',
@@ -153,6 +155,49 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
         },
       },
     ],
+    trackedPaths: ['src/tools/graph-visualizer/'],
+  },
+  {
+    id: 'app-simulator',
+    name: '應用層面模擬（第 4 工具）',
+    primaryLanguage: 'typescript',
+    dataStructure: 'Huffman Binary Tree + K-way Trie',
+    timeComplexity: 'Huffman Θ(N + K log K) / Trie Θ(L)',
+    spaceComplexity: 'O(N) ～ O(Σ|word|)',
+    liveStatus: { kind: 'static', label: '實戰應用模擬工具' },
+    explanation: {
+      summary: '收錄無損壓縮（Huffman）與即時搜尋補全（Trie），並支援一鍵將即時生成的樹渲染至主畫布。',
+      tradeoff: '萃取跨工具樹時加上節點上限保護，確保多叉 Trie 匯入畫布仍保持清晰可讀。',
+    },
+    microComponents: [
+      {
+        id: 'as-extract',
+        name: '即時樹結構萃取引擎',
+        filePath: 'src/tools/app-simulator/logic/extractSimTree.ts',
+        language: 'typescript',
+        dataStructure: 'SharedGeneralTreeNode[] + Label Map',
+        timeComplexity: 'O(N)',
+        spaceComplexity: 'O(N)',
+        explanation: {
+          summary: '以迭代方式將當前 Huffman 樹或 Trie 前綴分支轉為 LCRS 安全標籤樹結構。',
+          tradeoff: '自動轉義冒號與逗號並限制 Trie 節點上限，犧牲極端長度換取畫布不卡頓。',
+        },
+      },
+      {
+        id: 'as-ui',
+        name: '應用模擬器工具頁',
+        filePath: 'src/tools/app-simulator/ui/AppSimulatorTool.tsx',
+        language: 'typescript',
+        dataStructure: 'PendingTreeImport Queue + Event Bus',
+        timeComplexity: 'O(1) 派發匯入',
+        spaceComplexity: 'O(N)',
+        explanation: {
+          summary: '透過去耦的待匯入佇列與自訂事件，讓跳轉後的目標畫布自動渲染並排版置中。',
+          tradeoff: '不直接跨工具 import 目標元件，嚴格遵守 ESLint 模組隔間鎖規範。',
+        },
+      },
+    ],
+    trackedPaths: ['src/tools/app-simulator/', 'src/tools/registry.ts'],
   },
   {
     id: 'shell',
@@ -207,6 +252,7 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
         },
       },
     ],
+    trackedPaths: ['src/shell/', 'src/App.tsx', 'src/main.tsx', 'src/index.css'],
   },
   {
     id: 'sandbox',
@@ -248,6 +294,7 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
         },
       },
     ],
+    trackedPaths: ['src/logic/sandbox/', 'src/ui/sandbox/'],
   },
   {
     id: 'src-tauri',
@@ -289,5 +336,61 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
         },
       },
     ],
+    trackedPaths: ['src-tauri/src/'],
+  },
+  {
+    id: 'dev-inspector',
+    name: '系統架構監控與 AI 報告面板',
+    primaryLanguage: 'typescript',
+    dataStructure: 'Virtual Module Meta + Set Diff + Markdown Builder',
+    timeComplexity: '斷層比對 O(F + R) / 報告組裝 O(M)',
+    spaceComplexity: 'O(F + R)',
+    liveStatus: { kind: 'static', label: '唯讀開發者監測模組' },
+    explanation: {
+      summary: '透過 Vite 虛擬模組自動同步語言佔比、Git 指紋與架構斷層，並一鍵匯出脫敏 AI 狀態報告。',
+      tradeoff: '僅在開發伺服器啟動 debounce 監聽，Build 與 Vitest 採一次性快照以防卡死。',
+    },
+    microComponents: [
+      {
+        id: 'di-drift',
+        name: '自動化斷層偵測引擎',
+        filePath: 'src/logic/dev-inspector/driftDetector.ts',
+        language: 'typescript',
+        dataStructure: 'Normalized Path Set + Prefix Matcher',
+        timeComplexity: 'O(F + R)',
+        spaceComplexity: 'O(F + R)',
+        explanation: {
+          summary: '比對掃描到的真實原始碼與 Registry 登記路徑，自動抓出 UNTRACKED 與 MISSING 檔案。',
+          tradeoff: '排除測試與型別宣告檔並支援 trackedPaths 前綴納管，大幅降低日常重構雜訊。',
+        },
+      },
+      {
+        id: 'di-report',
+        name: 'AI 狀態報告與脫敏產生器',
+        filePath: 'src/logic/dev-inspector/aiReportGenerator.ts',
+        language: 'typescript',
+        dataStructure: 'Structured Markdown Builder + Sanitizer',
+        timeComplexity: 'O(M)',
+        spaceComplexity: 'O(M)',
+        explanation: {
+          summary: '組裝低 Token 浪費的 5 區塊 Markdown 報告，並在輸出前強制攔截與正規化本機絕對路徑。',
+          tradeoff: '畫布運行摘要僅輸出統計值而不傾倒原始節點陣列，兼顧隱私與 Token 效率。',
+        },
+      },
+      {
+        id: 'di-ui',
+        name: '架構監測與報告預覽介面',
+        filePath: 'src/ui/dev-inspector/ArchitectureInspectorModal.tsx',
+        language: 'typescript',
+        dataStructure: 'Read-Only Modal + Pure SVG Pie',
+        timeComplexity: 'O(L + M)',
+        spaceComplexity: 'O(L + M)',
+        explanation: {
+          summary: '以純 SVG 圓餅圖、斷層警示膠囊與隱藏式科普 Popover 呈現架構，零外部圖表依賴。',
+          tradeoff: '手寫 SVG 圓餅圖避免引入重型圖表庫，換取極小打包體積與完全可控的樣式。',
+        },
+      },
+    ],
+    trackedPaths: ['src/logic/dev-inspector/', 'src/ui/dev-inspector/'],
   },
 ];

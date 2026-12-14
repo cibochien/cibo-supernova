@@ -317,6 +317,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
           modals.setArchInspectorOpen(false);
           modals.setSettingsOpen(true);
         }}
+        activeToolId={layout.activeTool?.id}
         activePaneCount={layout.visiblePaneIds.length}
         registeredToolCount={tools.length}
       />

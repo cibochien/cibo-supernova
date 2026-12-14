@@ -1,9 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { DEV_INSPECTOR_META } from 'virtual:dev-inspector-meta';
+import { generateAiStateReportMarkdown } from '../../logic/dev-inspector/aiReportGenerator';
 import { ARCHITECTURE_REGISTRY } from '../../logic/dev-inspector/architectureRegistry';
-import langStatsJson from '../../logic/dev-inspector/langStats.generated.json';
+import { detectArchitectureDrift } from '../../logic/dev-inspector/driftDetector';
 import { LANGUAGE_META } from '../../logic/dev-inspector/langStatsCore';
-import type { LanguageStats, LiveStatusKind } from '../../logic/dev-inspector/types';
+import type {
+  DevInspectorVirtualMeta,
+  LiveStatusKind,
+} from '../../logic/dev-inspector/types';
 import { usePreferences } from '../../shell/preferences';
+import { AiReportDrawer } from './AiReportDrawer';
+import { DriftWarningPill } from './DriftWarningPill';
 import { DsDictionaryDrawer } from './DsDictionaryDrawer';
 import { InfoPopoverButton } from './InfoPopoverButton';
 import { LangPieChartSvg } from './LangPieChartSvg';
@@ -12,11 +19,10 @@ export interface ArchitectureInspectorModalProps {
   readonly open: boolean;
   readonly onClose: () => void;
   readonly onBackToSettings?: () => void;
+  readonly activeToolId?: string;
   readonly activePaneCount: number;
   readonly registeredToolCount: number;
 }
-
-const STATS = langStatsJson as LanguageStats;
 
 function formatLiveStatus(
   status: LiveStatusKind,
@@ -39,13 +45,64 @@ export function ArchitectureInspectorModal({
   open,
   onClose,
   onBackToSettings,
+  activeToolId = 'tree-visualizer',
   activePaneCount,
   registeredToolCount,
 }: ArchitectureInspectorModalProps) {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
+  const [meta, setMeta] = useState<DevInspectorVirtualMeta>(DEV_INSPECTOR_META);
   const [expandedId, setExpandedId] = useState<string | null>(ARCHITECTURE_REGISTRY[0]?.id ?? null);
   const [dictOpen, setDictOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+
+  useEffect(() => {
+    if (!import.meta.hot) return;
+    const onMetaUpdate = (nextMeta: DevInspectorVirtualMeta) => {
+      setMeta(nextMeta);
+    };
+    import.meta.hot.on('dev-inspector:update', onMetaUpdate);
+    return () => {
+      import.meta.hot?.off('dev-inspector:update', onMetaUpdate);
+    };
+  }, []);
+
+  const drift = useMemo(
+    () => detectArchitectureDrift(meta.scannedFiles, ARCHITECTURE_REGISTRY, meta.generatedAt),
+    [meta.scannedFiles, meta.generatedAt],
+  );
+
+  const reportMarkdown = useMemo(
+    () =>
+      generateAiStateReportMarkdown({
+        generatedAt: meta.generatedAt,
+        git: meta.git,
+        languageStats: meta.languageStats,
+        drift,
+        registry: ARCHITECTURE_REGISTRY,
+        techStack: meta.techStack,
+        runtimeSummary: {
+          activeToolId,
+          activePaneCount,
+          registeredToolCount,
+          canvasMetricsLabel: isEn
+            ? `${activePaneCount} pane(s) active · tool=${activeToolId}`
+            : `目前開啟 ${activePaneCount} 格視窗 · 當前工具=${activeToolId}`,
+        },
+      }),
+    [meta, drift, activeToolId, activePaneCount, registeredToolCount, isEn],
+  );
+
+  const handleCopyReport = async () => {
+    try {
+      await navigator.clipboard.writeText(reportMarkdown);
+      setCopyState('copied');
+    } catch {
+      setCopyState('failed');
+    }
+    window.setTimeout(() => setCopyState('idle'), 2000);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -82,7 +139,23 @@ export function ArchitectureInspectorModal({
               {isEn ? 'System Architecture & Data Structure Inspector' : '系統架構與資料結構監測面板'}
             </h2>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                void handleCopyReport();
+                setReportOpen(true);
+              }}
+              className="rounded-lg border border-sky-600 bg-sky-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-sky-500 dark:border-sky-500 dark:bg-sky-500 dark:text-zinc-950"
+            >
+              {copyState === 'copied'
+                ? isEn
+                  ? '✓ Copied AI Report'
+                  : '✓ 已複製 AI 狀態報告'
+                : isEn
+                  ? '📋 Copy AI State Report (MD)'
+                  : '📋 複製 AI 狀態報告（Markdown）'}
+            </button>
             <button
               type="button"
               onClick={() => setDictOpen((prev) => !prev)}
@@ -115,8 +188,25 @@ export function ArchitectureInspectorModal({
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <DriftWarningPill drift={drift} isEn={isEn} />
+            <span className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
+              {meta.git.status === 'available'
+                ? `${meta.git.branch}@${meta.git.shortCommit}${meta.git.dirty ? '*' : ''}`
+                : 'git: UNKNOWN'}
+            </span>
+          </div>
+          {reportOpen ? (
+            <AiReportDrawer
+              markdown={reportMarkdown}
+              isEn={isEn}
+              copyState={copyState}
+              onCopy={() => void handleCopyReport()}
+              onClose={() => setReportOpen(false)}
+            />
+          ) : null}
           {dictOpen ? <DsDictionaryDrawer isEn={isEn} /> : null}
-          <LangPieChartSvg stats={STATS} isEn={isEn} />
+          <LangPieChartSvg stats={meta.languageStats} isEn={isEn} />
 
           <div className="space-y-2.5">
             {ARCHITECTURE_REGISTRY.map((macro) => {
