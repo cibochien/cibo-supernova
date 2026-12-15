@@ -155,6 +155,7 @@ function buildSnapshot(repoRoot: string): DevInspectorVirtualMeta {
 
 function isWatchedSourceFile(repoRoot: string, filePath: string): boolean {
   const rel = toPosixRelative(repoRoot, filePath);
+  if (rel === HEALTH_SNAPSHOT_FILE || rel === 'package.json') return true;
   if (isExcludedPath(rel)) return false;
   return SCAN_ROOTS.some((root) => rel.startsWith(`${root}/`));
 }
@@ -199,6 +200,10 @@ export function devInspectorPlugin(): Plugin {
         }, DEBOUNCE_MS);
       };
 
+      server.watcher.add([
+        path.join(repoRoot, HEALTH_SNAPSHOT_FILE),
+        path.join(repoRoot, 'package.json'),
+      ]);
       server.watcher.on('add', scheduleRefresh);
       server.watcher.on('change', scheduleRefresh);
       server.watcher.on('unlink', scheduleRefresh);
