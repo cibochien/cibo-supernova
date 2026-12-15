@@ -26,21 +26,27 @@
 ## 2. 驗證與推版指令（缺一不可）
 
 ```bash
-# 1. 型別檢查 + ESLint + 單元測試（含 6 處版本同步與下載定錨防呆測試）
+# 1. 更新開發者監測面板的語言與程式碼統計（隨版本提交，零污染）
+npm run generate:lang-stats
+
+# 2. 型別檢查 + ESLint + 單元測試（含 6 處版本同步與下載定錨防呆測試）
 npm run verify
 
-# 2. 正式版打包驗證
+# 3. 正式版打包驗證
 npm run build
 
-# 3. 隱私掃描（確認零本機使用者路徑與敏感資訊）
+# 4. 隱私掃描（確認零本機使用者路徑與敏感資訊）
 git diff --cached | grep -iE "/Users/[^<]|/home/[^<]" || echo "CLEAN"
 
-# 4. 提交版本並建立 Tag
+# 5. 提交版本並建立 Tag
 git add -A
 git commit -m "chore(release): bump version to vX.Y.Z"
 git tag vX.Y.Z
 
-# 5. 同時推送 main（觸發 GitHub Pages 網頁更新）與 vX.Y.Z（觸發全平台安裝包 CI 打包）
+# 6. 對齊最新 HEAD 產生本機離線健康快照（使監測面板顯示 FRESH）
+npm run snapshot:health
+
+# 7. 同時推送 main（觸發 GitHub Pages 網頁更新）與 vX.Y.Z（觸發全平台安裝包 CI 打包）
 git push origin main vX.Y.Z
 ```
 
