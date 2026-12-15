@@ -746,7 +746,6 @@ html.dark header {
     0 10px 28px -10px rgba(0, 0, 0, 0.7);
 }
 html:not(.dark) aside,
-html:not(.dark) [role='dialog'] > div,
 html:not(.dark) .border-b.bg-white,
 html:not(.dark) .border-b.bg-slate-50\/90 {
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.66), rgba(248, 250, 252, 0.44)) !important;
@@ -757,7 +756,6 @@ html:not(.dark) .border-b.bg-slate-50\/90 {
     0 12px 32px -12px rgba(15, 23, 42, 0.16);
 }
 html.dark aside,
-html.dark [role='dialog'] > div,
 html.dark .border-b.bg-white,
 html.dark .border-b.bg-slate-50\/90 {
   background: linear-gradient(145deg, rgba(30, 34, 46, 0.72), rgba(15, 18, 26, 0.58)) !important;
@@ -770,8 +768,7 @@ html.dark .border-b.bg-slate-50\/90 {
 }
 @media (max-width: 640px) {
   header,
-  aside,
-  [role='dialog'] > div {
+  aside {
     backdrop-filter: blur(14px) saturate(180%) !important;
     -webkit-backdrop-filter: blur(14px) saturate(180%) !important;
   }

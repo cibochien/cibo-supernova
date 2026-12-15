@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ManualMainTab } from './HelpManualModal';
 import { usePreferences } from './preferences';
 import { StartupStyleShowcase } from './shell-parts/StartupStyleShowcase';
@@ -62,7 +62,7 @@ const TOUR_STEPS: readonly TourStep[] = [
     titleZh: '系統設定與啟動導覽開關',
     titleEn: 'Settings & Startup Guide Toggle',
     descZh:
-      '可調整液態玻璃風格與深淺度；若之後想重新開啟「啟動歡迎導覽」或再次重玩黑畫面教學，都在這裡切換！',
+      '可調整液態玻璃風格與深淺度；若之後想重新開啟「啟動歡迎導覽」或再次重玩聚光燈互動教學，都在這裡切換！',
     descEn:
       'Customize Liquid Glass style/depth, re-enable the startup welcome modal, or replay this spotlight tour anytime.',
   },
@@ -190,12 +190,12 @@ export function StartupGuideModal({
               </svg>
             </span>
             <span className="mt-2 text-sm font-bold text-indigo-950 dark:text-indigo-200">
-              {isEn ? '2. Spotlight Tour' : '2. 黑畫面互動教學'}
+              {isEn ? '2. Spotlight Tour' : '2. 聚光燈互動教學'}
             </span>
             <span className="mt-0.5 text-[11px] leading-relaxed text-indigo-950/85 dark:text-indigo-200/80">
               {isEn
-                ? 'Dim the screen and spotlight every core area step-by-step.'
-                : '全畫面暗幕聚光燈，逐一高亮帶你認識每個主要功能！'}
+                ? 'Spotlight each core area step-by-step to learn the interface.'
+                : '聚光燈逐一照亮核心介面，帶你快速認識每個主要功能！'}
             </span>
           </button>
 
@@ -282,6 +282,19 @@ interface SpotlightBox {
   readonly height: number;
 }
 
+function buildSpotlightOverlayPath(
+  viewportW: number,
+  viewportH: number,
+  box: SpotlightBox | null,
+  radius = 16,
+): string {
+  const outer = `M0 0 H${viewportW} V${viewportH} H0 Z`;
+  if (!box) return outer;
+  const r = Math.min(radius, box.width / 2, box.height / 2);
+  const { left: x, top: y, width: w, height: h } = box;
+  return `${outer} M${x + r} ${y} H${x + w - r} A${r} ${r} 0 0 1 ${x + w} ${y + r} V${y + h - r} A${r} ${r} 0 0 1 ${x + w - r} ${y + h} H${x + r} A${r} ${r} 0 0 1 ${x} ${y + h - r} V${y + r} A${r} ${r} 0 0 1 ${x + r} ${y} Z`;
+}
+
 function useAnimatedSpotlightBox(target: SpotlightBox | null): SpotlightBox | null {
   const [box, setBox] = useState<SpotlightBox | null>(target);
   const currentRef = useRef<SpotlightBox | null>(target);
@@ -345,10 +358,13 @@ export function SpotlightTourOverlay({ open, onClose }: SpotlightTourOverlayProp
 function SpotlightTourContent({ onClose }: { readonly onClose: () => void }) {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
-  const maskId = useId();
   const [stepIndex, setStepIndex] = useState(0);
   const [toolPreviewIdx, setToolPreviewIdx] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
+  const [viewport, setViewport] = useState(() => ({
+    width: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    height: typeof window !== 'undefined' ? window.innerHeight : 800,
+  }));
 
   useEffect(() => {
     const step = TOUR_STEPS[stepIndex];
@@ -358,6 +374,7 @@ function SpotlightTourContent({ onClose }: { readonly onClose: () => void }) {
     }
 
     const updateRect = () => {
+      setViewport({ width: window.innerWidth, height: window.innerHeight });
       const targetEl = step ? document.querySelector(step.selector) : null;
       if (targetEl instanceof HTMLElement) {
         setRect(targetEl.getBoundingClientRect());
@@ -401,8 +418,8 @@ function SpotlightTourContent({ onClose }: { readonly onClose: () => void }) {
   const isLast = stepIndex === TOUR_STEPS.length - 1;
   const pad = 8;
 
-  const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1280;
-  const viewportH = typeof window !== 'undefined' ? window.innerHeight : 800;
+  const viewportW = viewport.width;
+  const viewportH = viewport.height;
 
   const targetSpotlight: SpotlightBox | null = rect
     ? (() => {
@@ -437,47 +454,30 @@ function SpotlightTourContent({ onClose }: { readonly onClose: () => void }) {
 
   return (
     <div
-      className="cbs-modal-backdrop-enter fixed inset-0 z-[80]"
+      className="fixed inset-0 z-[80]"
       role="dialog"
       aria-modal="true"
-      aria-label={isEn ? 'Interactive Tutorial' : '互動黑畫面教學'}
+      aria-label={isEn ? 'Interactive Spotlight Tour' : '聚光燈互動教學'}
     >
-      {/* 單一全螢幕 SVG <mask> 聚光燈暗幕（外白內黑挖圓角洞，由 rAF 與外框像素級同步插值） */}
+      {/* 純向量 SVG evenodd 聚光燈暗幕（零 mask ID 依賴，由 rAF 與外框像素級同步插值） */}
       <svg
         className="pointer-events-none fixed inset-0 h-full w-full"
-        width="100%"
-        height="100%"
+        width={viewportW}
+        height={viewportH}
+        viewBox={`0 0 ${viewportW} ${viewportH}`}
         aria-hidden="true"
       >
-        <defs>
-          <mask id={maskId}>
-            <rect x="0" y="0" width="100%" height="100%" fill="white" />
-            {spotlightStyle ? (
-              <rect
-                x={spotlightStyle.left}
-                y={spotlightStyle.top}
-                width={spotlightStyle.width}
-                height={spotlightStyle.height}
-                rx={16}
-                ry={16}
-                fill="black"
-              />
-            ) : null}
-          </mask>
-        </defs>
-        <rect
-          x="0"
-          y="0"
-          width="100%"
-          height="100%"
-          fill="rgba(9, 9, 11, 0.76)"
-          mask={`url(#${maskId})`}
+        <path
+          d={buildSpotlightOverlayPath(viewportW, viewportH, spotlightStyle)}
+          fill="rgba(9, 9, 11, 0.72)"
+          fillRule="evenodd"
         />
       </svg>
 
-      {/* 高亮發光外框（與 SVG 圓角亮窗共用同一 rAF 座標，零脫節） */}
+      {/* 高亮發光外框：刻意使用 <span> 而非 <div>，避免被 src/index.css 的 `[role='dialog'] > div` 全域玻璃背景＋模糊樣式污染遮住亮窗 */}
       {spotlightStyle ? (
-        <div
+        <span
+          aria-hidden="true"
           style={{
             top: `${spotlightStyle.top}px`,
             left: `${spotlightStyle.left}px`,
@@ -486,7 +486,7 @@ function SpotlightTourContent({ onClose }: { readonly onClose: () => void }) {
             boxShadow:
               '0 0 0 3px rgba(255, 255, 255, 0.96), 0 0 26px 6px rgba(129, 140, 248, 0.85)',
           }}
-          className="pointer-events-none fixed rounded-2xl ring-2 ring-amber-300"
+          className="pointer-events-none fixed block rounded-2xl bg-transparent ring-2 ring-amber-300"
         />
       ) : null}
 

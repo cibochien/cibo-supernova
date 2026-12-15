@@ -7,12 +7,12 @@
 ---
 
 ## 1. 目前專案狀態與驗證基線
-- **版本**：`v0.7.1`（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Tauri）
+- **版本**：`v0.7.2`（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Tauri）
 - **驗證指令**：
   - 前端：`npm run verify`（`tsc --noEmit && eslint . && vitest run`）與 `npm run build`
   - Rust：`npm run verify:rust`（`cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml`）
 - **目前測試基線**：
-  - `npm run verify`：**36 個測試檔 / 154 項前端測試全數通過**，`tsc --noEmit` 零錯誤，`eslint .` 0 errors（零架構 Drift）。
+  - `npm run verify`：**37 個測試檔 / 157 項前端測試全數通過**，`tsc --noEmit` 零錯誤，`eslint .` 0 errors（零架構 Drift）。
   - `npm run verify:rust`：`cargo clippy --all-targets -- -D warnings` 零警告，**5 項 Rust 單元測試全數通過**。
   - `npm run build`：生產建置通過。
 - **開發伺服器**：本機試玩可用 `npm run dev -- --port 5180`（避免與舊版快取或預設 `5173` 衝突）。

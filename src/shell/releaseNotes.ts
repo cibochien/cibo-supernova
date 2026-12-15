@@ -8,9 +8,23 @@ export interface ReleaseLogEntry {
 }
 
 /**
- * 精簡版全歷程更新日誌（v0.1.0 ～ v0.7.1），供設定中心直接查閱。
+ * 精簡版全歷程更新日誌（v0.1.0 ～ v0.7.2），供設定中心直接查閱。
  */
 export const RELEASE_NOTES: readonly ReleaseLogEntry[] = [
+  {
+    version: '0.7.2',
+    date: '2026-12-15',
+    titleZh: '聚光燈互動教學修復 × 液態玻璃效果庫去污染',
+    titleEn: 'Spotlight Tour Fix · Liquid Glass Style Decontamination',
+    highlightsZh: [
+      '「黑畫面互動教學」全面正名為「聚光燈互動教學」，暗幕改採純向量 SVG evenodd 挖洞並隔絕全域樣式干擾，徹底修復聚光亮窗顯示問題。',
+      '根除 src/index.css 與 modal-surface.css 對液態玻璃彈窗的全域覆寫污染，所有液態玻璃彈窗恢復支援深淺拉桿（--glass-depth）與三套玻璃風格即時切換。',
+    ],
+    highlightsEn: [
+      'Unified naming to Spotlight Tour, migrated cutout dimming to pure vector SVG evenodd paths, and isolated the highlight ring from global dialog styles.',
+      'Removed global CSS overrides polluting Liquid Glass modals so glass depth and Apple / Prism / Minimal presets apply cleanly across all glass dialogs.',
+    ],
+  },
   {
     version: '0.7.1',
     date: '2026-12-15',

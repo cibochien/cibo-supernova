@@ -211,7 +211,7 @@ export function HelpManualModal({
                 <p className="text-slate-700 dark:text-slate-200">
                   {isEn
                     ? '💡 Click the active tab again to collapse toolbars, or replay the spotlight tour anytime.'
-                    : '💡 再點一次目前頁籤可收合面板放大畫布；需要引導也可隨時重玩黑畫面教學。'}
+                    : '💡 再點一次目前頁籤可收合面板放大畫布；需要引導也可隨時重玩聚光燈互動教學。'}
                 </p>
                 {onReplayTour ? (
                   <button
@@ -226,7 +226,7 @@ export function HelpManualModal({
                       <circle cx="12" cy="12" r="9.5" />
                       <polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8" />
                     </svg>
-                    <span>{isEn ? 'Replay Spotlight Tour' : '立即重玩黑畫面互動教學'}</span>
+                    <span>{isEn ? 'Replay Spotlight Tour' : '立即重玩聚光燈互動教學'}</span>
                   </button>
                 ) : null}
               </div>

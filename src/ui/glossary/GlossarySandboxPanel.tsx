@@ -70,7 +70,7 @@ export function GlossarySandboxPanel({
 
   if (selected) {
     return (
-      <div className="cbs-modal-sheet-enter space-y-3">
+      <div className="cbs-view-morph-enter space-y-3">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"

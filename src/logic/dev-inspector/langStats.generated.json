@@ -1,22 +1,22 @@
 {
   "generatedAt": "2026-12-15",
   "totalFiles": 217,
-  "totalLoc": 41046,
+  "totalLoc": 41054,
   "items": [
     {
       "language": "typescript",
       "label": "TypeScript",
       "color": "#3178c6",
       "files": 208,
-      "loc": 38394,
-      "percentage": 93.5
+      "loc": 38407,
+      "percentage": 93.6
     },
     {
       "language": "css",
       "label": "CSS",
       "color": "#7c3aed",
       "files": 5,
-      "loc": 2269,
+      "loc": 2264,
       "percentage": 5.5
     },
     {
