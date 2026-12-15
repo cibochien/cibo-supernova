@@ -260,7 +260,6 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
       'src/shell/AppleGlassNodeEffects.tsx',
       'src/shell/BeginnerTip.tsx',
       'src/shell/ButtonLabModal.tsx',
-      'src/shell/CanvasExportPill.tsx',
       'src/shell/CanvasLegendBox.tsx',
       'src/shell/CanvasZoomBar.tsx',
       'src/shell/DevOptionsSection.tsx',

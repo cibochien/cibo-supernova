@@ -5,8 +5,11 @@
  */
 
 /* Prevent underlying canvas text from bleeding through translucent modals */
+:where(.cbs-modal-backdrop-enter) {
+  background-color: rgba(15, 23, 42, 0.52);
+}
+
 .cbs-modal-backdrop-enter {
-  background-color: rgba(15, 23, 42, 0.52) !important;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }

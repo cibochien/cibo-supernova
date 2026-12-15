@@ -29,10 +29,14 @@
 
   button,
   [role='button'] {
-    min-height: 36px;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
+  }
+
+  button:not(.liquid-glass-btn):not(header[data-sound-layer='shell'] button),
+  [role='button']:not(.liquid-glass-btn) {
+    min-height: 36px;
   }
 
   /* Prevent iOS WKWebView auto-zoom on form field focus */
@@ -45,15 +49,7 @@
     font-size: 16px !important;
   }
 
-  /* 3. Mobile GPU performance: cap heavy blur radius for smooth 60fps in WebView */
-  .liquid-glass,
-  .liquid-glass-soft,
-  .cbs-modal-sheet-enter {
-    backdrop-filter: blur(8px) saturate(1.15) !important;
-    -webkit-backdrop-filter: blur(8px) saturate(1.15) !important;
-  }
-
-  /* 4. Mobile modal ergonomics: maximize usable space & respect bottom safe area */
+  /* 3. Mobile modal ergonomics: maximize usable space & respect bottom safe area */
   .cbs-modal-backdrop-enter {
     padding: max(0.5rem, env(safe-area-inset-top)) 0.5rem max(0.5rem, env(safe-area-inset-bottom)) 0.5rem !important;
   }
