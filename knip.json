@@ -1,0 +1,20 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/main.tsx",
+    "scripts/*.mjs",
+    "vite/**/*.ts"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx,css}",
+    "scripts/**/*.mjs",
+    "vite/**/*.ts"
+  ],
+  "ignoreExportsUsedInFile": true,
+  "ignoreIssues": {
+    "src/shell/nativeBridge.ts": ["exports"],
+    "src/shell/downloads.ts": ["exports"],
+    "src/logic/visuals/starry-whale/whaleMath.ts": ["exports"],
+    "src/logic/sandbox/types.ts": ["types"]
+  }
+}

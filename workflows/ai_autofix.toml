@@ -16,7 +16,7 @@ timeout_ms = 60000
 type = "script"
 command = "node"
 args = ["scripts/verify-autofix.mjs"]
-allowed_env = ["PATH", "HOME", "NODE_ENV", "AUTOFIX_MODE", "AUTOFIX_MAX_FILES", "AUTOFIX_MIN_TESTS"]
+allowed_env = ["PATH", "HOME", "NODE_ENV", "AUTOFIX_MODE", "AUTOFIX_MAX_FILES", "AUTOFIX_MIN_TESTS", "AUTOFIX_CHECK_DEADCODE"]
 
 [[steps]]
 id = "ai_autofix"

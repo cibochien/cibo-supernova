@@ -6,7 +6,7 @@ import process from 'node:process';
 
 const MODE = process.env.AUTOFIX_MODE === 'feature' ? 'feature' : 'maintenance';
 const MAX_FILES = Number(process.env.AUTOFIX_MAX_FILES || (MODE === 'feature' ? 8 : 3));
-const MIN_VITEST_PASSED = Number(process.env.AUTOFIX_MIN_TESTS || 154);
+const MIN_VITEST_PASSED = Number(process.env.AUTOFIX_MIN_TESTS || 157);
 
 // P0 永久禁區（不論 maintenance 或 feature 模式皆禁止 AI 觸碰）
 const PERMANENT_BLOCKED = [
@@ -15,6 +15,9 @@ const PERMANENT_BLOCKED = [
   /(^|\/)devLock\.ts$/,
   /^workflows\//,
   /^scripts\/verify-autofix\.mjs$/,
+  /^scripts\/audit-ratchet\.mjs$/,
+  /^\.cbs-audit-baseline\.json$/,
+  /^knip\.json$/,
   /^package(-lock)?\.json$/,
   /^(eslint\.config\.|\.eslintrc|tsconfig.*\.json|vite\.config\.|vitest\.config\.)/,
   /^src-tauri\//,
@@ -102,6 +105,20 @@ process.stderr.write(res.stderr || '');
 
 if (res.status !== 0) {
   fail(`npm run verify 失敗 (exit ${res.status})`);
+}
+
+// 3b. Knip 孤兒檔與死碼掃描（可由 AUTOFIX_CHECK_DEADCODE=0 顯式跳過）
+if (process.env.AUTOFIX_CHECK_DEADCODE !== '0') {
+  const deadcodeRes = spawnSync('npm', ['run', 'audit:deadcode'], {
+    env: cleanEnv,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  process.stdout.write(deadcodeRes.stdout || '');
+  process.stderr.write(deadcodeRes.stderr || '');
+  if (deadcodeRes.status !== 0) {
+    fail('Knip 偵測到新增孤兒檔或未使用匯出，請清理後重試');
+  }
 }
 
 // 4. 測試數量棘輪（防靜默刪測試）
