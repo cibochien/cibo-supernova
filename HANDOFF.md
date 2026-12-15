@@ -1,18 +1,22 @@
 # Cibo Supernova (`cbs-nova-tree`) — 跨模型開發交接摘要 (`HANDOFF.md`)
 
-> 最後更新：2026-12-15  
+> 最後更新：2026-12-16  
 > 適用對象：任何接手開發的 AI 模型（Claude / Gemini / Codex）與開發者。  
 > **開工必讀**：請先閱讀 `GEMINI.md`、`FRONTEND_NOTES.md`、`UI_DESIGN_REFERENCES.md`；系統操作安全見 `docs/OPS_SAFETY.md`；凡發版前必讀 `RELEASE_GUIDE.md`。
 
 ---
 
 ## 1. 目前專案狀態與驗證基線
-- **版本**：`v0.7.2`（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Tauri）
+- **版本**：`v0.7.2` + 雙軌防污染守門升級（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Knip + Tauri）
 - **驗證指令**：
-  - 前端：`npm run verify`（`tsc --noEmit && eslint . && vitest run`）與 `npm run build`
-  - Rust：`npm run verify:rust`（`cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml`）
-- **目前測試基線**：
+  - 日常前端閘門：`npm run verify`（`verify:hygiene && verify:ratchet && tsc --noEmit && eslint . && vitest run`）
+  - 死碼與孤兒檔掃描：`npm run audit:deadcode`（`knip`，0 issues）
+  - Rust 閘門：`npm run verify:rust`（`cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml`）
+  - 發版前總驗證閘門：`npm run audit:deep`（`verify && audit:deadcode && build && verify:rust`）
+- **目前測試與棘輪基線**：
   - `npm run verify`：**37 個測試檔 / 157 項前端測試全數通過**，`tsc --noEmit` 零錯誤，`eslint .` 0 errors（零架構 Drift）。
+  - `npm run verify:ratchet`（`scripts/audit-ratchet.mjs` + `.cbs-audit-baseline.json`）：P0 零容忍、四檔版號（`package.json` / `tauri.conf.json` / `Cargo.toml` / `Cargo.lock`）一致、`src/index.css` 上限 **2,256 行**、無 `@layer` 之 `!important` 上限 **68 條**。
+  - `npm run audit:deadcode`（`knip.json`）：**0 unused files / 0 unused exports**（兩支孤兒檔 `CanvasExportPill.tsx` 與 `exportSvg.ts` 已刪除）。
   - `npm run verify:rust`：`cargo clippy --all-targets -- -D warnings` 零警告，**5 項 Rust 單元測試全數通過**。
   - `npm run build`：生產建置通過。
 - **開發伺服器**：本機試玩可用 `npm run dev -- --port 5180`（避免與舊版快取或預設 `5173` 衝突）。
@@ -126,7 +130,8 @@
 2. **ESLint 9 Flat Config `no-restricted-imports` 覆蓋陷阱**：同一檔案路徑若拆成多個規則物件宣告 `no-restricted-imports`，後段會直接覆蓋前段導致隔間鎖失效，必須合併在同一個規則物件內。
 3. **`.gitignore` 排除順序**：`!.env.example` 若寫在 `.env.*` 之前會被後段通配符覆蓋而誤擋，必須緊接在 `.env.*` 之後並以 `git check-ignore -v .env.example` 驗證。
 4. **`+` 泡泡虛影預覽切勿直接硬塞 `TreeCanvas.tsx`**：將計時器與寫死座標 `(-58, 80)` 直接塞進破千行主畫布會造成小圓 `onPointerLeave` 死亡迴圈與深層節點重疊（已回朔）；未來做靈動島液態分離效果必先在獨立沙盒驗證手感並使用真實排版座標。
-5. **黑畫面教學聚光燈勿用 4 塊獨立 `div` 拼湊**：容易在圓角處露暗角或在找不到元素時整面變暗，應改用單一全螢幕 SVG `<mask>`（外白內黑挖圓角洞）確保目標區域 100% 透亮無遮罩。
+5. **聚光燈互動教學暗幕與全域 `[role='dialog'] > div` 污染陷阱**：勿用 4 塊 `div` 或帶冒號 ID 的 SVG `<mask>`，目前已改用單一純向量 SVG `<path fillRule="evenodd">` 挖洞，且亮窗外框改用 `<span>` 避開直接子元素 `> div` 選擇器；`src/index.css` 內誤傷所有液態玻璃彈窗的全域 `[role='dialog'] > div` `!important` 已徹底刪除。
+6. **Tailwind v3 獨立樣式檔禁用裸 `@layer components`**：在未含 `@tailwind components;` 的獨立樣式檔（如 `src/styles/*.css`）寫 `@layer components` 會導致 `vite build` PostCSS Hard-Fail；若需提供可被 Tailwind 工具類覆蓋的預設樣式，應改用零權重選擇器 `:where(...)`。
 
 ---
 
@@ -140,16 +145,15 @@
 ---
 
 ## 6. 下一步優先目標（新聊天室接續）
-1. **`v0.6.0` 已收尾發版**：涵蓋啟動導覽 4 入口＋視覺風格展示、說明書「所有功能」18 項搜尋與零干擾 3 秒高亮定位、名詞圖解與自動示範沙盒、靈動島虛影新增節點、設定 3 大分頁整理、Linear 12 尖角旋轉星環與 3D 魔幻星空鯨魚空間破碎彩蛋。
-2. **下一階段主力待辦（見 `IDEAS_BACKLOG.md`）**：
-   - 自動示範雙軌模式之「實機虛擬滑鼠點擊＋鍵盤逐字輸入演練（含快照還原＋`ESC` 即時中斷護欄）」。
-   - 純線上受控自動優化流程（Phase 0 唯讀盤點與零侵入設計）。
-   - 大型 Modal 採 `React.lazy()` 動態分包（將主 chunk 壓回 500 kB 內）與既有超長檔案漸進瘦身。
-3. **本輪 `v0.7.0` 後待最佳化／封板追蹤（2026-12-15，工作區待提交）**：
-   - `RuleViolationBanner.tsx`：操作成功（綠勾 `✓`）與違規錯誤（紅驚嘆號 `!`）狀態分流＋單向鏈結串列 BST 知識科普卡（附 `ruleViolationBanner.test.ts`）。
-   - `TreeVisualizerTool.tsx` / `TreeCanvas.tsx` / `LinkedListView.tsx` / `TraversalPanel.tsx`：搜尋未命中最後節點與走訪列紅色提醒、單向鏈結串列／非 BST 樹／LCRS 視圖之搜尋邏輯攔截護欄。
-   - `src/styles/panel-transitions.css` + `StructureDrawer.tsx` + `preferences.tsx`：堆積陣列判定／樹形診斷向上彈出動畫、右側結構抽屜純 GPU 右側彈出動畫、預設主題改為 Apple 液態玻璃。
-   - **發版前封板必做**：重跑 `npm run verify && npm run verify:rust && npm run build`、清理孤兒檔、檢視大檔瘦身與 `npm run snapshot:health` 後再切版。
+1. **已完成並封存之近期里程碑（`v0.7.1` → `v0.7.2` + 雙軌守門）**：
+   - `v0.7.1`：提示條紅綠分流、搜尋未命中標紅與邏輯攔截科普、LCRS 獨立播放列與走訪頁籤自動鎖定、純 GPU 面板彈出動畫。
+   - `v0.7.2`（已推版 `5425015`）：「聚光燈互動教學」正名與純向量 `evenodd` 亮窗修復、根除液態玻璃彈窗全域 CSS 覆寫污染。
+   - `v0.7.2` 後工程收斂（已提交 `78578f7`、`c9c5ecf`）：刪除 2 支孤兒檔（`CanvasExportPill.tsx`、`exportSvg.ts`）並同步 `architectureRegistry.ts`、修復手機端 `min-height: 36px` 撐壞頂欄膠囊小鈕與玻璃模糊度鎖死、補齊 `InstallCenterModal` 顯式 `dark:*`、同步 `Cargo.lock`；落地 `scripts/audit-ratchet.mjs`（`.cbs-audit-baseline.json` `2256 / 68` 棘輪＋四檔版號對齊＋P0 零容忍）與 `knip` 零誤報死碼閘門，並完整對接 `scripts/verify-autofix.mjs`（157 測試棘輪＋Knip 檢查）與 `workflows/ai_autofix.toml`。
+2. **下一階段主力待辦（等你指定優先序）**：
+   - **待辦 A（高優先）**：手機端安裝包（Android APK / iOS IPA）實機深度優化（觸控手勢、版面、效能與打包體驗，不影響桌面端）。
+   - **待辦 B**：`TreeVisualizerTool.tsx` 等超大檔案漸進瘦身與大型 Modal `React.lazy()` 動態分包（將主 chunk 由 `758 kB` 壓回 `500 kB` 內）。
+   - **待辦 C**：自動示範雙軌模式之「實機虛擬滑鼠點擊＋鍵盤逐字輸入演練（含快照還原＋`ESC` 即時中斷護欄）」。
+   - **待辦 D（漸進）**：逐步清理 `src/index.css` 剩餘 62 條無 `@layer` 之 `!important`（如 `html.dark .bg-*` 與 `html.dark input` 全域覆寫），每次清理後執行 `npm run audit:ratchet:update` 下修鎖死新水位。
 
 ---
 
