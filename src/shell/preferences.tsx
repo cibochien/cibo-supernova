@@ -69,7 +69,7 @@ export function readStoredUiSkin(): UiSkin {
   } catch {
     // 忽略儲存限制
   }
-  return 'default';
+  return 'apple';
 }
 
 export function readStoredBeginnerHints(): boolean {
@@ -130,7 +130,7 @@ const PreferencesContext = createContext<PreferencesContextValue>({
   theme: 'dark',
   locale: 'zh-TW',
   beginnerHints: false,
-  uiSkin: 'default',
+  uiSkin: 'apple',
   showCanvasLegend: true,
   helpButtonPulse: false,
   glassDepth: DEFAULT_GLASS_DEPTH,

@@ -2,6 +2,7 @@ import type { PointerEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CanvasLegendBox } from '../../../shell/CanvasLegendBox';
 import { CanvasZoomBar } from '../../../shell/CanvasZoomBar';
+import { PlayPauseButton } from '../../../shell/PlayPauseButton';
 import {
   consumePendingTreeImport,
   getGeneralTreeClipboard,
@@ -33,7 +34,15 @@ interface LcrsViewProps {
   readonly onStageChange: (stage: LcrsStage) => void;
   readonly onStopPlaying: () => void;
   readonly onApplyBinaryTokens: (tokens: readonly (string | null)[]) => void;
+  readonly isPlaying?: boolean;
+  readonly soundEnabled?: boolean;
+  readonly soundVolume?: number;
+  readonly onTogglePlay?: () => void;
+  readonly onStepPrev?: () => void;
+  readonly onStepNext?: () => void;
+  readonly onReset?: () => void;
   readonly showZoomBar?: boolean;
+  readonly cleanPreview?: boolean;
 }
 
 const STAGES: ReadonlyArray<{
@@ -80,7 +89,15 @@ export function LcrsView({
   onStageChange,
   onStopPlaying,
   onApplyBinaryTokens,
+  isPlaying = false,
+  soundEnabled = true,
+  soundVolume = 0.6,
+  onTogglePlay,
+  onStepPrev,
+  onStepNext,
+  onReset,
   showZoomBar = true,
+  cleanPreview = false,
 }: LcrsViewProps) {
   const { locale, uiSkin, theme } = usePreferences();
   const isAppleSkin = uiSkin === 'apple';
@@ -342,7 +359,8 @@ export function LcrsView({
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden bg-slate-50">
-      {/* 頂部輸入與 4 階段轉換控制列 */}
+      {/* 頂部輸入與 4 階段轉換控制列（純淨預覽模式隱藏） */}
+      {!cleanPreview ? (
       <div className="border-b border-slate-200 bg-white px-4 py-2.5 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -471,6 +489,56 @@ export function LcrsView({
                   </button>
                 );
               })}
+              {onTogglePlay ? (
+                <div className="liquid-glass-soft ml-1 inline-flex items-center gap-1 rounded-full border border-slate-200/80 px-1.5 py-0.5 dark:border-slate-700/80">
+                  <PlayPauseButton
+                    isPlaying={isPlaying}
+                    disabled={false}
+                    labelPlay={isEn ? 'Play' : '播放'}
+                    labelPause={isEn ? 'Pause' : '暫停'}
+                    title={isEn ? 'Spacebar' : '空白鍵 Space'}
+                    onClick={onTogglePlay}
+                    soundEnabled={soundEnabled}
+                    soundVolume={soundVolume}
+                  />
+                  {onStepPrev ? (
+                    <button
+                      type="button"
+                      disabled={stage <= 0}
+                      onClick={onStepPrev}
+                      title={isEn ? 'Previous stage' : '上一階段'}
+                      className="rounded-full px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-slate-200/70 disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-700/70"
+                    >
+                      ◀
+                    </button>
+                  ) : null}
+                  {onStepNext ? (
+                    <button
+                      type="button"
+                      disabled={stage >= 3}
+                      onClick={onStepNext}
+                      title={isEn ? 'Next stage' : '下一階段'}
+                      className="rounded-full px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-slate-200/70 disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-700/70"
+                    >
+                      ▶
+                    </button>
+                  ) : null}
+                  {onReset ? (
+                    <button
+                      type="button"
+                      disabled={stage === 0 && !isPlaying}
+                      onClick={onReset}
+                      title={isEn ? 'Reset to stage 1' : '重設回第 1 階段'}
+                      className="rounded-full px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-slate-200/70 disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-700/70"
+                    >
+                      ↺
+                    </button>
+                  ) : null}
+                  <span className="px-1 font-mono text-[10px] font-bold tabular-nums text-slate-500 dark:text-slate-400">
+                    {stage + 1}/4
+                  </span>
+                </div>
+              ) : null}
             </div>
             <p className="text-[11px] text-slate-600">
               {isEn ? activeStageInfo.descEn : activeStageInfo.descZh}
@@ -478,6 +546,7 @@ export function LcrsView({
           </div>
         </div>
       </div>
+      ) : null}
 
       {/* SVG 轉換畫布 */}
       <div

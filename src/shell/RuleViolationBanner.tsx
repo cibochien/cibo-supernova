@@ -14,6 +14,18 @@ interface RuleDefinition {
 
 const RULE_DEFINITIONS: readonly RuleDefinition[] = [
   {
+    id: 'singly-linked-list-bst',
+    keywords: ['單向鏈結串列', 'Singly Linked List'],
+    titleZh: '為什麼單向鏈結串列不能使用 BST 搜尋？',
+    titleEn: 'Why Singly Linked Lists Cannot Use BST Search',
+    formulaZh: '單向鏈結串列僅有 next 指標（線性 O(N)）；BST 需要 left / right 雙指標（樹狀 O(log N)）',
+    formulaEn: 'Singly Linked List has only one next pointer (linear O(N)); BST requires left/right pointers (O(log N))',
+    explainZh:
+      'BST 搜尋依賴「比較後往左或往右子樹分枝」來每次淘汰一半節點；單向鏈結串列沒有左右子樹指標也無法隨機存取中間元素，只能從 head 依序線性掃描（請改用 BFS／DFS 或切回樹狀圖／二元樹指標視圖）。',
+    explainEn:
+      'BST search branches left or right to discard half the remaining nodes each step. A singly linked list only has next pointers and no random access, so it can only scan linearly from head (switch to Tree / Binary Pointers view or use BFS/DFS).',
+  },
+  {
     id: 'bst',
     keywords: ['BST', '二元搜尋樹', 'Binary Search Tree'],
     titleZh: '二元搜尋樹（BST）排序規則',
@@ -75,7 +87,62 @@ const RULE_DEFINITIONS: readonly RuleDefinition[] = [
   },
 ];
 
-function matchRuleDefinition(message: string): RuleDefinition | null {
+export type BannerTone = 'error' | 'success';
+
+const ERROR_KEYWORDS: readonly string[] = [
+  '無法',
+  '不可',
+  '不能',
+  '違反',
+  '失敗',
+  '錯誤',
+  '為空',
+  '不存在',
+  '重複',
+  '成環',
+  '自環',
+  '負權重',
+  '不連通',
+  '請先',
+  '請輸入',
+  '找不到',
+  '無效',
+  '不支援',
+  '不合法',
+  '不符',
+  '超過',
+  '上限',
+  '沒有此功能',
+  '皮在癢',
+  'cannot',
+  "can't",
+  'invalid',
+  'error',
+  'fail',
+  'violat',
+  'empty',
+  'duplicate',
+  'cycle',
+  'self-loop',
+  'itself',
+  'negative',
+  'disconnected',
+  'not found',
+  'not available',
+  'stop poking',
+  'already exists',
+  'must be',
+  'unable',
+  'please',
+  'unsupported',
+];
+
+export function detectBannerTone(message: string): BannerTone {
+  const lower = message.toLowerCase();
+  return ERROR_KEYWORDS.some((kw) => lower.includes(kw)) ? 'error' : 'success';
+}
+
+export function matchRuleDefinition(message: string): RuleDefinition | null {
   const lower = message.toLowerCase();
   for (const rule of RULE_DEFINITIONS) {
     if (rule.keywords.some((kw) => lower.includes(kw.toLowerCase()))) {
@@ -87,28 +154,50 @@ function matchRuleDefinition(message: string): RuleDefinition | null {
 
 interface RuleViolationBannerProps {
   readonly message: string | null;
+  readonly tone?: BannerTone;
   readonly onDismiss?: () => void;
 }
 
 /**
- * 跨工具共用「不合理操作與規則定義」直覺提示條：
- * 偵測錯誤訊息關鍵字時，提供一鍵展開「為什麼不能這樣做？（公式＋白話定義）」。
+ * 跨工具共用「操作狀態與規則定義」直覺提示條：
+ * - 成功操作顯示綠色勾勾，若命中規則關鍵字仍提供一鍵展開規則定義。
+ * - 錯誤／違規操作顯示紅色驚嘆號，提供「錯在哪？看規則定義」。
  */
-export function RuleViolationBanner({ message, onDismiss }: RuleViolationBannerProps) {
+export function RuleViolationBanner({ message, tone, onDismiss }: RuleViolationBannerProps) {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
   const [expanded, setExpanded] = useState(false);
 
   if (!message) return null;
   const matchedRule = matchRuleDefinition(message);
+  const resolvedTone: BannerTone = tone ?? detectBannerTone(message);
+  const isSuccess = resolvedTone === 'success';
 
   return (
-    <div className="border-b border-rose-200 bg-rose-50/95 px-4 py-2 text-xs text-rose-900 dark:border-rose-800/80 dark:bg-rose-950/80 dark:text-rose-100">
+    <div
+      className={
+        isSuccess
+          ? 'border-b border-emerald-200 bg-emerald-50/95 px-4 py-2 text-xs text-emerald-900 dark:border-emerald-800/80 dark:bg-emerald-950/80 dark:text-emerald-100'
+          : 'border-b border-rose-200 bg-rose-50/95 px-4 py-2 text-xs text-rose-900 dark:border-rose-800/80 dark:bg-rose-950/80 dark:text-rose-100'
+      }
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 font-semibold">
-          <span aria-hidden="true" className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-rose-600 text-[10px] font-bold text-white">
-            !
-          </span>
+          {isSuccess ? (
+            <span
+              aria-hidden="true"
+              className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white"
+            >
+              ✓
+            </span>
+          ) : (
+            <span
+              aria-hidden="true"
+              className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-rose-600 text-[10px] font-bold text-white"
+            >
+              !
+            </span>
+          )}
           <span>{message}</span>
         </div>
         <div className="flex items-center gap-1.5">
@@ -116,15 +205,23 @@ export function RuleViolationBanner({ message, onDismiss }: RuleViolationBannerP
             <button
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
-              className="rounded-full border border-rose-300 bg-white/80 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-700 dark:bg-rose-900/60 dark:text-rose-200"
+              className={
+                isSuccess
+                  ? 'rounded-full border border-emerald-300 bg-white/80 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-200'
+                  : 'rounded-full border border-rose-300 bg-white/80 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 dark:border-rose-700 dark:bg-rose-900/60 dark:text-rose-200'
+              }
             >
               {expanded
                 ? isEn
                   ? 'Hide Rule ▴'
                   : '收合規則 ▴'
-                : isEn
-                  ? 'Why? View Rule ▾'
-                  : '錯在哪？看規則定義 ▾'}
+                : isSuccess
+                  ? isEn
+                    ? 'View Rule ▾'
+                    : '看規則定義 ▾'
+                  : isEn
+                    ? 'Why? View Rule ▾'
+                    : '錯在哪？看規則定義 ▾'}
             </button>
           ) : null}
           {onDismiss ? (
@@ -132,7 +229,11 @@ export function RuleViolationBanner({ message, onDismiss }: RuleViolationBannerP
               type="button"
               onClick={onDismiss}
               aria-label={isEn ? 'Dismiss' : '關閉提示'}
-              className="rounded-full px-1.5 py-0.5 text-rose-500 hover:bg-rose-200/60 dark:text-rose-300"
+              className={
+                isSuccess
+                  ? 'rounded-full px-1.5 py-0.5 text-emerald-600 hover:bg-emerald-200/60 dark:text-emerald-300'
+                  : 'rounded-full px-1.5 py-0.5 text-rose-500 hover:bg-rose-200/60 dark:text-rose-300'
+              }
             >
               ×
             </button>
@@ -141,11 +242,29 @@ export function RuleViolationBanner({ message, onDismiss }: RuleViolationBannerP
       </div>
 
       {matchedRule && expanded ? (
-        <div className="mt-2 rounded-xl border border-rose-200/80 bg-white/90 p-2.5 text-[11px] text-slate-700 shadow-xs dark:border-rose-800/70 dark:bg-slate-900/90 dark:text-slate-200">
-          <div className="font-bold text-rose-700 dark:text-rose-300">
+        <div
+          className={
+            isSuccess
+              ? 'mt-2 rounded-xl border border-emerald-200/80 bg-white/90 p-2.5 text-[11px] text-slate-700 shadow-xs dark:border-emerald-800/70 dark:bg-slate-900/90 dark:text-slate-200'
+              : 'mt-2 rounded-xl border border-rose-200/80 bg-white/90 p-2.5 text-[11px] text-slate-700 shadow-xs dark:border-rose-800/70 dark:bg-slate-900/90 dark:text-slate-200'
+          }
+        >
+          <div
+            className={
+              isSuccess
+                ? 'font-bold text-emerald-700 dark:text-emerald-300'
+                : 'font-bold text-rose-700 dark:text-rose-300'
+            }
+          >
             {isEn ? matchedRule.titleEn : matchedRule.titleZh}
           </div>
-          <div className="mt-1 rounded-md bg-rose-50 px-2 py-1 font-mono text-[11px] font-bold text-rose-800 dark:bg-rose-950/70 dark:text-rose-200">
+          <div
+            className={
+              isSuccess
+                ? 'mt-1 rounded-md bg-emerald-50 px-2 py-1 font-mono text-[11px] font-bold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-200'
+                : 'mt-1 rounded-md bg-rose-50 px-2 py-1 font-mono text-[11px] font-bold text-rose-800 dark:bg-rose-950/70 dark:text-rose-200'
+            }
+          >
             {isEn ? matchedRule.formulaEn : matchedRule.formulaZh}
           </div>
           <p className="mt-1.5 leading-relaxed text-slate-600 dark:text-slate-300">

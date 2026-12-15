@@ -8,9 +8,27 @@ export interface ReleaseLogEntry {
 }
 
 /**
- * 精簡版全歷程更新日誌（v0.1.0 ～ v0.7.0），供設定中心直接查閱。
+ * 精簡版全歷程更新日誌（v0.1.0 ～ v0.7.1），供設定中心直接查閱。
  */
 export const RELEASE_NOTES: readonly ReleaseLogEntry[] = [
+  {
+    version: '0.7.1',
+    date: '2026-12-15',
+    titleZh: '操作回饋紅綠分流 × 搜尋未命中提醒 × LCRS 播放與互動精修',
+    titleEn: 'Success/Error Banner Split · Search Miss Highlights · LCRS Playback & Polish',
+    highlightsZh: [
+      '跨工具提示條區分成功（綠色打勾＋規則定義）與錯誤（紅色驚嘆號），搜尋未命中時樹狀圖、鏈結串列與走訪列同步紅色提醒。',
+      '補齊單向鏈結串列／非 BST 樹／LCRS 視圖之搜尋邏輯攔截與知識科普卡。',
+      '一般樹轉二元樹（LCRS）新增獨立播放列與轉換音效、純淨模式隱藏頂欄、自動收合並鎖定走訪頁籤（含三連點彩蛋）。',
+      '堆積陣列判定、樹形診斷與右側結構抽屜加入純 GPU 彈性彈出過渡動畫。',
+    ],
+    highlightsEn: [
+      'Split status banners into green checkmarks for valid actions and red alerts for violations; search misses now highlight the final node and traversal chip in red.',
+      'Added logic guards with educational rule cards when attempting BST search on singly linked lists, non-BST trees, or LCRS view.',
+      'Added dedicated LCRS playback controls with step audio, clean-preview header hiding, and automatic traverse-tab locking with state restoration.',
+      'Added GPU-accelerated pop-in transitions for Heap strip, Tree Classifier, and Structure Drawer.',
+    ],
+  },
   {
     version: '0.7.0',
     date: '2026-12-15',

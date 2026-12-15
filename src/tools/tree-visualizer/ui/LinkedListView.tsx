@@ -27,6 +27,7 @@ interface LinkedListViewProps {
   readonly displayedFlatValues: readonly string[];
   readonly activeListFrame: LinkedListAnimationFrame | null;
   readonly activeNodeId: string | null;
+  readonly missedNodeId?: string | null;
   readonly visitedNodeIds: ReadonlySet<string>;
   readonly nodeClassifyColors?: ReadonlyMap<string, NodeClassifyColor>;
   readonly dimOutsideClassify?: boolean;
@@ -77,6 +78,7 @@ export function LinkedListView({
   displayedFlatValues,
   activeListFrame,
   activeNodeId,
+  missedNodeId = null,
   visitedNodeIds,
   nodeClassifyColors,
   dimOutsideClassify = false,
@@ -434,6 +436,7 @@ export function LinkedListView({
 
               {/* [ left | val | right ] 節點方塊 */}
               {pointerLayout.nodes.map((node) => {
+                const isMissed = missedNodeId === node.id;
                 const isActive = activeNodeId === node.id;
                 const isVisited = visitedNodeIds.has(node.id);
                 const children = childEdgeMap.get(node.id) ?? { leftEdgeId: null, rightEdgeId: null };
@@ -447,31 +450,35 @@ export function LinkedListView({
 
                 const classifyColor = nodeClassifyColors?.get(node.id);
                 const isOnHoverPath = pointerHoverPath.nodeIds.has(node.id);
-                const borderColor = isActive
-                  ? classifyColor
-                    ? classifyColor.stroke
-                    : '#047857'
-                  : isOnHoverPath
-                    ? '#f59e0b'
+                const borderColor = isMissed
+                  ? '#b91c1c'
+                  : isActive
+                    ? classifyColor
+                      ? classifyColor.stroke
+                      : '#047857'
+                    : isOnHoverPath
+                      ? '#f59e0b'
+                      : isVisited
+                        ? classifyColor
+                          ? classifyColor.stroke
+                          : '#10b981'
+                        : node.isRoot
+                          ? '#d97706'
+                          : '#4f46e5';
+                const valBg = isMissed
+                  ? '#ef4444'
+                  : isActive
+                    ? classifyColor
+                      ? classifyColor.stroke
+                      : '#10b981'
                     : isVisited
                       ? classifyColor
-                        ? classifyColor.stroke
-                        : '#10b981'
+                        ? classifyColor.fill
+                        : '#d1fae5'
                       : node.isRoot
-                        ? '#d97706'
-                        : '#4f46e5';
-                const valBg = isActive
-                  ? classifyColor
-                    ? classifyColor.stroke
-                    : '#10b981'
-                  : isVisited
-                    ? classifyColor
-                      ? classifyColor.fill
-                      : '#d1fae5'
-                    : node.isRoot
-                      ? '#fef3c7'
-                      : '#ffffff';
-                const valText = isActive ? '#ffffff' : '#0f172a';
+                        ? '#fef3c7'
+                        : '#ffffff';
+                const valText = isMissed || isActive ? '#ffffff' : '#0f172a';
 
                 const isHovered = hoveredKey === node.id;
 
@@ -846,6 +853,8 @@ export function LinkedListView({
                 const x = 120 + idx * (FLAT_W + FLAT_GAP);
                 const treeNodeId = flattenedList[idx]?.nodeId ?? null;
                 const isMatched = activeListFrame?.matchedIndex === idx;
+                const isMissed =
+                  activeListFrame === null && treeNodeId !== null && missedNodeId === treeNodeId;
                 const isActive =
                   activeListFrame !== null
                     ? activeListFrame.activeIndex === idx
@@ -858,24 +867,28 @@ export function LinkedListView({
                 const isOnFlatPath = hoveredFlatIndex >= 0 && idx <= hoveredFlatIndex;
                 const borderColor = isMatched
                   ? '#be185d'
-                  : isActive
-                    ? '#047857'
-                    : isOnFlatPath
-                      ? '#f59e0b'
-                      : isVisited
-                        ? '#10b981'
-                        : '#4f46e5';
+                  : isMissed
+                    ? '#b91c1c'
+                    : isActive
+                      ? '#047857'
+                      : isOnFlatPath
+                        ? '#f59e0b'
+                        : isVisited
+                          ? '#10b981'
+                          : '#4f46e5';
                 const valBg = isMatched
                   ? '#ec4899'
-                  : isActive
-                    ? '#10b981'
-                    : isVisited
-                      ? '#d1fae5'
-                      : '#ffffff';
-                const valText = isMatched || isActive ? '#ffffff' : '#0f172a';
+                  : isMissed
+                    ? '#ef4444'
+                    : isActive
+                      ? '#10b981'
+                      : isVisited
+                        ? '#d1fae5'
+                        : '#ffffff';
+                const valText = isMatched || isMissed || isActive ? '#ffffff' : '#0f172a';
                 const isLast = idx === displayedFlatValues.length - 1;
                 const label = truncateLabel(val);
-                const boxScale = isMatched ? 1.14 : isActive ? 1.06 : 1;
+                const boxScale = isMatched ? 1.14 : isMissed ? 1.1 : isActive ? 1.06 : 1;
 
                 const flatKey = `flat-${idx}-${val}`;
                 const isHovered = hoveredKey === flatKey;

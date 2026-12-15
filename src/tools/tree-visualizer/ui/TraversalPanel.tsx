@@ -26,6 +26,7 @@ interface TraversalPanelProps {
   readonly onSearchModeChange: (mode: SearchMode) => void;
   readonly onStartSearch: () => void;
   readonly searchOutcomeText: string | null;
+  readonly searchNotFound?: boolean;
   readonly steps: readonly PlaybackSequenceItem[];
   readonly currentStep: number;
   readonly classifyColors: boolean;
@@ -120,6 +121,7 @@ export function TraversalPanel({
   onSearchModeChange,
   onStartSearch,
   searchOutcomeText,
+  searchNotFound = false,
   steps,
   currentStep,
   classifyColors,
@@ -393,7 +395,15 @@ export function TraversalPanel({
         ) : (
           visibleSequence.map((step, idx) => {
             const isActive = idx === currentStep;
+            const isMissedFinal =
+              activeMode === 'search' &&
+              searchNotFound &&
+              isActive &&
+              currentStep === steps.length - 1;
             const style = resolveChipStyle(step, isActive, classifyActive, order);
+            const chipClassName = isMissedFinal
+              ? 'bg-rose-600 text-white shadow-xs ring-2 ring-rose-300 dark:ring-rose-500/60'
+              : style.className;
             return (
               <span
                 key={`${step.nodeId}-${step.stepIndex}`}
@@ -405,7 +415,7 @@ export function TraversalPanel({
                   </span>
                 ) : null}
                 <span
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-xs font-semibold ${style.className}`}
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-xs font-semibold ${chipClassName}`}
                 >
                   {style.badge ? (
                     <span className="text-[9px] font-extrabold opacity-80">{style.badge}</span>
@@ -418,13 +428,25 @@ export function TraversalPanel({
         )}
 
         {(activeMode === 'search' || activeMode === 'mutate') && currentItem?.note ? (
-          <span className="ml-2 shrink-0 rounded-md bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800">
+          <span
+            className={`ml-2 shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+              activeMode === 'search' && searchNotFound && currentStep === steps.length - 1
+                ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-200'
+                : 'bg-sky-50 text-sky-800 dark:bg-sky-950/70 dark:text-sky-200'
+            }`}
+          >
             {currentItem.note}
           </span>
         ) : null}
 
         {activeMode === 'search' && searchOutcomeText && currentStep === steps.length - 1 ? (
-          <span className="ml-1 shrink-0 text-[11px] font-bold text-slate-700">
+          <span
+            className={`ml-1 shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-bold ${
+              searchNotFound
+                ? 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-700/80 dark:bg-rose-950/80 dark:text-rose-200'
+                : 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700/80 dark:bg-emerald-950/80 dark:text-emerald-200'
+            }`}
+          >
             {searchOutcomeText}
           </span>
         ) : null}

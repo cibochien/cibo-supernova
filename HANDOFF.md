@@ -7,7 +7,7 @@
 ---
 
 ## 1. 目前專案狀態與驗證基線
-- **版本**：`v0.7.0`（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Tauri）
+- **版本**：`v0.7.1`（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Tauri）
 - **驗證指令**：
   - 前端：`npm run verify`（`tsc --noEmit && eslint . && vitest run`）與 `npm run build`
   - Rust：`npm run verify:rust`（`cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml`）
@@ -145,6 +145,11 @@
    - 自動示範雙軌模式之「實機虛擬滑鼠點擊＋鍵盤逐字輸入演練（含快照還原＋`ESC` 即時中斷護欄）」。
    - 純線上受控自動優化流程（Phase 0 唯讀盤點與零侵入設計）。
    - 大型 Modal 採 `React.lazy()` 動態分包（將主 chunk 壓回 500 kB 內）與既有超長檔案漸進瘦身。
+3. **本輪 `v0.7.0` 後待最佳化／封板追蹤（2026-12-15，工作區待提交）**：
+   - `RuleViolationBanner.tsx`：操作成功（綠勾 `✓`）與違規錯誤（紅驚嘆號 `!`）狀態分流＋單向鏈結串列 BST 知識科普卡（附 `ruleViolationBanner.test.ts`）。
+   - `TreeVisualizerTool.tsx` / `TreeCanvas.tsx` / `LinkedListView.tsx` / `TraversalPanel.tsx`：搜尋未命中最後節點與走訪列紅色提醒、單向鏈結串列／非 BST 樹／LCRS 視圖之搜尋邏輯攔截護欄。
+   - `src/styles/panel-transitions.css` + `StructureDrawer.tsx` + `preferences.tsx`：堆積陣列判定／樹形診斷向上彈出動畫、右側結構抽屜純 GPU 右側彈出動畫、預設主題改為 Apple 液態玻璃。
+   - **發版前封板必做**：重跑 `npm run verify && npm run verify:rust && npm run build`、清理孤兒檔、檢視大檔瘦身與 `npm run snapshot:health` 後再切版。
 
 ---
 

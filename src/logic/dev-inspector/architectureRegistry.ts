@@ -452,6 +452,7 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
       'src/shell/whaleAudio.ts',
       'src/styles/modal-surface.css',
       'src/styles/mobile-optimize.css',
+      'src/styles/panel-transitions.css',
     ],
   },
 ];

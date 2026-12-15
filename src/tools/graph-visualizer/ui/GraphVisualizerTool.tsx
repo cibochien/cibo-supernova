@@ -874,7 +874,7 @@ export function GraphVisualizerTool() {
       </PaneToolbarSlot>
 
       {/* 錯誤或編輯提示條（含規則定義展開） */}
-      {!algoResult.ok ? <RuleViolationBanner message={formatError(algoResult.error)} /> : null}
+      {!algoResult.ok ? <RuleViolationBanner message={formatError(algoResult.error)} tone="error" /> : null}
       {statusMessage && /(無法|不支援|已存在|cannot|already exists|self|cycle)/i.test(statusMessage) ? (
         <RuleViolationBanner message={statusMessage} onDismiss={() => setStatusMessage(null)} />
       ) : null}

@@ -12,6 +12,7 @@ interface FloatingPlayPausePillProps {
   readonly soundVolume: number;
   readonly onTogglePlay: () => void;
   readonly onReturnToPlaybackTab?: () => void;
+  readonly returnLabel?: string;
 }
 
 const RETRACT_DURATION_MS = 190;
@@ -31,6 +32,7 @@ export function FloatingPlayPausePill({
   soundVolume,
   onTogglePlay,
   onReturnToPlaybackTab,
+  returnLabel,
 }: FloatingPlayPausePillProps) {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
@@ -99,7 +101,7 @@ export function FloatingPlayPausePill({
               onClick={onReturnToPlaybackTab}
               className="liquid-glass-btn rounded-full px-2 py-0.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-500/10 dark:text-indigo-300"
             >
-              {isEn ? 'Controls' : '回走訪'}
+              {returnLabel ?? (isEn ? 'Controls' : '回走訪')}
             </button>
           ) : null}
         </>

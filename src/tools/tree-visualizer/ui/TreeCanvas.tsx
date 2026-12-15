@@ -30,6 +30,7 @@ interface TreeCanvasProps {
   readonly layout: TreeLayoutResult;
   readonly activeNodeId?: string | null;
   readonly matchedNodeId?: string | null;
+  readonly missedNodeId?: string | null;
   readonly visitedNodeIds?: ReadonlySet<string>;
   readonly nodeClassifyColors?: ReadonlyMap<string, NodeClassifyColor>;
   readonly dimOutsideClassify?: boolean;
@@ -80,6 +81,7 @@ export function TreeCanvas({
   layout,
   activeNodeId = null,
   matchedNodeId = null,
+  missedNodeId = null,
   visitedNodeIds,
   nodeClassifyColors,
   dimOutsideClassify = false,
@@ -551,6 +553,7 @@ export function TreeCanvas({
               const displayLabel = truncateLabel(node.value);
               const info = inspectorMap?.get(node.id);
               const isMatched = matchedNodeId === node.id;
+              const isMissed = missedNodeId === node.id;
               const isActive = activeNodeId === node.id;
               const isPinnedNode = isPinned && pinnedNodeId === node.id;
               const isHoveredNode = hoveredNodeId === node.id;
@@ -566,34 +569,38 @@ export function TreeCanvas({
               const classifyColor = nodeClassifyColors?.get(node.id);
               const fillColor = isMatched
                 ? '#ec4899'
-                : isActive
-                  ? classifyColor
-                    ? classifyColor.stroke
-                    : '#10b981'
-                  : isVisited
+                : isMissed
+                  ? '#ef4444'
+                  : isActive
                     ? classifyColor
-                      ? classifyColor.fill
-                      : '#d1fae5'
-                    : node.isRoot
-                      ? '#fef3c7'
-                      : '#ffffff';
-              const strokeColor = isMatched
-                ? '#be185d'
-                : isActive
-                  ? classifyColor
-                    ? classifyColor.stroke
-                    : '#047857'
-                  : isOnPath
-                    ? '#f59e0b'
+                      ? classifyColor.stroke
+                      : '#10b981'
                     : isVisited
                       ? classifyColor
-                        ? classifyColor.stroke
-                        : '#10b981'
+                        ? classifyColor.fill
+                        : '#d1fae5'
                       : node.isRoot
-                        ? '#d97706'
-                        : '#4f46e5';
-              const textColor = isMatched || isActive ? '#ffffff' : '#0f172a';
-              const nodeScale = isMatched ? 1.24 : isActive ? 1.08 : 1;
+                        ? '#fef3c7'
+                        : '#ffffff';
+              const strokeColor = isMatched
+                ? '#be185d'
+                : isMissed
+                  ? '#b91c1c'
+                  : isActive
+                    ? classifyColor
+                      ? classifyColor.stroke
+                      : '#047857'
+                    : isOnPath
+                      ? '#f59e0b'
+                      : isVisited
+                        ? classifyColor
+                          ? classifyColor.stroke
+                          : '#10b981'
+                        : node.isRoot
+                          ? '#d97706'
+                          : '#4f46e5';
+              const textColor = isMatched || isMissed || isActive ? '#ffffff' : '#0f172a';
+              const nodeScale = isMatched ? 1.24 : isMissed ? 1.16 : isActive ? 1.08 : 1;
 
               return (
                 <g
@@ -720,6 +727,14 @@ export function TreeCanvas({
                         stroke="#ec4899"
                         strokeWidth={3}
                         strokeOpacity={0.55}
+                      />
+                    ) : isMissed ? (
+                      <circle
+                        r={NODE_RADIUS + 8}
+                        fill="none"
+                        stroke="#ef4444"
+                        strokeWidth={3}
+                        strokeOpacity={0.7}
                       />
                     ) : isActive ? (
                       <circle

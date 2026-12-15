@@ -1,0 +1,51 @@
+/* 純 GPU O(1) 面板進場過渡動畫（不觸發 Layout Reflow，維持 60fps） */
+
+@keyframes cbs-slide-up-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0) scale(0.97);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) scale(1.005);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes cbs-slide-in-right-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(88px, 0, 0) scale(0.96);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(-5px, 0, 0) scale(1.006);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.cbs-slide-up-enter {
+  transform-origin: bottom center;
+  animation: cbs-slide-up-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.cbs-slide-in-right {
+  transform-origin: right center;
+  animation: cbs-slide-in-right-pop 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cbs-slide-up-enter,
+  .cbs-slide-in-right {
+    animation: none;
+    will-change: auto;
+  }
+}

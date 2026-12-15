@@ -17,6 +17,7 @@ import {
   addChildToNode,
   deleteNodeSubtree,
   editNodeValue,
+  validateTreeConstraint,
   type TreeConstraintMode,
 } from '../logic/nodeDirectMutate';
 import { classifyBinaryTree } from '../logic/classifier';
@@ -100,6 +101,8 @@ export function TreeVisualizerTool() {
   const isEn = locale === 'en';
   const [activeTab, setActiveTab] = useState<ToolTab>('build');
   const [panelCollapsed, setPanelCollapsed] = useState<boolean>(true);
+  const preLcrsPanelRef = useRef<{ tab: ToolTab; collapsed: boolean } | null>(null);
+  const lcrsAnimatePokeRef = useRef<number>(0);
   const hideChrome = cleanPreview || panelCollapsed;
   const effectiveShowZoomBar = !cleanPreview && showCornerLegend;
   const [inputText, setInputText] = useState<string>(INITIAL_TREE_TEXT);
@@ -365,6 +368,12 @@ export function TreeVisualizerTool() {
           activeMutationFrame.tone === 'found'
         ? activeMutationFrame.activeNodeId
         : null;
+  const searchNotFound =
+    activeMode === 'search' && Boolean(appliedSearchQuery) && !searchResult.found;
+  const missedNodeId =
+    searchNotFound && currentStep === activeSteps.length - 1 && currentStep >= 0
+      ? (activeSteps[currentStep]?.nodeId ?? null)
+      : null;
 
   const incomingNode =
     activeMode === 'mutate' &&
@@ -429,6 +438,43 @@ export function TreeVisualizerTool() {
     }
     playStepTone(activeListFrame.tone, activeListFrame.stepIndex, soundVolume);
   }, [activeListFrame, soundEnabled, soundVolume]);
+
+  // 切換視圖時記憶／還原上方控制面板狀態；進入 LCRS 若停在「走訪／搜尋」則自動收合
+  const handleSelectViewMode = (nextMode: 'tree' | 'linked-list' | 'lcrs') => {
+    if (nextMode === viewMode) {
+      return;
+    }
+    lcrsAnimatePokeRef.current = 0;
+    if (nextMode === 'lcrs') {
+      preLcrsPanelRef.current = { tab: activeTab, collapsed: panelCollapsed };
+      if (activeTab === 'animate' && !panelCollapsed) {
+        setPanelCollapsed(true);
+      }
+    } else if (viewMode === 'lcrs' && preLcrsPanelRef.current) {
+      const saved = preLcrsPanelRef.current;
+      preLcrsPanelRef.current = null;
+      setActiveTab(saved.tab);
+      setPanelCollapsed(saved.collapsed);
+    }
+    setViewMode(nextMode);
+  };
+
+  // LCRS 一般樹轉二元樹 4 階段動畫音效
+  const prevLcrsStageRef = useRef<LcrsStage>(lcrsStage);
+  useEffect(() => {
+    if (prevLcrsStageRef.current === lcrsStage) {
+      return;
+    }
+    prevLcrsStageRef.current = lcrsStage;
+    if (!soundEnabled || viewMode !== 'lcrs') {
+      return;
+    }
+    if (lcrsStage === 3) {
+      playCompletionChime(soundVolume);
+    } else {
+      playStepTone('step', lcrsStage, soundVolume);
+    }
+  }, [lcrsStage, soundEnabled, soundVolume, viewMode]);
 
   // 單一播放計時器（集中驅動 tree / list / lcrs）
   usePlaybackTimer({
@@ -733,6 +779,34 @@ export function TreeVisualizerTool() {
     if (!trimmed) {
       return;
     }
+    if (viewMode === 'lcrs') {
+      setStatusMessage(
+        isEn
+          ? 'Cannot run tree search in LCRS conversion view. Switch back to Tree or Binary Pointers view first.'
+          : '無法在 LCRS 轉換視圖中執行搜尋，請先切回「樹狀圖」或「二元樹指標」視圖。',
+      );
+      return;
+    }
+    if (viewMode === 'linked-list' && linkedSubMode === 'singly-flattened' && searchMode === 'bst') {
+      setStatusMessage(
+        isEn
+          ? 'Singly Linked List cannot use BST search (no left/right branches).'
+          : '單向鏈結串列無法使用 BST 搜尋（僅有單一 next 指標，無左右分枝）。',
+      );
+      return;
+    }
+    if (searchMode === 'bst') {
+      const bstCheck = validateTreeConstraint(built.root, 'bst');
+      if (!bstCheck.ok) {
+        setStatusMessage(
+          isEn
+            ? `Cannot use BST search: current tree is not a valid BST (${bstCheck.errorEn ?? 'ordering violated'}). Use BFS or DFS instead.`
+            : `無法使用 BST 搜尋：目前樹狀圖不符合 BST 規則（${bstCheck.errorZh ?? '排序不合法'}），請改用 BFS 或 DFS 搜尋。`,
+        );
+        return;
+      }
+    }
+    setStatusMessage(null);
     setActiveMode('search');
     setAppliedSearchQuery(trimmed);
     const previewSteps = computeSearchSteps(built.root, trimmed, searchMode).steps.length;
@@ -987,12 +1061,28 @@ export function TreeVisualizerTool() {
             className="flex items-center gap-1 rounded-lg bg-slate-200/80 p-0.5 dark:bg-slate-800"
           >
             {TOOL_TABS.map((tab) => {
-              const isCurrent = activeTab === tab.id && !panelCollapsed;
+              const isDisabledInLcrs = isLcrsActive && tab.id === 'animate';
+              const isCurrent = !isDisabledInLcrs && activeTab === tab.id && !panelCollapsed;
               return (
                 <button
                   key={tab.id}
                   type="button"
+                  aria-disabled={isDisabledInLcrs}
                   onClick={() => {
+                    if (isDisabledInLcrs) {
+                      lcrsAnimatePokeRef.current += 1;
+                      setStatusMessage(
+                        lcrsAnimatePokeRef.current >= 3
+                          ? isEn
+                            ? 'Hey! Stop poking it!'
+                            : '吼 你皮在癢喔'
+                          : isEn
+                            ? 'This feature is not available in LCRS view.'
+                            : '這裡沒有此功能',
+                      );
+                      return;
+                    }
+                    lcrsAnimatePokeRef.current = 0;
                     if (activeTab === tab.id && !panelCollapsed) {
                       setPanelCollapsed(true);
                     } else {
@@ -1001,9 +1091,11 @@ export function TreeVisualizerTool() {
                     }
                   }}
                   className={`rounded-md px-2.5 py-1 text-xs font-bold transition ${
-                    isCurrent
-                      ? 'bg-white text-indigo-900 shadow-sm dark:bg-slate-700 dark:text-indigo-100'
-                      : 'text-slate-900 hover:bg-white/75 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-700/80 dark:hover:text-white'
+                    isDisabledInLcrs
+                      ? 'cursor-not-allowed text-slate-400 opacity-50 dark:text-slate-500'
+                      : isCurrent
+                        ? 'bg-white text-indigo-900 shadow-sm dark:bg-slate-700 dark:text-indigo-100'
+                        : 'text-slate-900 hover:bg-white/75 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-700/80 dark:hover:text-white'
                   }`}
                 >
                   {isEn
@@ -1167,6 +1259,7 @@ export function TreeVisualizerTool() {
           }}
           onStartSearch={handleStartSearch}
           searchOutcomeText={searchOutcomeText}
+          searchNotFound={searchNotFound}
           steps={activeSteps}
           currentStep={currentStep}
           classifyColors={classifyColors}
@@ -1298,7 +1391,7 @@ export function TreeVisualizerTool() {
       </PaneToolbarSlot>
 
       {statusMessage &&
-      /(BST|Max-Heap|Min-Heap|堆積|二元搜尋樹|無法|違反|不可|cannot|invalid|violat)/i.test(
+      /(BST|Max-Heap|Min-Heap|堆積|二元搜尋樹|無法|違反|不可|沒有此功能|皮在癢|cannot|invalid|violat|not available|stop poking)/i.test(
         statusMessage,
       ) ? (
         <RuleViolationBanner message={statusMessage} onDismiss={() => setStatusMessage(null)} />
@@ -1324,6 +1417,7 @@ export function TreeVisualizerTool() {
             soundEnabled={soundEnabled}
             soundVolume={soundVolume}
             onTogglePlay={unifiedTogglePlay}
+            returnLabel={isLcrsActive ? (isEn ? 'LCRS' : '回轉換') : undefined}
             onReturnToPlaybackTab={() => {
               setActiveTab('animate');
               setPanelCollapsed(false);
@@ -1360,7 +1454,15 @@ export function TreeVisualizerTool() {
               {viewMode === 'lcrs' ? (
                 <LcrsView
                   stage={lcrsStage}
+                  isPlaying={unifiedIsPlaying}
+                  soundEnabled={soundEnabled}
+                  soundVolume={soundVolume}
+                  onTogglePlay={unifiedTogglePlay}
+                  onStepPrev={unifiedStepPrev}
+                  onStepNext={unifiedStepNext}
+                  onReset={unifiedReset}
                   showZoomBar={effectiveShowZoomBar}
+                  cleanPreview={cleanPreview}
                   onStageChange={(stage) => dispatchPlayback({ type: 'SET_LCRS_STAGE', stage })}
                   onStopPlaying={() => dispatchPlayback({ type: 'PAUSE' })}
                   onApplyBinaryTokens={(tokens) => {
@@ -1371,7 +1473,7 @@ export function TreeVisualizerTool() {
                     setCustomFlatValues(null);
                     setBloomSeq((s) => s + 1);
                     resetPlayback();
-                    setViewMode('tree');
+                    handleSelectViewMode('tree');
                     setStatusMessage(
                       isEn
                         ? 'Applied LCRS binary tree to main visualizer.'
@@ -1384,6 +1486,7 @@ export function TreeVisualizerTool() {
                   layout={layout}
                   activeNodeId={activeNodeId}
                   matchedNodeId={matchedNodeId}
+                  missedNodeId={missedNodeId}
                   visitedNodeIds={visitedNodeIds}
                   nodeClassifyColors={nodeClassifyColors}
                   dimOutsideClassify={isSubtreeFocused}
@@ -1423,6 +1526,7 @@ export function TreeVisualizerTool() {
                   displayedFlatValues={displayedFlatValues}
                   activeListFrame={activeListFrame}
                   activeNodeId={activeNodeId}
+                  missedNodeId={missedNodeId}
                   visitedNodeIds={visitedNodeIds}
                   nodeClassifyColors={nodeClassifyColors}
                   dimOutsideClassify={isSubtreeFocused}
@@ -1432,10 +1536,14 @@ export function TreeVisualizerTool() {
           )}
 
           {showHeapStrip && heapAnalysis ? (
-            <HeapView analysis={heapAnalysis} hasMixedTypes={hasMixedTypes} />
+            <div className="cbs-slide-up-enter">
+              <HeapView analysis={heapAnalysis} hasMixedTypes={hasMixedTypes} />
+            </div>
           ) : null}
           {showClassifier && classification ? (
-            <ClassifierPanel classification={classification} />
+            <div className="cbs-slide-up-enter">
+              <ClassifierPanel classification={classification} />
+            </div>
           ) : null}
         </div>
 
@@ -1447,16 +1555,16 @@ export function TreeVisualizerTool() {
           linkedSubMode={linkedSubMode}
           showHeapStrip={showHeapStrip}
           showClassifier={showClassifier}
-          onSelectTree={() => setViewMode('tree')}
+          onSelectTree={() => handleSelectViewMode('tree')}
           onSelectLinkedPointers={() => {
-            setViewMode('linked-list');
+            handleSelectViewMode('linked-list');
             setLinkedSubMode('binary-pointers');
           }}
           onSelectSinglyList={() => {
-            setViewMode('linked-list');
+            handleSelectViewMode('linked-list');
             setLinkedSubMode('singly-flattened');
           }}
-          onSelectLcrs={() => setViewMode('lcrs')}
+          onSelectLcrs={() => handleSelectViewMode('lcrs')}
           onToggleHeapStrip={() => setShowHeapStrip((prev) => !prev)}
           onToggleClassifier={() => setShowClassifier((prev) => !prev)}
           />
