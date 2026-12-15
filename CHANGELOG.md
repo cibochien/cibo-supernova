@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-16
+
+### Added
+- **雙軌防污染守門與死碼掃描（`scripts/audit-ratchet.mjs` / `knip.json`）**：建立 `.cbs-audit-baseline.json` 棘輪鎖死 `src/index.css` 行數上限（2,256 行）、無 `@layer` 之 `!important` 上限（68 條）、P0 零容忍與四檔版號對齊；對接 `npm run audit:deep` 與 `scripts/verify-autofix.mjs`。
+
+### Fixed
+- **CSS 去污染與孤兒檔清理**：移除未使用的 `CanvasExportPill.tsx` 與 `exportSvg.ts`；修正手機端 `mobile-optimize.css` 頂欄膠囊小鈕變形與玻璃模糊度鎖死；移除 `modal-surface.css` 遮罩 `!important`（改用 `:where(...)`）；補齊 `InstallCenterModal.tsx` 顯式 `dark:*`；`main.tsx` SW 註冊補 `{ once: true }`。
+
 ## [0.7.2] - 2026-12-15
 
 ### Fixed

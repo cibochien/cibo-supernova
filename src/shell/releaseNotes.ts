@@ -8,9 +8,23 @@ export interface ReleaseLogEntry {
 }
 
 /**
- * 精簡版全歷程更新日誌（v0.1.0 ～ v0.7.2），供設定中心直接查閱。
+ * 精簡版全歷程更新日誌（v0.1.0 ～ v0.7.3），供設定中心直接查閱。
  */
 export const RELEASE_NOTES: readonly ReleaseLogEntry[] = [
+  {
+    version: '0.7.3',
+    date: '2026-12-16',
+    titleZh: 'CSS 去污染清理 × 雙軌防污染守門與死碼棘輪',
+    titleEn: 'CSS & Orphan Cleanup · Dual-Track Audit Guardrail & Deadcode Gate',
+    highlightsZh: [
+      '清理孤兒檔（CanvasExportPill.tsx、exportSvg.ts），修正手機端頂欄膠囊按鈕變形與玻璃模糊鎖死，補齊安裝中心深色模式樣式與 SW 單次註冊。',
+      '導入雙軌防污染守門（audit-ratchet + knip）並對接發版總驗證閘門 audit:deep 與自動優化守門，鎖死 CSS 債務與版號一致性。',
+    ],
+    highlightsEn: [
+      'Removed orphan files, fixed mobile topbar pill distortion and blur lock, completed InstallCenter dark styles, and guarded SW load registration with { once: true }.',
+      'Added dual-track audit ratchet and Knip deadcode gate integrated with audit:deep and autofix verification to lock CSS debt and version consistency.',
+    ],
+  },
   {
     version: '0.7.2',
     date: '2026-12-15',
