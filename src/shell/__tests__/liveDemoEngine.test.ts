@@ -98,12 +98,11 @@ describe('liveDemoEngine', () => {
     vi.unstubAllGlobals();
   });
 
-  it('cycles live demo playback speeds cleanly through 0.5x -> 1x -> 1.5x -> 2x -> 0.5x', () => {
-    expect(LIVE_DEMO_SPEEDS).toEqual([0.5, 1, 1.5, 2]);
-    expect(getNextLiveDemoSpeed(0.5)).toBe(1);
-    expect(getNextLiveDemoSpeed(1)).toBe(1.5);
-    expect(getNextLiveDemoSpeed(1.5)).toBe(2);
-    expect(getNextLiveDemoSpeed(2)).toBe(0.5);
+  it('cycles live demo playback speeds cleanly through 1x -> 0.5x -> 0.25x -> 1x', () => {
+    expect(LIVE_DEMO_SPEEDS).toEqual([1, 0.5, 0.25]);
+    expect(getNextLiveDemoSpeed(1)).toBe(0.5);
+    expect(getNextLiveDemoSpeed(0.5)).toBe(0.25);
+    expect(getNextLiveDemoSpeed(0.25)).toBe(1);
   });
 
   it('uses silent BST seeding for demo 1, fast pace for toggles, and correct demo 3 narration order', () => {

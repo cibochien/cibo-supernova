@@ -662,7 +662,7 @@ export function LiveAutoDemoOverlay() {
             <button
               type="button"
               onClick={cycleSpeed}
-              className="w-11 shrink-0 rounded-lg border border-indigo-300/80 bg-indigo-50/80 py-0.5 text-center font-mono text-[11px] font-bold tabular-nums text-indigo-700 transition-colors hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-300"
+              className="w-12 shrink-0 rounded-lg border border-indigo-300/80 bg-indigo-50/80 py-0.5 text-center font-mono text-[11px] font-bold tabular-nums text-indigo-700 transition-colors hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-300"
             >
               {speed}x
             </button>

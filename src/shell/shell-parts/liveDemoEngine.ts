@@ -7,9 +7,9 @@ export type LiveDemoScenarioId =
   | 'linked-list-view'
   | 'lcrs-convert'
   | 'copy-paste-sync';
-export type LiveDemoSpeed = 0.5 | 1 | 1.5 | 2;
+export type LiveDemoSpeed = 1 | 0.5 | 0.25;
 
-export const LIVE_DEMO_SPEEDS: readonly LiveDemoSpeed[] = [0.5, 1, 1.5, 2];
+export const LIVE_DEMO_SPEEDS: readonly LiveDemoSpeed[] = [1, 0.5, 0.25];
 
 export function getNextLiveDemoSpeed(current: LiveDemoSpeed): LiveDemoSpeed {
   const idx = LIVE_DEMO_SPEEDS.indexOf(current);
