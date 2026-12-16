@@ -216,11 +216,17 @@ export function LiveAutoDemoOverlay() {
       const myRunId = runIdRef.current;
       abortRef.current = { cancelled: false, timers: [], rafs: [] };
 
-      // 切換至目標工具並等待懶載入與 DOM 就緒
+      // 切換至目標工具並等待懶載入與 DOM 就緒（相容 React.lazy() 工具分包）
       window.dispatchEvent(
         new CustomEvent('cbs:select-tool', { detail: { toolId: scenario.toolId } }),
       );
-      if (!(await sleep(360))) return;
+      if (!(await sleep(260))) return;
+      if (scenario.toolId === 'free-tree') {
+        for (let wait = 0; wait < 10; wait += 1) {
+          if (document.querySelector('svg[aria-label="Free General Tree Canvas"]')) break;
+          if (!(await sleep(220))) return;
+        }
+      }
 
       // 若劇本需要標準樹狀圖視圖，自動切回標準樹狀圖（避免停在 LCRS / 鏈結串列導致面板停用或出錯）
       if (scenario.ensureStandardTreeView) {
