@@ -515,6 +515,7 @@ export function LcrsView({
                   {onStepNext ? (
                     <button
                       type="button"
+                      data-demo-id="lcrs-step-next-btn"
                       disabled={stage >= 3}
                       onClick={onStepNext}
                       title={isEn ? 'Next stage' : '下一階段'}

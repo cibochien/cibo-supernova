@@ -45,6 +45,7 @@ export function StructureDrawer({
         <>
           <button
             type="button"
+            data-demo-id="structure-drawer-expand"
             onClick={onToggleOpen}
             title={isEn ? 'Expand structure drawer' : '展開結構切換側邊欄'}
             className="btn-craft-linear rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-2 text-xs font-bold text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
@@ -81,6 +82,7 @@ export function StructureDrawer({
 
         <button
           type="button"
+          data-demo-id="view-standard-tree"
           onClick={onSelectTree}
           className={`btn-craft-linear w-full rounded-xl border px-3 py-2 text-left ${
             viewMode === 'tree'
@@ -96,6 +98,7 @@ export function StructureDrawer({
 
         <button
           type="button"
+          data-demo-id="view-linked-pointers"
           onClick={onSelectLinkedPointers}
           className={`btn-craft-linear w-full rounded-xl border px-3 py-2 text-left ${
             viewMode === 'linked-list' && linkedSubMode === 'binary-pointers'
@@ -111,6 +114,7 @@ export function StructureDrawer({
 
         <button
           type="button"
+          data-demo-id="view-singly-list"
           onClick={onSelectSinglyList}
           className={`btn-craft-linear w-full rounded-xl border px-3 py-2 text-left ${
             viewMode === 'linked-list' && linkedSubMode === 'singly-flattened'
@@ -124,6 +128,7 @@ export function StructureDrawer({
 
         <button
           type="button"
+          data-demo-id="view-lcrs"
           onClick={onSelectLcrs}
           className={`btn-craft-linear w-full rounded-xl border px-3 py-2 text-left ${
             viewMode === 'lcrs'

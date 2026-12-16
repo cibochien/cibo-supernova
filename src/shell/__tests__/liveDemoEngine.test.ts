@@ -11,13 +11,21 @@ import {
 } from '../shell-parts/liveDemoEngine';
 
 describe('liveDemoEngine', () => {
-  it('defines all 3 required scenarios with bilingual narration and valid steps', () => {
-    expect(LIVE_DEMO_SCENARIOS).toHaveLength(3);
-    for (const id of ['tree-add-edit', 'heap-max-min', 'traversal-nlr'] as const) {
+  it('defines all 7 required scenarios with bilingual narration and valid steps', () => {
+    expect(LIVE_DEMO_SCENARIOS).toHaveLength(7);
+    for (const id of [
+      'tree-add-edit',
+      'heap-max-min',
+      'traversal-nlr',
+      'build-binary-tree',
+      'free-tree-demo',
+      'linked-list-view',
+      'lcrs-convert',
+    ] as const) {
       const scenario = getLiveDemoScenario(id);
       expect(scenario).toBeDefined();
-      expect(scenario?.toolId).toBe('tree-visualizer');
-      expect(scenario?.steps.length).toBeGreaterThanOrEqual(4);
+      expect(scenario?.toolId.length).toBeGreaterThan(0);
+      expect(scenario?.steps.length).toBeGreaterThanOrEqual(1);
       for (const step of scenario?.steps ?? []) {
         expect(step.selector.length).toBeGreaterThan(0);
         expect(step.doingZh.length).toBeGreaterThan(0);

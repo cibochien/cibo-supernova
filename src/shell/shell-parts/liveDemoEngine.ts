@@ -1,4 +1,11 @@
-export type LiveDemoScenarioId = 'tree-add-edit' | 'heap-max-min' | 'traversal-nlr';
+export type LiveDemoScenarioId =
+  | 'tree-add-edit'
+  | 'heap-max-min'
+  | 'traversal-nlr'
+  | 'build-binary-tree'
+  | 'free-tree-demo'
+  | 'linked-list-view'
+  | 'lcrs-convert';
 export type LiveDemoSpeed = 0.5 | 1 | 1.5 | 2;
 
 export const LIVE_DEMO_SPEEDS: readonly LiveDemoSpeed[] = [0.5, 1, 1.5, 2];
@@ -26,6 +33,7 @@ export interface LiveDemoStep {
   readonly id: string;
   readonly selector: string;
   readonly action: LiveDemoActionKind;
+  readonly optional?: boolean;
   readonly value?: string;
   readonly holdMs?: number;
   readonly delayAfterMs: number;
@@ -54,6 +62,37 @@ export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
     badgeEn: '~18s',
     toolId: 'tree-visualizer',
     steps: [
+      {
+        id: 'prep-open-input',
+        selector: '[data-demo-id="tree-tab-input"]',
+        action: 'click',
+        delayAfterMs: 650,
+        doingZh: '開啟「1. 建立樹」準備標準數字 BST',
+        doingEn: 'Opening "1. Build Tree" to prepare a valid numeric BST',
+        purposeZh: '確保畫布為合法數字二元搜尋樹，避免後續 BST 插入報錯',
+        purposeEn: 'Ensures the canvas holds a valid numeric BST before insertion',
+      },
+      {
+        id: 'prep-type-bst',
+        selector: '#tree-input-textarea',
+        action: 'type',
+        value: '50, 30, 70, 20, 40, 60, 80',
+        delayAfterMs: 650,
+        doingZh: '填入標準 BST 序列「50, 30, 70, 20, 40, 60, 80」',
+        doingEn: 'Entering valid BST sequence "50, 30, 70, 20, 40, 60, 80"',
+        purposeZh: '建立平衡且左小右大的基準搜尋樹',
+        purposeEn: 'Creates a balanced baseline BST with left < root < right',
+      },
+      {
+        id: 'prep-build-bst',
+        selector: '[data-demo-id="input-build-btn"]',
+        action: 'click',
+        delayAfterMs: 950,
+        doingZh: '套用建樹完成基準 BST',
+        doingEn: 'Applying baseline BST to the canvas',
+        purposeZh: '即時繪製基準樹狀圖，準備執行 BST 動態搜尋插入',
+        purposeEn: 'Renders the baseline tree ready for animated BST insertion',
+      },
       {
         id: 'open-mutate-tab',
         selector: '[data-demo-id="tree-tab-mutate"]',
@@ -281,6 +320,192 @@ export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
       },
     ],
   },
+  {
+    id: 'build-binary-tree',
+    labelZh: '劇本 4｜建立二元樹與動態建樹',
+    labelEn: 'Demo 4 · Build Binary Tree',
+    badgeZh: '~12 秒',
+    badgeEn: '~12s',
+    toolId: 'tree-visualizer',
+    steps: [
+      {
+        id: 'build-open-input',
+        selector: '[data-demo-id="tree-tab-input"]',
+        action: 'click',
+        delayAfterMs: 850,
+        doingZh: '展開「1. 建立樹」輸入面板',
+        doingEn: 'Opening the "1. Build Tree" input panel',
+        purposeZh: '透過層序陣列快速建立任意形狀的二元樹',
+        purposeEn: 'Builds any binary tree quickly from level-order array input',
+      },
+      {
+        id: 'build-type-seq',
+        selector: '#tree-input-textarea',
+        action: 'type',
+        value: '10, 5, 15, 3, 7, 12, 20',
+        delayAfterMs: 900,
+        doingZh: '輸入層序節點「10, 5, 15, 3, 7, 12, 20」',
+        doingEn: 'Typing level-order nodes "10, 5, 15, 3, 7, 12, 20"',
+        purposeZh: '以逗號分隔層序資料，自動對應父子節點位置',
+        purposeEn: 'Comma-separated level-order values map directly to tree slots',
+      },
+      {
+        id: 'build-submit',
+        selector: '[data-demo-id="input-build-btn"]',
+        action: 'click',
+        delayAfterMs: 1800,
+        doingZh: '點擊「套用建樹」觸發動態繪製動畫',
+        doingEn: 'Clicking "Build Tree" to trigger animated layout',
+        purposeZh: '即時將層序資料轉換為互動式二元樹畫布',
+        purposeEn: 'Instantly renders the interactive binary tree on canvas',
+      },
+      {
+        id: 'build-observe',
+        selector: '[data-tour="workspace-canvas"]',
+        action: 'observe',
+        delayAfterMs: 2400,
+        doingZh: '欣賞建好的二元樹結構與節點層級',
+        doingEn: 'Inspecting the newly built binary tree structure',
+        purposeZh: '可直接點擊節點 + 號新增子節點或長按改值',
+        purposeEn: 'Click node + buttons to add children or long-press to edit',
+      },
+    ],
+  },
+  {
+    id: 'free-tree-demo',
+    labelZh: '劇本 5｜自由一般樹畫布與排版',
+    labelEn: 'Demo 5 · Free General Tree',
+    badgeZh: '~10 秒',
+    badgeEn: '~10s',
+    toolId: 'free-tree',
+    steps: [
+      {
+        id: 'free-tree-observe-canvas',
+        selector: 'svg[aria-label="Free General Tree Canvas"]',
+        action: 'observe',
+        delayAfterMs: 2800,
+        doingZh: '進入「自由一般樹」不限分枝數互動畫布',
+        doingEn: 'Entering the Free General Tree unlimited-branch canvas',
+        purposeZh: '自由拖曳節點、支援多子樹與一鍵自動整理排版',
+        purposeEn: 'Supports free dragging, multi-branch nodes, and auto-layout',
+      },
+    ],
+  },
+  {
+    id: 'linked-list-view',
+    labelZh: '劇本 6｜鏈結串列與指標視圖切換',
+    labelEn: 'Demo 6 · Linked List & Pointers',
+    badgeZh: '~14 秒',
+    badgeEn: '~14s',
+    toolId: 'tree-visualizer',
+    steps: [
+      {
+        id: 'll-expand-drawer',
+        selector: '[data-demo-id="structure-drawer-expand"]',
+        action: 'click',
+        optional: true,
+        delayAfterMs: 650,
+        doingZh: '展開右側「結構與視圖切換」側欄',
+        doingEn: 'Expanding the right "Structure & Views" drawer',
+        purposeZh: '同一棵樹可一鍵切換為指標圖與單向鏈結串列',
+        purposeEn: 'Switches the same tree across pointer and linked-list views',
+      },
+      {
+        id: 'll-select-pointers',
+        selector: '[data-demo-id="view-linked-pointers"]',
+        action: 'click',
+        delayAfterMs: 2600,
+        doingZh: '切換至「二元樹指標圖」檢視 [L | val | R]',
+        doingEn: 'Switching to "Binary Tree Pointers" [L | val | R]',
+        purposeZh: '直觀對照每個節點的左指標、資料欄與右指標箭頭',
+        purposeEn: 'Visualizes left/right pointer fields and real arrows per node',
+      },
+      {
+        id: 'll-select-singly',
+        selector: '[data-demo-id="view-singly-list"]',
+        action: 'click',
+        delayAfterMs: 2800,
+        doingZh: '切換至「單向鏈結串列圖」HEAD → [val|next]',
+        doingEn: 'Switching to "Singly Linked List" HEAD → [val|next]',
+        purposeZh: '將樹結構攤平為線性鏈結串列，觀察記憶體串接順序',
+        purposeEn: 'Flattens the tree into a linear singly linked list with HEAD/NULL',
+      },
+      {
+        id: 'll-back-tree',
+        selector: '[data-demo-id="view-standard-tree"]',
+        action: 'click',
+        delayAfterMs: 1400,
+        doingZh: '切回「標準樹狀圖」恢復原始畫布',
+        doingEn: 'Returning to "Standard Tree" view',
+        purposeZh: '多視圖共享同一份資料來源，切換零資料遺失',
+        purposeEn: 'All views share one SSOT with zero state loss on switch',
+      },
+    ],
+  },
+  {
+    id: 'lcrs-convert',
+    labelZh: '劇本 7｜一般樹轉二元樹 (LCRS 4 步驟)',
+    labelEn: 'Demo 7 · General Tree → Binary (LCRS)',
+    badgeZh: '~16 秒',
+    badgeEn: '~16s',
+    toolId: 'tree-visualizer',
+    steps: [
+      {
+        id: 'lcrs-expand-drawer',
+        selector: '[data-demo-id="structure-drawer-expand"]',
+        action: 'click',
+        optional: true,
+        delayAfterMs: 650,
+        doingZh: '展開右側「結構與視圖切換」側欄',
+        doingEn: 'Expanding the right "Structure & Views" drawer',
+        purposeZh: '開啟左子右兄弟（LCRS）一般樹轉二元樹轉換視圖',
+        purposeEn: 'Opens the Left-Child Right-Sibling (LCRS) conversion view',
+      },
+      {
+        id: 'lcrs-select-view',
+        selector: '[data-demo-id="view-lcrs"]',
+        action: 'click',
+        delayAfterMs: 2000,
+        doingZh: '切換至「一般樹轉二元樹」LCRS 視圖',
+        doingEn: 'Switching to "General Tree → Binary (LCRS)" view',
+        purposeZh: '展示一般樹透過「左子右兄」規則轉為二元樹的 4 個階段',
+        purposeEn: 'Demonstrates 4-step Left-Child Right-Sibling conversion',
+      },
+      {
+        id: 'lcrs-step-1',
+        selector: '[data-demo-id="lcrs-step-next-btn"]',
+        action: 'click',
+        optional: true,
+        delayAfterMs: 1800,
+        doingZh: '推進 LCRS 轉換步驟（相鄰兄弟連線）',
+        doingEn: 'Advancing LCRS conversion stage (connect siblings)',
+        purposeZh: '將同一父節點下的兄弟節點以水平邊串聯起來',
+        purposeEn: 'Links adjacent sibling nodes under the same parent',
+      },
+      {
+        id: 'lcrs-step-2',
+        selector: '[data-demo-id="lcrs-step-next-btn"]',
+        action: 'click',
+        optional: true,
+        delayAfterMs: 1800,
+        doingZh: '推進 LCRS 轉換步驟（保留長子連線）',
+        doingEn: 'Advancing LCRS conversion stage (keep first-child edge)',
+        purposeZh: '移除非長子連線並旋轉 45° 形成標準二元樹',
+        purposeEn: 'Prunes non-first-child edges and rotates into a binary tree',
+      },
+      {
+        id: 'lcrs-step-3',
+        selector: '[data-demo-id="lcrs-step-next-btn"]',
+        action: 'click',
+        optional: true,
+        delayAfterMs: 2200,
+        doingZh: '完成最終二元樹轉換結果',
+        doingEn: 'Completing the final binary tree layout',
+        purposeZh: '清楚呈現左指標指向長子、右指標指向右兄弟的對應關係',
+        purposeEn: 'Shows left = first child and right = next sibling clearly',
+      },
+    ],
+  },
 ];
 
 export function getLiveDemoScenario(id: LiveDemoScenarioId): LiveDemoScenario | undefined {
@@ -295,11 +520,17 @@ export function isLitePerfMode(): boolean {
  * 透過原生 HTMLInputElement.prototype.value setter 驅動 React 受控 <input>，
  * 確保觸發真實的 onChange 狀態更新。
  */
-export function setReactControlledInputValue(input: HTMLInputElement, value: string): void {
-  const descriptor =
-    typeof HTMLInputElement !== 'undefined'
-      ? Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')
-      : undefined;
+export function setReactControlledInputValue(
+  input: HTMLInputElement | HTMLTextAreaElement,
+  value: string,
+): void {
+  const proto =
+    typeof HTMLTextAreaElement !== 'undefined' && input instanceof HTMLTextAreaElement
+      ? HTMLTextAreaElement.prototype
+      : typeof HTMLInputElement !== 'undefined'
+        ? HTMLInputElement.prototype
+        : undefined;
+  const descriptor = proto ? Object.getOwnPropertyDescriptor(proto, 'value') : undefined;
   if (descriptor?.set) {
     descriptor.set.call(input, value);
   } else {

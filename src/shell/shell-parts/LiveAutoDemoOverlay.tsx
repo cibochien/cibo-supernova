@@ -45,6 +45,34 @@ function getElementCenterBox(el: Element, pad = 6): { box: SpotlightBox; cx: num
   };
 }
 
+function collapseTreeTopPanels(isSyntheticRef: { current: boolean }): void {
+  if (typeof document === 'undefined') return;
+  const checks: ReadonlyArray<{ readonly panelSelector: string; readonly tabSelector: string }> = [
+    { panelSelector: '#tree-input-textarea', tabSelector: '[data-demo-id="tree-tab-input"]' },
+    {
+      panelSelector: '[data-demo-id="traversal-nlr-toggle"]',
+      tabSelector: '[data-demo-id="tree-tab-animate"]',
+    },
+    {
+      panelSelector: '[data-demo-id="mutate-value-input"]',
+      tabSelector: '[data-demo-id="tree-tab-mutate"]',
+    },
+  ];
+  isSyntheticRef.current = true;
+  try {
+    for (const item of checks) {
+      if (document.querySelector(item.panelSelector)) {
+        const tabBtn = document.querySelector(item.tabSelector);
+        if (tabBtn instanceof HTMLElement) {
+          tabBtn.click();
+        }
+      }
+    }
+  } finally {
+    isSyntheticRef.current = false;
+  }
+}
+
 export function LiveAutoDemoOverlay() {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
@@ -120,6 +148,8 @@ export function LiveAutoDemoOverlay() {
       const scenario = getLiveDemoScenario(scenarioId);
       if (!scenario) return;
 
+      // 演示完成後自動收合上方功能面板
+      collapseTreeTopPanels(isSyntheticActionRef);
       stopDemo();
       abortRef.current = { cancelled: false, timers: [], rafs: [] };
 
@@ -128,6 +158,10 @@ export function LiveAutoDemoOverlay() {
         new CustomEvent('cbs:select-tool', { detail: { toolId: scenario.toolId } }),
       );
       if (!(await sleep(320))) return;
+
+      // 演示開始前先收合上方功能面板，避免 toggle 誤關導致找不到目標元素
+      collapseTreeTopPanels(isSyntheticActionRef);
+      if (!(await sleep(160))) return;
 
       const initX = Math.round(window.innerWidth * 0.5);
       const initY = Math.round(window.innerHeight * 0.5);
@@ -139,7 +173,7 @@ export function LiveAutoDemoOverlay() {
         if (!step) continue;
 
         let targetEl = document.querySelector(step.selector);
-        if (!targetEl) {
+        if (!targetEl && !step.optional) {
           if (!(await sleep(320))) return;
           targetEl = document.querySelector(step.selector);
         }
@@ -183,7 +217,10 @@ export function LiveAutoDemoOverlay() {
           setDemo((prev) =>
             prev ? { ...prev, cursor: { ...prev.cursor, pressing: false } } : null,
           );
-        } else if (step.action === 'type' && targetEl instanceof HTMLInputElement) {
+        } else if (
+          step.action === 'type' &&
+          (targetEl instanceof HTMLInputElement || targetEl instanceof HTMLTextAreaElement)
+        ) {
           rippleSeq += 1;
           setDemo((prev) =>
             prev ? { ...prev, cursor: { ...prev.cursor, pressing: true, rippleSeq } } : null,
@@ -271,6 +308,8 @@ export function LiveAutoDemoOverlay() {
         if (!(await sleep(step.delayAfterMs))) return;
       }
 
+      // 演示完成後自動收合上方功能面板
+      collapseTreeTopPanels(isSyntheticActionRef);
       stopDemo();
     },
     [sleep, stopDemo],
@@ -286,6 +325,8 @@ export function LiveAutoDemoOverlay() {
     window.addEventListener(LIVE_DEMO_START_EVENT, onStart);
     return () => {
       window.removeEventListener(LIVE_DEMO_START_EVENT, onStart);
+      // 演示完成後自動收合上方功能面板
+      collapseTreeTopPanels(isSyntheticActionRef);
       stopDemo();
     };
   }, [runScenario, stopDemo]);
@@ -295,13 +336,17 @@ export function LiveAutoDemoOverlay() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        stopDemo();
+        // 演示完成後自動收合上方功能面板
+      collapseTreeTopPanels(isSyntheticActionRef);
+      stopDemo();
       }
     };
     const onPointerDown = (event: PointerEvent) => {
       if (!event.isTrusted || isSyntheticActionRef.current) return;
       const target = event.target;
       if (target instanceof Element && target.closest('[data-live-demo-capsule="true"]')) return;
+      // 演示完成後自動收合上方功能面板
+      collapseTreeTopPanels(isSyntheticActionRef);
       stopDemo();
     };
     const onResize = () => {

@@ -99,6 +99,7 @@ export function InputPanel({
             />
             <button
               type="submit"
+              data-demo-id="input-build-btn"
               className="btn-craft-swiss shrink-0 self-start rounded-lg border border-zinc-900 px-4 py-2 font-mono text-xs font-bold text-zinc-900 hover:text-white dark:border-zinc-200 dark:text-zinc-100 dark:hover:text-zinc-950"
             >
               <span className="relative z-10">{isEn ? 'Build Tree' : '套用建樹'}</span>
