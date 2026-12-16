@@ -636,7 +636,7 @@ export function LiveAutoDemoOverlay() {
       {/* 雙行即時解說膠囊（自動避開游標上下位置） */}
       <div
         data-live-demo-capsule="true"
-        className={`pointer-events-auto fixed left-1/2 z-[90] w-[min(94vw,540px)] -translate-x-1/2 rounded-2xl border px-4 py-3 shadow-2xl transition-[transform,opacity] duration-200 ${
+        className={`pointer-events-auto fixed inset-x-0 z-[90] mx-auto w-[min(94vw,540px)] rounded-2xl border px-4 py-3 shadow-2xl transition-opacity duration-200 ${
           capsuleOnTop ? 'top-16' : 'bottom-5'
         } ${
           lite
@@ -651,25 +651,25 @@ export function LiveAutoDemoOverlay() {
               {demo.stepIndex + 1} / {totalSteps}
             </span>
           </div>
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={togglePause}
-              className="min-w-[4.25rem] rounded-lg border border-slate-300/80 bg-white/80 px-2 py-0.5 text-center text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+              className="w-[4.5rem] shrink-0 rounded-lg border border-slate-300/80 bg-white/80 py-0.5 text-center text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
             >
               {paused ? (isEn ? '▶ Resume' : '▶ 繼續') : isEn ? '⏸ Pause' : '⏸ 暫停'}
             </button>
             <button
               type="button"
               onClick={cycleSpeed}
-              className="min-w-[2.75rem] rounded-lg border border-indigo-300/80 bg-indigo-50/80 px-2 py-0.5 text-center font-mono text-[11px] font-bold tabular-nums text-indigo-700 transition-colors hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-300"
+              className="w-11 shrink-0 rounded-lg border border-indigo-300/80 bg-indigo-50/80 py-0.5 text-center font-mono text-[11px] font-bold tabular-nums text-indigo-700 transition-colors hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-300"
             >
               {speed}x
             </button>
             <button
               type="button"
               onClick={stopDemo}
-              className="rounded-lg border border-rose-300/80 bg-rose-50/80 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-950/60 dark:text-rose-200"
+              className="shrink-0 rounded-lg border border-rose-300/80 bg-rose-50/80 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-950/60 dark:text-rose-200"
             >
               {isEn ? 'Exit Demo (ESC)' : '退出動畫 (ESC)'}
             </button>
