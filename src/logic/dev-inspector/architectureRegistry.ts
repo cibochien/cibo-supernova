@@ -254,7 +254,6 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
     ],
     trackedPaths: [
       'src/shell/shell-parts/',
-      'src/ui/demo-sandbox/',
       'src/ui/glossary/',
       'src/shell/AppErrorBoundary.tsx',
       'src/shell/AppleGlassNodeEffects.tsx',

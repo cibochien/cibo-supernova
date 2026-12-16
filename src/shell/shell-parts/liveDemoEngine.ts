@@ -1,4 +1,12 @@
 export type LiveDemoScenarioId = 'tree-add-edit' | 'heap-max-min' | 'traversal-nlr';
+export type LiveDemoSpeed = 0.5 | 1 | 1.5 | 2;
+
+export const LIVE_DEMO_SPEEDS: readonly LiveDemoSpeed[] = [0.5, 1, 1.5, 2];
+
+export function getNextLiveDemoSpeed(current: LiveDemoSpeed): LiveDemoSpeed {
+  const idx = LIVE_DEMO_SPEEDS.indexOf(current);
+  return LIVE_DEMO_SPEEDS[(idx + 1) % LIVE_DEMO_SPEEDS.length] ?? 1;
+}
 
 export const LIVE_DEMO_START_EVENT = 'cbs:start-live-demo';
 

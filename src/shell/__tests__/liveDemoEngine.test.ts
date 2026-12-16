@@ -2,8 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   dispatchStartLiveDemo,
   getLiveDemoScenario,
+  getNextLiveDemoSpeed,
   isLitePerfMode,
   LIVE_DEMO_SCENARIOS,
+  LIVE_DEMO_SPEEDS,
   LIVE_DEMO_START_EVENT,
   setReactControlledInputValue,
 } from '../shell-parts/liveDemoEngine';
@@ -85,5 +87,13 @@ describe('liveDemoEngine', () => {
     });
     expect(isLitePerfMode()).toBe(false);
     vi.unstubAllGlobals();
+  });
+
+  it('cycles live demo playback speeds cleanly through 0.5x -> 1x -> 1.5x -> 2x -> 0.5x', () => {
+    expect(LIVE_DEMO_SPEEDS).toEqual([0.5, 1, 1.5, 2]);
+    expect(getNextLiveDemoSpeed(0.5)).toBe(1);
+    expect(getNextLiveDemoSpeed(1)).toBe(1.5);
+    expect(getNextLiveDemoSpeed(1.5)).toBe(2);
+    expect(getNextLiveDemoSpeed(2)).toBe(0.5);
   });
 });

@@ -145,7 +145,7 @@ export function InstallCenterModal({
             return (
               <div
                 key={item.id}
-                className={`liquid-glass-soft flex flex-col justify-between rounded-2xl p-4 ${
+                className={`liquid-glass-soft cbs-diamond-surface flex flex-col justify-between rounded-2xl p-4 ${
                   isPrimary ? 'ring-1 ring-zinc-900/20 dark:ring-zinc-100/20' : ''
                 }`}
               >

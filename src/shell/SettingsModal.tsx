@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DevOptionsSection } from './DevOptionsSection';
 import { usePreferences } from './preferences';
 import { RELEASE_NOTES } from './releaseNotes';
@@ -57,6 +57,18 @@ export function SettingsModal({
   } = usePreferences();
   const isEn = locale === 'en';
   const [section, setSection] = useState<SettingsTab>(initialSection);
+  const [tabDir, setTabDir] = useState<'next' | 'prev'>('next');
+  const contentScrollRef = useRef<HTMLDivElement | null>(null);
+
+  const handleSelectSection = (nextSection: SettingsTab) => {
+    const curIdx = SETTINGS_TABS.findIndex((t) => t.id === section);
+    const nextIdx = SETTINGS_TABS.findIndex((t) => t.id === nextSection);
+    setTabDir(nextIdx >= curIdx ? 'next' : 'prev');
+    setSection(nextSection);
+    if (contentScrollRef.current) {
+      contentScrollRef.current.scrollTop = 0;
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -96,7 +108,7 @@ export function SettingsModal({
             </h2>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-1 items-center gap-2">
             <div
               data-sound-layer="tab"
               className="relative inline-grid grid-cols-4 rounded-lg bg-zinc-200/80 p-0.5 dark:bg-zinc-800"
@@ -113,7 +125,7 @@ export function SettingsModal({
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setSection(tab.id)}
+                  onClick={() => handleSelectSection(tab.id)}
                   className={`relative z-10 px-2.5 py-1 text-[11px] font-bold transition-colors ${
                     section === tab.id
                       ? 'text-zinc-950 dark:text-white'
@@ -127,14 +139,18 @@ export function SettingsModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md px-2 py-1 font-mono text-xs font-semibold text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+              className="ml-auto shrink-0 rounded-md px-2 py-1 font-mono text-xs font-semibold text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
             >
               ESC
             </button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 text-xs">
+        <div ref={contentScrollRef} className="flex-1 overflow-y-auto overflow-x-clip p-5 text-xs">
+          <div
+            key={section}
+            className={tabDir === 'next' ? 'cbs-settings-tab-enter-next' : 'cbs-settings-tab-enter-prev'}
+          >
           {section === 'appearance' ? (
             <SettingsAppearanceSection onToggleThemeWithCurtain={onToggleThemeWithCurtain} />
           ) : null}
@@ -288,6 +304,7 @@ export function SettingsModal({
               ))}
             </div>
           ) : null}
+          </div>
         </div>
 
         <SettingsBrandFooter locale={locale} />

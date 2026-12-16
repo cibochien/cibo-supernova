@@ -6,11 +6,13 @@ import {
 } from './useSpotlightTour';
 import {
   getLiveDemoScenario,
+  getNextLiveDemoSpeed,
   isLitePerfMode,
   LIVE_DEMO_START_EVENT,
   setReactControlledInputValue,
   type LiveDemoScenario,
   type LiveDemoScenarioId,
+  type LiveDemoSpeed,
 } from './liveDemoEngine';
 
 interface CursorVisual {
@@ -47,10 +49,16 @@ export function LiveAutoDemoOverlay() {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
   const [demo, setDemo] = useState<ActiveDemoState | null>(null);
+  const [paused, setPaused] = useState(false);
+  const [speed, setSpeed] = useState<LiveDemoSpeed>(1);
   const [viewport, setViewport] = useState(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
     height: typeof window !== 'undefined' ? window.innerHeight : 800,
   }));
+
+  const pausedRef = useRef(false);
+  const speedRef = useRef<LiveDemoSpeed>(1);
+  const isSyntheticActionRef = useRef(false);
 
   const abortRef = useRef<{ cancelled: boolean; timers: number[]; rafs: number[] }>({
     cancelled: false,
@@ -64,18 +72,45 @@ export function LiveAutoDemoOverlay() {
     for (const id of abortRef.current.rafs) window.cancelAnimationFrame(id);
     abortRef.current.timers = [];
     abortRef.current.rafs = [];
+    pausedRef.current = false;
+    setPaused(false);
     setDemo(null);
   }, []);
 
-  const sleep = useCallback((ms: number) => {
+  const togglePause = useCallback(() => {
+    pausedRef.current = !pausedRef.current;
+    setPaused(pausedRef.current);
+  }, []);
+
+  const cycleSpeed = useCallback(() => {
+    const next = getNextLiveDemoSpeed(speedRef.current);
+    speedRef.current = next;
+    setSpeed(next);
+  }, []);
+
+  const sleep = useCallback((baseMs: number) => {
     return new Promise<boolean>((resolve) => {
       if (abortRef.current.cancelled) {
         resolve(false);
         return;
       }
-      const id = window.setTimeout(() => {
-        resolve(!abortRef.current.cancelled);
-      }, ms);
+      let remaining = baseMs;
+      const tick = () => {
+        if (abortRef.current.cancelled) {
+          resolve(false);
+          return;
+        }
+        if (!pausedRef.current) {
+          remaining -= 50 * speedRef.current;
+        }
+        if (remaining <= 0) {
+          resolve(true);
+          return;
+        }
+        const id = window.setTimeout(tick, 50);
+        abortRef.current.timers.push(id);
+      };
+      const id = window.setTimeout(tick, 50);
       abortRef.current.timers.push(id);
     });
   }, []);
@@ -138,7 +173,12 @@ export function LiveAutoDemoOverlay() {
           );
           if (!(await sleep(140))) return;
           if (!alreadyChecked && targetEl instanceof HTMLElement) {
-            targetEl.click();
+            isSyntheticActionRef.current = true;
+            try {
+              targetEl.click();
+            } finally {
+              isSyntheticActionRef.current = false;
+            }
           }
           setDemo((prev) =>
             prev ? { ...prev, cursor: { ...prev.cursor, pressing: false } } : null,
@@ -157,22 +197,33 @@ export function LiveAutoDemoOverlay() {
         } else if (step.action === 'long-press') {
           const holdMs = step.holdMs ?? 2150;
           rippleSeq += 1;
-          targetEl.dispatchEvent(
-            new PointerEvent('pointerdown', {
-              bubbles: true,
-              button: 0,
-              clientX: cx,
-              clientY: cy,
-            }),
-          );
-          const startAt = performance.now();
+          isSyntheticActionRef.current = true;
+          try {
+            targetEl.dispatchEvent(
+              new PointerEvent('pointerdown', {
+                bubbles: true,
+                button: 0,
+                clientX: cx,
+                clientY: cy,
+              }),
+            );
+          } finally {
+            isSyntheticActionRef.current = false;
+          }
+          let elapsed = 0;
+          let lastTs = performance.now();
           await new Promise<void>((resolve) => {
             const tick = (now: number) => {
               if (abortRef.current.cancelled) {
                 resolve();
                 return;
               }
-              const p = Math.min(1, (now - startAt) / holdMs);
+              const dt = now - lastTs;
+              lastTs = now;
+              if (!pausedRef.current) {
+                elapsed += dt * speedRef.current;
+              }
+              const p = Math.min(1, elapsed / holdMs);
               setDemo((prev) =>
                 prev
                   ? {
@@ -248,7 +299,7 @@ export function LiveAutoDemoOverlay() {
       }
     };
     const onPointerDown = (event: PointerEvent) => {
-      if (!event.isTrusted) return;
+      if (!event.isTrusted || isSyntheticActionRef.current) return;
       const target = event.target;
       if (target instanceof Element && target.closest('[data-live-demo-capsule="true"]')) return;
       stopDemo();
@@ -326,7 +377,9 @@ export function LiveAutoDemoOverlay() {
         aria-hidden="true"
         style={{
           transform: `translate3d(${demo.cursor.x}px, ${demo.cursor.y}px, 0)`,
-          transition: 'transform 460ms cubic-bezier(0.22, 1, 0.36, 1)',
+          transition: paused
+            ? 'none'
+            : `transform ${Math.round(460 / speed)}ms cubic-bezier(0.22, 1, 0.36, 1)`,
         }}
         className="pointer-events-none fixed left-0 top-0 z-[88] will-change-transform"
       >
@@ -383,20 +436,36 @@ export function LiveAutoDemoOverlay() {
             : 'liquid-glass border-indigo-300/70 bg-white/92 text-slate-900 dark:border-indigo-500/40 dark:bg-slate-900/90 dark:text-slate-100'
         }`}
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
             <span>{isEn ? demo.scenario.labelEn : demo.scenario.labelZh}</span>
             <span className="rounded-full bg-indigo-500/15 px-1.5 py-0.5 font-mono text-[10px]">
               {demo.stepIndex + 1} / {totalSteps}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={stopDemo}
-            className="rounded-lg border border-slate-300/80 bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
-          >
-            {isEn ? 'Stop Demo (ESC)' : '結束演示 (ESC)'}
-          </button>
+          <div className="ml-auto flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={togglePause}
+              className="rounded-lg border border-slate-300/80 bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+            >
+              {paused ? (isEn ? '▶ Resume' : '▶ 繼續') : isEn ? '⏸ Pause' : '⏸ 暫停'}
+            </button>
+            <button
+              type="button"
+              onClick={cycleSpeed}
+              className="rounded-lg border border-indigo-300/80 bg-indigo-50/80 px-2 py-0.5 font-mono text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-300"
+            >
+              {speed}x
+            </button>
+            <button
+              type="button"
+              onClick={stopDemo}
+              className="rounded-lg border border-rose-300/80 bg-rose-50/80 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-950/60 dark:text-rose-200"
+            >
+              {isEn ? 'Exit Demo (ESC)' : '退出動畫 (ESC)'}
+            </button>
+          </div>
         </div>
 
         <div className="mt-2 space-y-1 text-xs">

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { FeatureDemoSandboxPanel } from '../ui/demo-sandbox/FeatureDemoSandboxPanel';
 import {
   dispatchStartLiveDemo,
   LIVE_DEMO_SCENARIOS,
@@ -16,7 +15,7 @@ import { dispatchLocateFeature } from './FeatureLocatorOverlay';
 import { usePreferences } from './preferences';
 import { ThemeIcon, type ThemeIconName } from './ThemeIcon';
 
-export type ManualMainTab = 'quickstart' | 'all-features' | 'demo' | 'glossary' | 'guides';
+export type ManualMainTab = 'quickstart' | 'all-features' | 'glossary' | 'guides';
 
 interface HelpManualModalProps {
   readonly open: boolean;
@@ -34,9 +33,8 @@ const MAIN_TABS: ReadonlyArray<{
   readonly en: string;
 }> = [
   { id: 'quickstart', icon: 'bolt', zh: '快速上手', en: 'Quick Start' },
-  { id: 'demo', icon: 'film', zh: '自動示範', en: 'Auto Demo' },
+  { id: 'guides', icon: 'compass', zh: '自動演示與指南', en: 'Auto Demo & Guides' },
   { id: 'glossary', icon: 'book', zh: '名詞圖解', en: 'Glossary' },
-  { id: 'guides', icon: 'compass', zh: '工具指南', en: 'Tool Guides' },
   { id: 'all-features', icon: 'library', zh: '所有功能', en: 'All Features' },
 ];
 
@@ -217,22 +215,31 @@ export function HelpManualModal({
                     ? '💡 Click the active tab again to collapse toolbars, or replay the spotlight tour anytime.'
                     : '💡 再點一次目前頁籤可收合面板放大畫布；需要引導也可隨時重玩聚光燈互動教學。'}
                 </p>
-                {onReplayTour ? (
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      onClose();
-                      onReplayTour();
-                    }}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-xs transition hover:bg-indigo-500"
+                    onClick={() => setTab('guides')}
+                    className="cbs-diamond-surface inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-indigo-300/80 bg-white/90 px-3 py-1.5 text-[11px] font-bold text-indigo-700 shadow-xs transition hover:border-indigo-500 hover:bg-indigo-50 dark:border-indigo-500/40 dark:bg-slate-900/80 dark:text-indigo-300"
                   >
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <circle cx="12" cy="12" r="9.5" />
-                      <polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8" />
-                    </svg>
-                    <span>{isEn ? 'Replay Spotlight Tour' : '立即重玩聚光燈互動教學'}</span>
+                    <span>{isEn ? 'Watch Live Auto-Demo →' : '前往實機自動演示 →'}</span>
                   </button>
-                ) : null}
+                  {onReplayTour ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onReplayTour();
+                      }}
+                      className="cbs-diamond-surface inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-xs transition hover:bg-indigo-500"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9.5" />
+                        <polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9 16.2 7.8" />
+                      </svg>
+                      <span>{isEn ? 'Replay Spotlight Tour' : '立即重玩聚光燈互動教學'}</span>
+                    </button>
+                  ) : null}
+                </div>
               </div>
             </div>
           ) : null}
@@ -240,8 +247,6 @@ export function HelpManualModal({
           {tab === 'all-features' ? (
             <AllFeaturesPanel isEn={isEn} onLocateFeature={handleLocateFeature} />
           ) : null}
-
-          {tab === 'demo' ? <FeatureDemoSandboxPanel isEn={isEn} /> : null}
 
           {tab === 'glossary' ? (
             <GlossarySandboxPanel
@@ -261,12 +266,7 @@ export function HelpManualModal({
 
           {tab === 'guides' ? (
             <div className="space-y-4">
-              <ToolGuidesSubPanel
-                isEn={isEn}
-                subTab={guideSubTab}
-                onChangeSubTab={setGuideSubTab}
-              />
-              <div className="rounded-2xl border border-indigo-200/80 bg-indigo-50/60 p-3.5 dark:border-indigo-500/30 dark:bg-indigo-950/35">
+              <div className="cbs-diamond-surface rounded-2xl border border-indigo-200/80 bg-indigo-50/60 p-3.5 dark:border-indigo-500/30 dark:bg-indigo-950/35">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h4 className="text-xs font-bold text-indigo-950 dark:text-indigo-200">
@@ -290,7 +290,7 @@ export function HelpManualModal({
                         onClose();
                         dispatchStartLiveDemo(scenario.id);
                       }}
-                      className="btn-craft-linear flex items-center justify-between gap-2 rounded-xl border border-indigo-300/80 bg-white/90 px-3 py-2 text-left text-xs font-semibold text-slate-900 shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-500 hover:shadow-md dark:border-indigo-500/40 dark:bg-slate-900/80 dark:text-slate-100"
+                      className="cbs-diamond-surface btn-craft-linear flex items-center justify-between gap-2 rounded-xl border border-indigo-300/80 bg-white/90 px-3 py-2 text-left text-xs font-semibold text-slate-900 shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-500 hover:shadow-md dark:border-indigo-500/40 dark:bg-slate-900/80 dark:text-slate-100"
                     >
                       <span className="truncate">{isEn ? scenario.labelEn : scenario.labelZh}</span>
                       <span className="shrink-0 rounded-full bg-indigo-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
@@ -300,6 +300,11 @@ export function HelpManualModal({
                   ))}
                 </div>
               </div>
+              <ToolGuidesSubPanel
+                isEn={isEn}
+                subTab={guideSubTab}
+                onChangeSubTab={setGuideSubTab}
+              />
             </div>
           ) : null}
         </div>

@@ -1,6 +1,7 @@
 import type { ManualMainTab } from './HelpManualModal';
 import { usePreferences } from './preferences';
 import { StartupStyleShowcase } from './shell-parts/StartupStyleShowcase';
+import { dispatchStartLiveDemo } from './shell-parts/liveDemoEngine';
 import {
   buildSpotlightOverlayPath,
   TOOL_HIGHLIGHTS,
@@ -70,7 +71,7 @@ export function StartupGuideModal({
       aria-modal="true"
       aria-label={isEn ? 'Welcome Guide' : '歡迎使用導覽'}
     >
-      <div className="cbs-modal-sheet-enter liquid-glass flex max-h-[90vh] w-full max-w-2xl flex-col overflow-y-auto rounded-3xl border border-slate-300/80 p-5 text-slate-900 shadow-2xl dark:border-zinc-700/80 dark:text-zinc-100 sm:p-6">
+      <div className="cbs-modal-sheet-enter liquid-glass cbs-hide-scrollbar flex max-h-[90vh] w-full max-w-2xl flex-col overflow-y-auto overflow-x-clip rounded-3xl border border-slate-300/80 p-5 text-slate-900 shadow-2xl dark:border-zinc-700/80 dark:text-zinc-100 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <span className="inline-flex items-center rounded-full bg-indigo-100/90 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300">
@@ -186,7 +187,7 @@ export function StartupGuideModal({
             type="button"
             onClick={() => {
               onClose();
-              onOpenManual('demo');
+              onOpenManual('guides');
             }}
             className="group flex flex-col items-start rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-amber-500 hover:bg-amber-100/70 hover:shadow-md dark:border-amber-400/35 dark:bg-amber-500/10"
           >
@@ -376,7 +377,7 @@ function SpotlightTourContent({ onClose }: { readonly onClose: () => void }) {
           </div>
         ) : null}
 
-        <div className="mt-4 flex items-center justify-between gap-2">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             disabled={stepIndex === 0}
@@ -385,19 +386,35 @@ function SpotlightTourContent({ onClose }: { readonly onClose: () => void }) {
           >
             {isEn ? 'Back' : '上一步'}
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (isLast) {
-                onClose();
-              } else {
-                setStepIndex((prev) => prev + 1);
-              }
-            }}
-            className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400"
-          >
-            {isLast ? (isEn ? 'Finish' : '完成教學') : isEn ? 'Next →' : '下一步 →'}
-          </button>
+          <div className="flex items-center gap-1.5">
+            {isLast ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  window.requestAnimationFrame(() => {
+                    dispatchStartLiveDemo('tree-add-edit');
+                  });
+                }}
+                className="rounded-lg border border-indigo-400/70 bg-indigo-50 px-2.5 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-400/50 dark:bg-indigo-950/60 dark:text-indigo-200"
+              >
+                {isEn ? 'Live Auto-Demo →' : '進入實機自動演示 →'}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => {
+                if (isLast) {
+                  onClose();
+                } else {
+                  setStepIndex((prev) => prev + 1);
+                }
+              }}
+              className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-indigo-500 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+            >
+              {isLast ? (isEn ? 'Finish' : '完成教學') : isEn ? 'Next →' : '下一步 →'}
+            </button>
+          </div>
         </div>
       </div>
     </div>
