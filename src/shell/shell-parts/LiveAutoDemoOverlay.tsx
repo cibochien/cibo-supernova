@@ -455,26 +455,23 @@ export function LiveAutoDemoOverlay() {
   if (!demo) {
     if (!showReturnPill) return null;
     return (
-      <div className="cbs-modal-sheet-enter liquid-glass cbs-diamond-surface pointer-events-auto fixed bottom-6 left-1/2 z-[90] flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-indigo-300/80 px-4 py-2.5 text-xs font-semibold text-slate-900 shadow-[0_16px_42px_-12px_rgba(79,70,229,0.45)] dark:border-indigo-400/50 dark:text-slate-100">
-        <span className="hidden text-xs font-bold text-indigo-700 dark:text-indigo-300 sm:inline">
-          {isEn ? 'Demo finished!' : '✨ 演示完成！'}
-        </span>
+      <div className="cbs-modal-sheet-enter liquid-glass pointer-events-auto fixed bottom-6 left-1/2 z-[90] flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-indigo-300/75 p-1.5 shadow-2xl dark:border-indigo-400/45">
         <button
           type="button"
           onClick={() => {
             dismissReturnPill();
             window.dispatchEvent(new CustomEvent('cbs:open-manual-guides'));
           }}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-md transition-transform duration-150 hover:scale-[1.03] hover:from-indigo-500 hover:to-violet-500 active:scale-[0.97]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition-transform duration-150 hover:scale-[1.03] hover:from-indigo-500 hover:to-violet-500 active:scale-[0.97]"
         >
-          <span>📚</span>
-          <span>{isEn ? 'Back to Learning Guide' : '跳回繼續學習'}</span>
+          <span>✨</span>
+          <span>{isEn ? 'Back to Learning' : '跳回繼續學習'}</span>
         </button>
         <button
           type="button"
           onClick={dismissReturnPill}
           aria-label={isEn ? 'Close' : '關閉'}
-          className="rounded-full px-2 py-1 text-xs font-bold text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+          className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
         >
           ✕
         </button>
