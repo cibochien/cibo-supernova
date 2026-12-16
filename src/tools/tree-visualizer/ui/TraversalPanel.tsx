@@ -154,6 +154,7 @@ export function TraversalPanel({
               <button
                 key={opt.value}
                 type="button"
+                data-demo-id={`traversal-order-${opt.value}`}
                 onClick={() => onOrderChange(opt.value)}
                 className={`btn-craft-linear rounded-md border px-2.5 py-1 text-xs font-semibold ${
                   active
@@ -172,6 +173,7 @@ export function TraversalPanel({
           <button
             type="button"
             role="switch"
+            data-demo-id="traversal-nlr-toggle"
             aria-checked={classifyColors}
             onClick={onToggleClassifyColors}
             title={

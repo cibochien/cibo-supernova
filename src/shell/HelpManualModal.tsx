@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
 import { FeatureDemoSandboxPanel } from '../ui/demo-sandbox/FeatureDemoSandboxPanel';
+import {
+  dispatchStartLiveDemo,
+  LIVE_DEMO_SCENARIOS,
+} from './shell-parts/liveDemoEngine';
 import { GlossarySandboxPanel } from '../ui/glossary/GlossarySandboxPanel';
 import type { ManualTabTarget } from '../ui/glossary/glossaryData';
 import { AllFeaturesPanel } from '../ui/manual-catalog/AllFeaturesPanel';
@@ -256,11 +260,47 @@ export function HelpManualModal({
           ) : null}
 
           {tab === 'guides' ? (
-            <ToolGuidesSubPanel
-              isEn={isEn}
-              subTab={guideSubTab}
-              onChangeSubTab={setGuideSubTab}
-            />
+            <div className="space-y-4">
+              <ToolGuidesSubPanel
+                isEn={isEn}
+                subTab={guideSubTab}
+                onChangeSubTab={setGuideSubTab}
+              />
+              <div className="rounded-2xl border border-indigo-200/80 bg-indigo-50/60 p-3.5 dark:border-indigo-500/30 dark:bg-indigo-950/35">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-bold text-indigo-950 dark:text-indigo-200">
+                      {isEn
+                        ? 'Live Interactive Auto-Demo (Real Canvas)'
+                        : '實機自動操作演示（幽靈游標＋聚光燈即時解說）'}
+                    </h4>
+                    <p className="mt-0.5 text-[11px] text-indigo-900/75 dark:text-indigo-200/75">
+                      {isEn
+                        ? 'Click any scenario to close this guide and watch the real UI operate step-by-step (press ESC anytime to stop).'
+                        : '點擊任一劇本將自動關閉說明書並於真實畫布逐步演示（隨時按 ESC 或點擊空白處即可中止）。'}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {LIVE_DEMO_SCENARIOS.map((scenario) => (
+                    <button
+                      key={scenario.id}
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        dispatchStartLiveDemo(scenario.id);
+                      }}
+                      className="btn-craft-linear flex items-center justify-between gap-2 rounded-xl border border-indigo-300/80 bg-white/90 px-3 py-2 text-left text-xs font-semibold text-slate-900 shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-500 hover:shadow-md dark:border-indigo-500/40 dark:bg-slate-900/80 dark:text-slate-100"
+                    >
+                      <span className="truncate">{isEn ? scenario.labelEn : scenario.labelZh}</span>
+                      <span className="shrink-0 rounded-full bg-indigo-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
+                        {isEn ? scenario.badgeEn : scenario.badgeZh}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           ) : null}
         </div>
       </div>

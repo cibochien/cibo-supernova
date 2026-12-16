@@ -4,6 +4,7 @@ import { FresnelRefractionDefs } from './FresnelRefractionDefs';
 import { ThemeDelightOverlay } from './ThemeDelightOverlay';
 import { FeatureLocatorOverlay } from './FeatureLocatorOverlay';
 import { LocaleMagicOverlay } from './LocaleMagicOverlay';
+import { LiveAutoDemoOverlay } from './shell-parts/LiveAutoDemoOverlay';
 import { SHELL_MESSAGES } from './i18n';
 import { usePreferences } from './preferences';
 import type { ToolDefinition } from './types';
@@ -390,6 +391,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
       <ThemeDelightOverlay onOpenCommandPalette={() => setCommandPaletteOpen(true)} />
       <FeatureLocatorOverlay />
       <LocaleMagicOverlay />
+      <LiveAutoDemoOverlay />
       <Suspense fallback={null}>
         {startupGuideOpen ? (
           <StartupGuideModal

@@ -1067,6 +1067,7 @@ export function TreeVisualizerTool() {
                 <button
                   key={tab.id}
                   type="button"
+                  data-demo-id={`tree-tab-${tab.id}`}
                   aria-disabled={isDisabledInLcrs}
                   onClick={() => {
                     if (isDisabledInLcrs) {

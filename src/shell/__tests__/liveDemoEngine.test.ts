@@ -1,0 +1,89 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  dispatchStartLiveDemo,
+  getLiveDemoScenario,
+  isLitePerfMode,
+  LIVE_DEMO_SCENARIOS,
+  LIVE_DEMO_START_EVENT,
+  setReactControlledInputValue,
+} from '../shell-parts/liveDemoEngine';
+
+describe('liveDemoEngine', () => {
+  it('defines all 3 required scenarios with bilingual narration and valid steps', () => {
+    expect(LIVE_DEMO_SCENARIOS).toHaveLength(3);
+    for (const id of ['tree-add-edit', 'heap-max-min', 'traversal-nlr'] as const) {
+      const scenario = getLiveDemoScenario(id);
+      expect(scenario).toBeDefined();
+      expect(scenario?.toolId).toBe('tree-visualizer');
+      expect(scenario?.steps.length).toBeGreaterThanOrEqual(4);
+      for (const step of scenario?.steps ?? []) {
+        expect(step.selector.length).toBeGreaterThan(0);
+        expect(step.doingZh.length).toBeGreaterThan(0);
+        expect(step.doingEn.length).toBeGreaterThan(0);
+        expect(step.purposeZh.length).toBeGreaterThan(0);
+        expect(step.purposeEn.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('dispatches controlled input value updates with input and change events', () => {
+    const events: string[] = [];
+    const fakeInput = {
+      value: '',
+      dispatchEvent: vi.fn((ev: Event) => {
+        events.push(ev.type);
+        return true;
+      }),
+    } as unknown as HTMLInputElement;
+
+    const origDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis.HTMLInputElement?.prototype ?? {},
+      'value',
+    );
+    if (!origDescriptor) {
+      // Node test environment without jsdom: fallback path sets value directly
+      setReactControlledInputValue(fakeInput, '42');
+      expect(fakeInput.value).toBe('42');
+      expect(events).toEqual(['input', 'change']);
+    } else {
+      setReactControlledInputValue(fakeInput, '42');
+      expect(events).toEqual(['input', 'change']);
+    }
+  });
+
+  it('dispatches start event with scenarioId when window is available', () => {
+    const dispatched: CustomEvent[] = [];
+    const origWindow = globalThis.window;
+    vi.stubGlobal('window', {
+      dispatchEvent: (ev: CustomEvent) => {
+        dispatched.push(ev);
+        return true;
+      },
+    });
+    try {
+      dispatchStartLiveDemo('heap-max-min');
+      expect(dispatched).toHaveLength(1);
+      expect(dispatched[0]?.type).toBe(LIVE_DEMO_START_EVENT);
+      expect(dispatched[0]?.detail).toEqual({ scenarioId: 'heap-max-min' });
+    } finally {
+      if (origWindow === undefined) {
+        vi.unstubAllGlobals();
+      } else {
+        vi.stubGlobal('window', origWindow);
+      }
+    }
+  });
+
+  it('detects lite performance mode from documentElement dataset', () => {
+    vi.stubGlobal('document', {
+      documentElement: { dataset: { perfMode: 'lite' } },
+    });
+    expect(isLitePerfMode()).toBe(true);
+
+    vi.stubGlobal('document', {
+      documentElement: { dataset: { perfMode: 'full' } },
+    });
+    expect(isLitePerfMode()).toBe(false);
+    vi.unstubAllGlobals();
+  });
+});

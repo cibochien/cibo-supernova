@@ -1,0 +1,426 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePreferences } from '../preferences';
+import {
+  buildSpotlightOverlayPath,
+  type SpotlightBox,
+} from './useSpotlightTour';
+import {
+  getLiveDemoScenario,
+  isLitePerfMode,
+  LIVE_DEMO_START_EVENT,
+  setReactControlledInputValue,
+  type LiveDemoScenario,
+  type LiveDemoScenarioId,
+} from './liveDemoEngine';
+
+interface CursorVisual {
+  readonly x: number;
+  readonly y: number;
+  readonly pressing: boolean;
+  readonly rippleSeq: number;
+  readonly holdProgress: number; // 0..1
+}
+
+interface ActiveDemoState {
+  readonly scenario: LiveDemoScenario;
+  readonly stepIndex: number;
+  readonly spotlight: SpotlightBox | null;
+  readonly cursor: CursorVisual;
+}
+
+function getElementCenterBox(el: Element, pad = 6): { box: SpotlightBox; cx: number; cy: number } {
+  const rect = el.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const left = Math.max(4, rect.left - pad);
+  const top = Math.max(4, rect.top - pad);
+  const width = Math.min(Math.max(28, rect.width + pad * 2), Math.max(28, vw - left - 4));
+  const height = Math.min(Math.max(24, rect.height + pad * 2), Math.max(24, vh - top - 4));
+  return {
+    box: { top, left, width, height },
+    cx: rect.left + rect.width / 2,
+    cy: rect.top + rect.height / 2,
+  };
+}
+
+export function LiveAutoDemoOverlay() {
+  const { locale } = usePreferences();
+  const isEn = locale === 'en';
+  const [demo, setDemo] = useState<ActiveDemoState | null>(null);
+  const [viewport, setViewport] = useState(() => ({
+    width: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    height: typeof window !== 'undefined' ? window.innerHeight : 800,
+  }));
+
+  const abortRef = useRef<{ cancelled: boolean; timers: number[]; rafs: number[] }>({
+    cancelled: false,
+    timers: [],
+    rafs: [],
+  });
+
+  const stopDemo = useCallback(() => {
+    abortRef.current.cancelled = true;
+    for (const id of abortRef.current.timers) window.clearTimeout(id);
+    for (const id of abortRef.current.rafs) window.cancelAnimationFrame(id);
+    abortRef.current.timers = [];
+    abortRef.current.rafs = [];
+    setDemo(null);
+  }, []);
+
+  const sleep = useCallback((ms: number) => {
+    return new Promise<boolean>((resolve) => {
+      if (abortRef.current.cancelled) {
+        resolve(false);
+        return;
+      }
+      const id = window.setTimeout(() => {
+        resolve(!abortRef.current.cancelled);
+      }, ms);
+      abortRef.current.timers.push(id);
+    });
+  }, []);
+
+  const runScenario = useCallback(
+    async (scenarioId: LiveDemoScenarioId) => {
+      const scenario = getLiveDemoScenario(scenarioId);
+      if (!scenario) return;
+
+      stopDemo();
+      abortRef.current = { cancelled: false, timers: [], rafs: [] };
+
+      // 切換至目標工具並等待 DOM 就緒
+      window.dispatchEvent(
+        new CustomEvent('cbs:select-tool', { detail: { toolId: scenario.toolId } }),
+      );
+      if (!(await sleep(320))) return;
+
+      const initX = Math.round(window.innerWidth * 0.5);
+      const initY = Math.round(window.innerHeight * 0.5);
+      let rippleSeq = 0;
+
+      for (let i = 0; i < scenario.steps.length; i += 1) {
+        if (abortRef.current.cancelled) return;
+        const step = scenario.steps[i];
+        if (!step) continue;
+
+        let targetEl = document.querySelector(step.selector);
+        if (!targetEl) {
+          if (!(await sleep(320))) return;
+          targetEl = document.querySelector(step.selector);
+        }
+        if (!targetEl || abortRef.current.cancelled) continue;
+
+        const { box, cx, cy } = getElementCenterBox(targetEl);
+        setDemo((prev) => ({
+          scenario,
+          stepIndex: i,
+          spotlight: box,
+          cursor: {
+            x: cx,
+            y: cy,
+            pressing: false,
+            rippleSeq: prev?.cursor.rippleSeq ?? 0,
+            holdProgress: 0,
+          },
+        }));
+
+        // 等待游標平滑飛到目標上方
+        if (!(await sleep(560))) return;
+
+        if (step.action === 'click' || step.action === 'ensure-checked') {
+          const alreadyChecked =
+            step.action === 'ensure-checked' && targetEl.getAttribute('aria-checked') === 'true';
+          rippleSeq += 1;
+          setDemo((prev) =>
+            prev
+              ? { ...prev, cursor: { ...prev.cursor, pressing: true, rippleSeq } }
+              : null,
+          );
+          if (!(await sleep(140))) return;
+          if (!alreadyChecked && targetEl instanceof HTMLElement) {
+            targetEl.click();
+          }
+          setDemo((prev) =>
+            prev ? { ...prev, cursor: { ...prev.cursor, pressing: false } } : null,
+          );
+        } else if (step.action === 'type' && targetEl instanceof HTMLInputElement) {
+          rippleSeq += 1;
+          setDemo((prev) =>
+            prev ? { ...prev, cursor: { ...prev.cursor, pressing: true, rippleSeq } } : null,
+          );
+          targetEl.focus();
+          if (!(await sleep(160))) return;
+          setReactControlledInputValue(targetEl, step.value ?? '');
+          setDemo((prev) =>
+            prev ? { ...prev, cursor: { ...prev.cursor, pressing: false } } : null,
+          );
+        } else if (step.action === 'long-press') {
+          const holdMs = step.holdMs ?? 2150;
+          rippleSeq += 1;
+          targetEl.dispatchEvent(
+            new PointerEvent('pointerdown', {
+              bubbles: true,
+              button: 0,
+              clientX: cx,
+              clientY: cy,
+            }),
+          );
+          const startAt = performance.now();
+          await new Promise<void>((resolve) => {
+            const tick = (now: number) => {
+              if (abortRef.current.cancelled) {
+                resolve();
+                return;
+              }
+              const p = Math.min(1, (now - startAt) / holdMs);
+              setDemo((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      cursor: { ...prev.cursor, pressing: true, rippleSeq, holdProgress: p },
+                    }
+                  : null,
+              );
+              if (p < 1) {
+                const rafId = window.requestAnimationFrame(tick);
+                abortRef.current.rafs.push(rafId);
+              } else {
+                resolve();
+              }
+            };
+            const rafId = window.requestAnimationFrame(tick);
+            abortRef.current.rafs.push(rafId);
+          });
+          if (abortRef.current.cancelled) {
+            targetEl.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
+            return;
+          }
+          targetEl.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 }));
+          setDemo((prev) =>
+            prev
+              ? { ...prev, cursor: { ...prev.cursor, pressing: false, holdProgress: 0 } }
+              : null,
+          );
+        } else {
+          // observe step: gently park cursor near bottom-right of spotlight
+          setDemo((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  cursor: {
+                    ...prev.cursor,
+                    x: Math.min(window.innerWidth - 48, initX + 120),
+                    y: Math.min(window.innerHeight - 48, initY + 80),
+                  },
+                }
+              : null,
+          );
+        }
+
+        if (!(await sleep(step.delayAfterMs))) return;
+      }
+
+      stopDemo();
+    },
+    [sleep, stopDemo],
+  );
+
+  useEffect(() => {
+    const onStart = (event: Event) => {
+      const detail = (event as CustomEvent<{ readonly scenarioId?: LiveDemoScenarioId }>).detail;
+      if (detail?.scenarioId) {
+        void runScenario(detail.scenarioId);
+      }
+    };
+    window.addEventListener(LIVE_DEMO_START_EVENT, onStart);
+    return () => {
+      window.removeEventListener(LIVE_DEMO_START_EVENT, onStart);
+      stopDemo();
+    };
+  }, [runScenario, stopDemo]);
+
+  useEffect(() => {
+    if (!demo) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        stopDemo();
+      }
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!event.isTrusted) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest('[data-live-demo-capsule="true"]')) return;
+      stopDemo();
+    };
+    const onResize = () => {
+      setViewport({ width: window.innerWidth, height: window.innerHeight });
+      const activeStep = demo.scenario.steps[demo.stepIndex];
+      const el = activeStep ? document.querySelector(activeStep.selector) : null;
+      if (el) {
+        const { box, cx, cy } = getElementCenterBox(el);
+        setDemo((prev) =>
+          prev
+            ? { ...prev, spotlight: box, cursor: { ...prev.cursor, x: cx, y: cy } }
+            : null,
+        );
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [demo, stopDemo]);
+
+  if (!demo) return null;
+
+  const lite = isLitePerfMode();
+  const step = demo.scenario.steps[demo.stepIndex];
+  if (!step) return null;
+  const totalSteps = demo.scenario.steps.length;
+  const progressPct = Math.round(((demo.stepIndex + 1) / totalSteps) * 100);
+  const capsuleOnTop = demo.cursor.y > viewport.height * 0.62;
+
+  return (
+    <div
+      className="pointer-events-none fixed inset-0 z-[85]"
+      aria-live="polite"
+      data-live-demo-active="true"
+    >
+      {/* 低遮光度聚光燈暗幕（保留演算法動畫細節清晰可見） */}
+      <svg
+        className="pointer-events-none fixed inset-0 h-full w-full"
+        width={viewport.width}
+        height={viewport.height}
+        viewBox={`0 0 ${viewport.width} ${viewport.height}`}
+        aria-hidden="true"
+      >
+        <path
+          d={buildSpotlightOverlayPath(viewport.width, viewport.height, demo.spotlight, 14)}
+          fill="rgba(9, 9, 11, 0.34)"
+          fillRule="evenodd"
+        />
+      </svg>
+
+      {demo.spotlight ? (
+        <span
+          aria-hidden="true"
+          style={{
+            top: `${demo.spotlight.top}px`,
+            left: `${demo.spotlight.left}px`,
+            width: `${demo.spotlight.width}px`,
+            height: `${demo.spotlight.height}px`,
+          }}
+          className={`pointer-events-none fixed block rounded-xl border-2 border-indigo-400 transition-all duration-300 ${
+            lite ? '' : 'shadow-[0_0_20px_rgba(99,102,241,0.55)]'
+          }`}
+        />
+      ) : null}
+
+      {/* Pure GPU 蘋果液態玻璃幽靈游標（lite 模式降級為純色高對比） */}
+      <div
+        aria-hidden="true"
+        style={{
+          transform: `translate3d(${demo.cursor.x}px, ${demo.cursor.y}px, 0)`,
+          transition: 'transform 460ms cubic-bezier(0.22, 1, 0.36, 1)',
+        }}
+        className="pointer-events-none fixed left-0 top-0 z-[88] will-change-transform"
+      >
+        <div
+          className={`relative -ml-3.5 -mt-3.5 flex h-7 w-7 items-center justify-center rounded-full transition-transform duration-150 ${
+            demo.cursor.pressing ? 'scale-75' : 'scale-100'
+          } ${
+            lite
+              ? 'border-2 border-white bg-indigo-600'
+              : 'border border-white/85 bg-white/35 shadow-[0_8px_22px_rgba(15,23,42,0.35),inset_0_1px_2px_rgba(255,255,255,0.9)] backdrop-blur-md'
+          }`}
+        >
+          <span
+            className={`h-2 w-2 rounded-full ${lite ? 'bg-white' : 'bg-indigo-600 shadow-[0_0_6px_#6366f1]'}`}
+          />
+          {demo.cursor.holdProgress > 0 ? (
+            <svg
+              width="36"
+              height="36"
+              viewBox="0 0 36 36"
+              className="pointer-events-none absolute -inset-1 -rotate-90"
+            >
+              <circle
+                cx="18"
+                cy="18"
+                r="15"
+                fill="none"
+                stroke="#6366f1"
+                strokeWidth="3"
+                strokeDasharray={94.25}
+                strokeDashoffset={94.25 * (1 - demo.cursor.holdProgress)}
+                strokeLinecap="round"
+              />
+            </svg>
+          ) : null}
+        </div>
+        {!lite && demo.cursor.rippleSeq > 0 ? (
+          <span
+            key={demo.cursor.rippleSeq}
+            className="pointer-events-none absolute -left-5 -top-5 h-10 w-10 animate-ping rounded-full border-2 border-indigo-400/75"
+            style={{ animationIterationCount: 1, animationDuration: '420ms' }}
+          />
+        ) : null}
+      </div>
+
+      {/* 雙行即時解說膠囊（自動避開游標上下位置） */}
+      <div
+        data-live-demo-capsule="true"
+        className={`pointer-events-auto fixed left-1/2 z-[90] w-[min(94vw,540px)] -translate-x-1/2 rounded-2xl border px-4 py-3 shadow-2xl transition-all duration-300 ${
+          capsuleOnTop ? 'top-16' : 'bottom-5'
+        } ${
+          lite
+            ? 'border-slate-300 bg-white text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
+            : 'liquid-glass border-indigo-300/70 bg-white/92 text-slate-900 dark:border-indigo-500/40 dark:bg-slate-900/90 dark:text-slate-100'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+            <span>{isEn ? demo.scenario.labelEn : demo.scenario.labelZh}</span>
+            <span className="rounded-full bg-indigo-500/15 px-1.5 py-0.5 font-mono text-[10px]">
+              {demo.stepIndex + 1} / {totalSteps}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={stopDemo}
+            className="rounded-lg border border-slate-300/80 bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+          >
+            {isEn ? 'Stop Demo (ESC)' : '結束演示 (ESC)'}
+          </button>
+        </div>
+
+        <div className="mt-2 space-y-1 text-xs">
+          <p className="font-semibold text-slate-900 dark:text-white">
+            <span className="text-indigo-600 dark:text-indigo-400">
+              {isEn ? 'Doing: ' : '正在執行：'}
+            </span>
+            {isEn ? step.doingEn : step.doingZh}
+          </p>
+          <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+            <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+              {isEn ? 'Why it matters: ' : '核心作用：'}
+            </span>
+            {isEn ? step.purposeEn : step.purposeZh}
+          </p>
+        </div>
+
+        <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+          <div
+            className="h-full rounded-full bg-indigo-600 transition-all duration-300 dark:bg-indigo-400"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

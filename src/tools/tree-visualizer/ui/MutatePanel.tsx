@@ -95,6 +95,7 @@ export function MutatePanel({
             <button
               key={opt.id}
               type="button"
+              data-demo-id={`mutate-target-${opt.id}`}
               onClick={() => onTargetModeChange(opt.id)}
               className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                 targetMode === opt.id
@@ -117,6 +118,7 @@ export function MutatePanel({
         >
           <input
             type="text"
+            data-demo-id="mutate-value-input"
             value={valueInput}
             onChange={(event) => setValueInput(event.target.value)}
             placeholder={isEn ? 'Node value...' : '輸入節點值...'}
@@ -136,6 +138,7 @@ export function MutatePanel({
 
           <button
             type="submit"
+            data-demo-id="mutate-insert-btn"
             disabled={valueInput.trim().length === 0}
             className="btn-craft-linear rounded-lg border border-zinc-900 bg-zinc-900 px-3 py-1 text-xs font-semibold text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950"
           >
@@ -169,6 +172,7 @@ export function MutatePanel({
         {isHeap ? (
           <button
             type="button"
+            data-demo-id="mutate-convert-heap-btn"
             disabled={nodeCount === 0}
             onClick={() => onConvertHeap(heapKind)}
             className="btn-craft-swiss rounded-lg border border-zinc-900 px-2.5 py-1 font-mono text-xs font-semibold text-zinc-900 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-200 dark:text-zinc-100 dark:hover:text-zinc-950"

@@ -605,6 +605,7 @@ export function TreeCanvas({
               return (
                 <g
                   key={node.id}
+                  data-demo-id={node.id === layout.nodes[0]?.id ? 'tree-canvas-root-node' : undefined}
                   transform={`translate(${node.x}, ${node.y})`}
                   style={
                     dimOutsideClassify && !classifyColor
@@ -1117,6 +1118,7 @@ export function TreeCanvas({
           >
             <input
               type="text"
+              data-demo-id="tree-inline-edit-input"
               autoFocus
               value={inlineInput}
               onChange={(event) => {
@@ -1137,6 +1139,7 @@ export function TreeCanvas({
             />
             <button
               type="submit"
+              data-demo-id="tree-inline-edit-submit"
               className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700"
             >
               {isEn ? 'Apply' : '確定'}
