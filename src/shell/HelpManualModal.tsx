@@ -291,12 +291,10 @@ export function HelpManualModal({
                         dispatchStartLiveDemo(scenario.id);
                       }}
                       title={isEn ? scenario.labelEn : scenario.labelZh}
-                      className="cbs-marquee-host cbs-diamond-surface btn-craft-linear flex items-center justify-between gap-2.5 rounded-xl border border-indigo-300/80 bg-white/90 px-3 py-2.5 text-left text-xs font-semibold text-slate-900 shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-500 hover:shadow-md dark:border-indigo-500/40 dark:bg-slate-900/80 dark:text-slate-100"
+                      className="cbs-diamond-surface btn-craft-linear flex items-center justify-between gap-2.5 rounded-xl border border-indigo-300/80 bg-white/90 px-3 py-2.5 text-left text-xs font-semibold text-slate-900 shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-500 hover:shadow-md dark:border-indigo-500/40 dark:bg-slate-900/80 dark:text-slate-100"
                     >
-                      <span className="cbs-marquee-viewport min-w-0 flex-1">
-                        <span className="cbs-marquee-track">
-                          {isEn ? scenario.labelEn : scenario.labelZh}
-                        </span>
+                      <span className="leading-snug">
+                        {isEn ? scenario.labelEn : scenario.labelZh}
                       </span>
                       <span className="shrink-0 rounded-full bg-indigo-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
                         {isEn ? scenario.badgeEn : scenario.badgeZh}
