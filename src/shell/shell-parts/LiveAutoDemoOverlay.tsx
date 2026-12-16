@@ -471,7 +471,7 @@ export function LiveAutoDemoOverlay() {
           dismissReturnPill();
           window.dispatchEvent(new CustomEvent('cbs:open-manual-guides'));
         }}
-        className="cbs-modal-sheet-enter pointer-events-auto fixed bottom-6 left-1/2 z-[90] inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-xs font-bold text-white shadow-[0_12px_28px_-8px_rgba(79,70,229,0.65)] ring-1 ring-white/30 transition-transform duration-150 hover:scale-[1.04] hover:from-indigo-500 hover:to-violet-500 active:scale-[0.97]"
+        className="cbs-modal-sheet-enter pointer-events-auto fixed bottom-6 left-1/2 z-[90] inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-indigo-400/75 bg-white/92 px-4 py-2 text-xs font-bold text-indigo-700 shadow-[0_12px_30px_-8px_rgba(79,70,229,0.42),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-md transition-transform duration-150 hover:scale-[1.04] hover:border-indigo-500 hover:bg-white active:scale-[0.97] dark:border-indigo-400/55 dark:bg-slate-900/92 dark:text-indigo-200 dark:shadow-[0_14px_32px_-8px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.22)] dark:hover:bg-slate-900"
       >
         <span>✨</span>
         <span>{isEn ? 'Back to Learning' : '跳回繼續學習'}</span>
