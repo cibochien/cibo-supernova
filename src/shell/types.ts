@@ -9,4 +9,5 @@ export interface ToolDefinition {
   readonly category?: ToolCategory;
   readonly badge?: string;
   readonly component: ComponentType;
+  readonly preload?: () => void;
 }

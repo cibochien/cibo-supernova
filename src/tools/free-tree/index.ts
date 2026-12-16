@@ -1,6 +1,11 @@
+import { lazy } from 'react';
 import { APP_VERSION } from '../../shell/downloads';
 import type { ToolDefinition } from '../../shell/types';
-import { FreeTreeTool } from './ui/FreeTreeTool';
+
+const loadFreeTreeTool = () => import('./ui/FreeTreeTool');
+const FreeTreeTool = lazy(() =>
+  loadFreeTreeTool().then((m) => ({ default: m.FreeTreeTool }))
+);
 
 export const freeTreeTool: ToolDefinition = {
   id: 'free-tree',
@@ -9,4 +14,7 @@ export const freeTreeTool: ToolDefinition = {
   category: 'trees-and-graphs',
   badge: `v${APP_VERSION}`,
   component: FreeTreeTool,
+  preload: () => {
+    void loadFreeTreeTool();
+  },
 };

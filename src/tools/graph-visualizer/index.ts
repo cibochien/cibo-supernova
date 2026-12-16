@@ -1,6 +1,11 @@
+import { lazy } from 'react';
 import { APP_VERSION } from '../../shell/downloads';
 import type { ToolDefinition } from '../../shell/types';
-import { GraphVisualizerTool } from './ui/GraphVisualizerTool';
+
+const loadGraphVisualizerTool = () => import('./ui/GraphVisualizerTool');
+const GraphVisualizerTool = lazy(() =>
+  loadGraphVisualizerTool().then((m) => ({ default: m.GraphVisualizerTool }))
+);
 
 export const graphVisualizerTool: ToolDefinition = {
   id: 'graph-visualizer',
@@ -9,4 +14,7 @@ export const graphVisualizerTool: ToolDefinition = {
   category: 'trees-and-graphs',
   badge: `v${APP_VERSION}`,
   component: GraphVisualizerTool,
+  preload: () => {
+    void loadGraphVisualizerTool();
+  },
 };

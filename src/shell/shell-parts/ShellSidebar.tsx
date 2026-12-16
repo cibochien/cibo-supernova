@@ -97,6 +97,8 @@ export function ShellSidebar({
                 <li key={tool.id}>
                   <button
                     type="button"
+                    onPointerEnter={() => tool.preload?.()}
+                    onFocus={() => tool.preload?.()}
                     onClick={() => {
                       onSelectTool(tool.id);
                       onClose();

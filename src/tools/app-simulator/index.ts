@@ -1,6 +1,11 @@
+import { lazy } from 'react';
 import { APP_VERSION } from '../../shell/downloads';
 import type { ToolDefinition } from '../../shell/types';
-import { AppSimulatorTool } from './ui/AppSimulatorTool';
+
+const loadAppSimulatorTool = () => import('./ui/AppSimulatorTool');
+const AppSimulatorTool = lazy(() =>
+  loadAppSimulatorTool().then((m) => ({ default: m.AppSimulatorTool }))
+);
 
 export const appSimulatorTool: ToolDefinition = {
   id: 'app-simulator',
@@ -9,4 +14,7 @@ export const appSimulatorTool: ToolDefinition = {
   category: 'trees-and-graphs',
   badge: `v${APP_VERSION}`,
   component: AppSimulatorTool,
+  preload: () => {
+    void loadAppSimulatorTool();
+  },
 };

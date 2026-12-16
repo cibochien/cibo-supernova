@@ -1,4 +1,4 @@
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import { Suspense, type PointerEvent as ReactPointerEvent } from 'react';
 import { TOOL_NAME_EN } from '../i18n';
 import { PaneEmptyPicker } from '../PaneEmptyPicker';
 import type { ToolDefinition } from '../types';
@@ -134,7 +134,15 @@ export function GridPaneCell({
         initialPreset={initialPreset}
       >
         {PaneComponent ? (
-          <PaneComponent />
+          <Suspense
+            fallback={
+              <div className="flex h-full min-h-0 flex-1 items-center justify-center bg-slate-50/60 text-xs font-medium text-slate-400 dark:bg-slate-950/60 dark:text-slate-500">
+                {locale === 'en' ? 'Loading tool…' : '載入工具中…'}
+              </div>
+            }
+          >
+            <PaneComponent />
+          </Suspense>
         ) : (
           <PaneEmptyPicker
             locale={locale}

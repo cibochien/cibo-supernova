@@ -42,6 +42,21 @@ export function handleGlobalLayeredSound(event: ReactMouseEvent<HTMLDivElement>)
   playLayeredUiSound(layer, 0.72);
 }
 
+let glassLightRafId: number | null = null;
+let pendingGlassLight: {
+  readonly target: Element;
+  readonly clientX: number;
+  readonly clientY: number;
+} | null = null;
+
+function cancelGlobalGlassLightFrame() {
+  if (glassLightRafId !== null && typeof window !== 'undefined') {
+    window.cancelAnimationFrame(glassLightRafId);
+  }
+  glassLightRafId = null;
+  pendingGlassLight = null;
+}
+
 export function handleGlobalGlassLight(event: ReactPointerEvent<HTMLDivElement>) {
   if (event.buttons !== 0) return;
   if (typeof document !== 'undefined' && document.documentElement.dataset.perfMode === 'lite') {
@@ -49,11 +64,43 @@ export function handleGlobalGlassLight(event: ReactPointerEvent<HTMLDivElement>)
   }
   const target = event.target;
   if (!(target instanceof Element)) return;
-  const glass = target.closest('.liquid-glass, .cbs-diamond-surface');
-  if (!(glass instanceof HTMLElement)) return;
-  const rect = glass.getBoundingClientRect();
-  glass.style.setProperty('--lg-x', `${(event.clientX - rect.left).toFixed(1)}px`);
-  glass.style.setProperty('--lg-y', `${(event.clientY - rect.top).toFixed(1)}px`);
+  pendingGlassLight = { target, clientX: event.clientX, clientY: event.clientY };
+  if (glassLightRafId !== null || typeof window === 'undefined') return;
+
+  glassLightRafId = window.requestAnimationFrame(() => {
+    glassLightRafId = null;
+    const latest = pendingGlassLight;
+    pendingGlassLight = null;
+    if (!latest) return;
+
+    const candidates: HTMLElement[] = [];
+    let cursor: Element | null = latest.target.closest('.liquid-glass, .cbs-diamond-surface');
+    while (cursor instanceof HTMLElement) {
+      candidates.push(cursor);
+      cursor = cursor.parentElement?.closest('.liquid-glass, .cbs-diamond-surface') ?? null;
+    }
+    if (candidates.length === 0) return;
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    // Read phase: batch all layout reads before any style writes (never use offsetParent === null)
+    const writes: Array<{ readonly el: HTMLElement; readonly x: string; readonly y: string }> = [];
+    for (const el of candidates) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) continue;
+      if (rect.bottom < 0 || rect.top > vh || rect.right < 0 || rect.left > vw) continue;
+      writes.push({
+        el,
+        x: `${(latest.clientX - rect.left).toFixed(1)}px`,
+        y: `${(latest.clientY - rect.top).toFixed(1)}px`,
+      });
+    }
+    // Write phase: apply CSS custom properties in one pass
+    for (const item of writes) {
+      item.el.style.setProperty('--lg-x', item.x);
+      item.el.style.setProperty('--lg-y', item.y);
+    }
+  });
 }
 
 interface UseToolboxShellControllerArgs {
@@ -82,6 +129,8 @@ export function useToolboxShellController({
   const [returnToGuideOnSettingsClose, setReturnToGuideOnSettingsClose] = useState(false);
   const [guideReplayToast, setGuideReplayToast] = useState<string | null>(null);
   const guideToastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => cancelGlobalGlassLightFrame(), []);
 
   useEffect(() => {
     const onWhale3d = () => setWhale3dFlybyActive(true);

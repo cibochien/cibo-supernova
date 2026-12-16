@@ -8,9 +8,25 @@ export interface ReleaseLogEntry {
 }
 
 /**
- * 精簡版全歷程更新日誌（v0.1.0 ～ v0.7.5），供設定中心直接查閱。
+ * 精簡版全歷程更新日誌（v0.1.0 ～ v0.8.0），供設定中心直接查閱。
  */
 export const RELEASE_NOTES: readonly ReleaseLogEntry[] = [
+  {
+    version: '0.8.0',
+    date: '2026-12-16',
+    titleZh: '實機自動操作演示引擎 × Apple 玻璃追蹤切邊 × 工具懶載入',
+    titleEn: 'Live Auto Demo Engine · Apple Glass Reactive Border · Lazy Tool Chunking',
+    highlightsZh: [
+      '全新實機自動操作演示引擎：蘋果液態玻璃幽靈游標、低遮光度聚光燈、暫停／繼續與 0.5x~2x 倍速，內建 3 支實機操作劇本並移除舊假沙盒。',
+      '主題更名為「Apple 玻璃」，全框滑鼠追蹤高光邊框擴展至導覽、抽屜與結構切換欄（收合隱藏），並以 rAF 合批與讀寫分離防止掉幀；右上功能列與縮放列按鍵改為 Hover 才浮現。',
+      '非首屏工具（圖論模擬器、自由一般樹、應用層面模擬）改為 React.lazy() 分包＋懸停預載，顯著縮減主 Chunk 體積。',
+    ],
+    highlightsEn: [
+      'New Live Auto Demo engine with GPU liquid-glass ghost cursor, low-dim spotlight, pause/resume, 0.5x–2x speed control, and 3 live scripts replacing the old mock sandbox.',
+      'Renamed theme to Apple Glass with pointer-reactive bevel borders across onboarding, drawers, and expanded structure rail (rAF-batched read-then-write), plus hover-only capsule action/zoom buttons.',
+      'Code-split non-initial tools (Graph Visualizer, Free Tree, App Simulator) via React.lazy() with hover/focus preloading to reduce main bundle size.',
+    ],
+  },
   {
     version: '0.7.5',
     date: '2026-12-16',

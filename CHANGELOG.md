@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-16
+
+### Added
+- **實機自動操作演示引擎（Live Auto Demo）**：新增純 GPU 蘋果液態玻璃幽靈游標、低遮光度聚光燈、50ms 切片暫停／繼續、0.5x~2x 倍速與退出懸浮條，內建 3 支實機操作劇本（樹狀圖新增改值、Max/Min Heap、走訪與 NLR 分類著色），並整合至「自動演示與指南」。
+- **非首屏工具懶載入與懸停預載**：將 `GraphVisualizerTool`、`FreeTreeTool`、`AppSimulatorTool` 改為 `React.lazy()` 動態分包並搭配側欄 `onPointerEnter` / `onFocus` 靜默預載，大幅降低主 Chunk 首屏解析負擔。
+
+### Changed
+- **Apple 玻璃主題全面精修**：更名為「Apple 玻璃（Apple Glass）」；滑鼠追蹤高光邊框擴展至歡迎導覽、聚光燈氣泡卡、左側工具抽屜與右側結構切換欄（收合時自動隱藏），並於 `useToolboxShellController` 實作單一 `rAF` 合批與 Read-then-Write 分離防掉幀；右上功能列與縮放列次要按鍵改為 Hover 才浮現；設定視窗「介面與進階」兩行化、ESC 靠右與純 GPU 方向過渡。
+
 ## [0.7.5] - 2026-12-16
 
 ### Added

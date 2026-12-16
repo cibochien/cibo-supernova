@@ -1,4 +1,4 @@
-import type { MutableRefObject, PointerEvent as ReactPointerEvent } from 'react';
+import { Suspense, type MutableRefObject, type PointerEvent as ReactPointerEvent } from 'react';
 import type { ShellMessages } from '../i18n';
 import { PaneEmptyPicker } from '../PaneEmptyPicker';
 import type { ToolDefinition } from '../types';
@@ -142,7 +142,15 @@ export function WorkspacePaneGrid(props: WorkspacePaneGridProps) {
                 syncPlaybackSignal={activeSyncSignal}
               >
                 {LeftComponent ? (
-                  <LeftComponent />
+                  <Suspense
+                    fallback={
+                      <div className="flex h-full min-h-0 flex-1 items-center justify-center bg-slate-50/60 text-xs font-medium text-slate-400 dark:bg-slate-950/60 dark:text-slate-500">
+                        {locale === 'en' ? 'Loading tool…' : '載入工具中…'}
+                      </div>
+                    }
+                  >
+                    <LeftComponent />
+                  </Suspense>
                 ) : (
                   <div className="flex flex-1 items-center justify-center p-8 text-slate-500">
                     {t.emptyWorkspace}
@@ -194,7 +202,15 @@ export function WorkspacePaneGrid(props: WorkspacePaneGridProps) {
                 initialPreset={panePresets['pane-2']}
               >
                 {RightComponent ? (
-                  <RightComponent />
+                  <Suspense
+                    fallback={
+                      <div className="flex h-full min-h-0 flex-1 items-center justify-center bg-slate-50/60 text-xs font-medium text-slate-400 dark:bg-slate-950/60 dark:text-slate-500">
+                        {locale === 'en' ? 'Loading tool…' : '載入工具中…'}
+                      </div>
+                    }
+                  >
+                    <RightComponent />
+                  </Suspense>
                 ) : (
                   <PaneEmptyPicker
                     locale={locale}
@@ -360,7 +376,15 @@ export function WorkspacePaneGrid(props: WorkspacePaneGridProps) {
             cleanPreview={cleanPreview}
           >
             {LeftComponent ? (
-              <LeftComponent />
+              <Suspense
+                fallback={
+                  <div className="flex h-full min-h-0 flex-1 items-center justify-center bg-slate-50/60 text-xs font-medium text-slate-400 dark:bg-slate-950/60 dark:text-slate-500">
+                    {locale === 'en' ? 'Loading tool…' : '載入工具中…'}
+                  </div>
+                }
+              >
+                <LeftComponent />
+              </Suspense>
             ) : (
               <div className="flex flex-1 items-center justify-center p-8 text-slate-500">
                 {t.emptyWorkspace}
