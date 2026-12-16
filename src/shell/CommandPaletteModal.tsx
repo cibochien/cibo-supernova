@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TOOL_NAME_EN } from './i18n';
 import { usePreferences, type UiSkin } from './preferences';
-import { triggerStarlightEasterEgg } from './supernovaEvents';
+import { triggerStarlightEasterEgg, triggerStarryWhale3D } from './supernovaEvents';
 import type { ToolDefinition } from './types';
 
 export interface CommandPaletteModalProps {
@@ -88,11 +88,21 @@ export function CommandPaletteModal({
         id: 'supernova-whale',
         group: isEn ? 'Actions' : '快捷動作',
         label: isEn
-          ? '🐋 Summon Supernova Whale & Align All Canvases'
-          : '🐋 召喚超新星鯨魚・全場畫布歸位',
-        keywords: 'whale supernova align fit center 鯨魚 星空 歸位 整理',
+          ? '🐋 Summon 2D Supernova Whale & Align All Canvases'
+          : '🐋 召喚 2D 超新星鯨魚・全場畫布歸位',
+        keywords: 'whale supernova 2d align fit center 鯨魚 星空 歸位 整理',
         hint: 'Alt+W',
         run: () => triggerStarlightEasterEgg(),
+      },
+      {
+        id: 'starry-whale-3d',
+        group: isEn ? 'Actions' : '快捷動作',
+        label: isEn
+          ? '🌌 Summon 3D Starry Whale Flyby & Align All Canvases'
+          : '🌌 召喚 3D 星空鯨魚飛越・全場畫布歸位',
+        keywords: 'whale 3d starry flyby align fit center 3D 鯨魚 飛越 星空 歸位',
+        hint: 'Alt+Shift+W',
+        run: () => triggerStarryWhale3D(),
       },
       {
         id: 'toggle-theme',

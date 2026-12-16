@@ -105,6 +105,7 @@ interface StartupGuideModalProps {
   readonly onClose: () => void;
   readonly onOpenManual: (tab?: ManualMainTab) => void;
   readonly onStartTour: () => void;
+  readonly onOpenPerfSettings?: () => void;
 }
 
 export function StartupGuideModal({
@@ -112,42 +113,92 @@ export function StartupGuideModal({
   onClose,
   onOpenManual,
   onStartTour,
+  onOpenPerfSettings,
 }: StartupGuideModalProps) {
-  const { locale, showOnboardingOnStartup, setShowOnboardingOnStartup } = usePreferences();
+  const {
+    theme,
+    locale,
+    devicePerfTier,
+    effectivePerfTier,
+    showOnboardingOnStartup,
+    toggleTheme,
+    toggleLocale,
+    setShowOnboardingOnStartup,
+  } = usePreferences();
   const isEn = locale === 'en';
 
   if (!open) return null;
 
+  const perfSummary =
+    devicePerfTier === 'high'
+      ? isEn
+        ? 'High-performance device detected'
+        : '系統評估：高效能裝置'
+      : devicePerfTier === 'low'
+        ? isEn
+          ? 'Low-power device detected (auto-protected)'
+          : '系統評估：效能偏低（建議維持自動／輕量）'
+        : isEn
+          ? 'Standard device detected'
+          : '系統評估：標準效能裝置';
+
+  const modeSummary =
+    effectivePerfTier === 'lite'
+      ? isEn
+        ? 'Lite'
+        : '節省效能'
+      : effectivePerfTier === 'full'
+        ? isEn
+          ? 'Full Glass'
+          : '高階玻璃'
+        : isEn
+          ? 'Standard'
+          : '標準玻璃';
+
   return (
     <div
-      className="cbs-modal-backdrop-enter fixed inset-0 z-[70] flex items-center justify-center bg-zinc-950/60 p-4 backdrop-blur-sm"
+      className="cbs-modal-backdrop-enter fixed inset-0 z-[70] flex items-center justify-center bg-zinc-950/55 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={isEn ? 'Welcome Guide' : '歡迎使用導覽'}
     >
-      <div className="cbs-modal-sheet-enter flex max-h-[90vh] w-full max-w-2xl flex-col overflow-y-auto rounded-3xl border border-slate-300/90 bg-white p-6 text-slate-900 shadow-2xl dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <span className="inline-flex items-center rounded-full bg-indigo-100 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300">
+      <div className="cbs-modal-sheet-enter liquid-glass flex max-h-[90vh] w-full max-w-2xl flex-col overflow-y-auto rounded-3xl border border-slate-300/80 p-5 text-slate-900 shadow-2xl dark:border-zinc-700/80 dark:text-zinc-100 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <span className="inline-flex items-center rounded-full bg-indigo-100/90 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300">
               Cibo Supernova
             </span>
-            <h2 className="mt-2 text-xl font-bold tracking-tight text-slate-950 dark:text-zinc-50">
-              {isEn ? 'Welcome! Choose how to get started' : '歡迎使用！選擇你的上手方式'}
+            <h2 className="mt-1.5 text-lg font-bold tracking-tight text-slate-950 dark:text-zinc-50 sm:text-xl">
+              {isEn ? 'Welcome! Choose how to start' : '歡迎使用！選擇你的上手方式'}
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-700 dark:text-zinc-300">
-              {isEn
-                ? 'Explore trees, graphs, and real-world data structures visually. Pick a quick guide below or jump straight in.'
-                : '透過互動畫布與即時動畫探索二元樹、自由樹、圖論與實戰應用。選擇下方任一導覽快速上手，或直接開始使用。'}
-            </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={isEn ? 'Close' : '關閉'}
-            className="rounded-lg border border-zinc-300/80 px-2.5 py-1 text-xs font-semibold text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-          >
-            ✕
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isEn ? 'Toggle light or dark mode' : '切換深淺色模式'}
+              className="liquid-glass-soft inline-flex items-center gap-1 rounded-full border border-slate-300/70 px-2.5 py-1 text-[11px] font-semibold text-slate-800 transition hover:border-indigo-400 dark:border-zinc-600/80 dark:text-zinc-100"
+            >
+              <span aria-hidden="true">{theme === 'dark' ? '☀️' : '🌙'}</span>
+              <span>{theme === 'dark' ? (isEn ? 'Light' : '淺色') : isEn ? 'Dark' : '深色'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={toggleLocale}
+              aria-label={isEn ? 'Switch language' : '切換中英文'}
+              className="liquid-glass-soft rounded-full border border-slate-300/70 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-800 transition hover:border-indigo-400 dark:border-zinc-600/80 dark:text-zinc-100"
+            >
+              {isEn ? '繁中' : 'EN'}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={isEn ? 'Close' : '關閉'}
+              className="liquid-glass-soft rounded-full border border-zinc-300/80 px-2.5 py-1 text-xs font-semibold text-zinc-600 hover:bg-zinc-100/80 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800/80"
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -249,7 +300,29 @@ export function StartupGuideModal({
 
         <StartupStyleShowcase />
 
-        <div className="mt-5 rounded-xl border border-slate-300 bg-slate-100/90 px-3.5 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/60">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-300/70 bg-slate-100/70 px-3.5 py-2 text-[11px] dark:border-zinc-800 dark:bg-zinc-900/50">
+          <div className="flex flex-wrap items-center gap-1.5 text-slate-700 dark:text-zinc-300">
+            <span className="font-semibold">{perfSummary}</span>
+            <span className="text-slate-400 dark:text-zinc-500">·</span>
+            <span>
+              {isEn ? `Current: ${modeSummary}` : `目前效果：${modeSummary}`}
+            </span>
+          </div>
+          {onOpenPerfSettings ? (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenPerfSettings();
+              }}
+              className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              {isEn ? 'Change in Settings →' : '前往設定更改 →'}
+            </button>
+          ) : null}
+        </div>
+
+        <div className="mt-3 rounded-xl border border-slate-300/70 bg-slate-100/70 px-3.5 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/50">
           <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-900 dark:text-zinc-200">
             <input
               type="checkbox"

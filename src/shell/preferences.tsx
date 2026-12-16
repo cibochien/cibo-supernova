@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from 'react';
 import {
   DEFAULT_PERF_MODE,
+  assessDevicePerformance,
   detectSvgBackdropFilterSupport,
   getDefaultBetaFlags,
   readStoredBetaFlags,
@@ -11,6 +12,7 @@ import {
   writeStoredPerfMode,
   type BetaFeatureId,
   type BetaFlagsState,
+  type DevicePerfTier,
   type PerfMode,
   type ResolvedPerfTier,
 } from './featureFlags';
@@ -130,6 +132,7 @@ interface PreferencesContextValue {
   readonly showOnboardingOnStartup: boolean;
   readonly perfMode: PerfMode;
   readonly effectivePerfTier: ResolvedPerfTier;
+  readonly devicePerfTier: DevicePerfTier;
   readonly betaFlags: BetaFlagsState;
   readonly svgBackdropSupported: boolean;
   readonly toggleTheme: () => void;
@@ -159,6 +162,7 @@ const PreferencesContext = createContext<PreferencesContextValue>({
   showOnboardingOnStartup: true,
   perfMode: DEFAULT_PERF_MODE,
   effectivePerfTier: 'standard',
+  devicePerfTier: 'medium',
   betaFlags: getDefaultBetaFlags(),
   svgBackdropSupported: false,
   toggleTheme: () => {},
@@ -200,6 +204,14 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
       : false,
   );
   const svgBackdropSupported = useMemo(() => detectSvgBackdropFilterSupport(), []);
+  const devicePerfTier = useMemo(
+    () =>
+      assessDevicePerformance({
+        prefersReducedMotion: reducedMotion,
+        prefersReducedTransparency: reducedTransparency,
+      }),
+    [reducedMotion, reducedTransparency],
+  );
   const effectivePerfTier = resolveEffectivePerfTier(perfMode, reducedMotion, reducedTransparency);
   const [helpButtonPulse, setHelpButtonPulse] = useState<boolean>(false);
   const helpPulseTimerRef = useRef<number | null>(null);
@@ -362,6 +374,7 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
         showOnboardingOnStartup,
         perfMode,
         effectivePerfTier,
+        devicePerfTier,
         betaFlags,
         svgBackdropSupported,
         toggleTheme,

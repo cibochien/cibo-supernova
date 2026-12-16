@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BETA_FEATURE_LIST,
   DEFAULT_PERF_MODE,
+  assessDevicePerformance,
   detectSvgBackdropFilterSupport,
   getDefaultBetaFlags,
   readStoredBetaFlags,
@@ -100,5 +101,13 @@ describe('featureFlags & perfMode persistence', () => {
     expect(detectSvgBackdropFilterSupport({ userAgent: firefoxUa, cssSupports: () => true })).toBe(false);
     expect(detectSvgBackdropFilterSupport({ userAgent: chromeUa, cssSupports: () => false })).toBe(false);
     expect(detectSvgBackdropFilterSupport({ userAgent: chromeUa, cssSupports: () => true })).toBe(true);
+  });
+
+  it('assesses device performance tier in O(1) based on cores, memory, and OS accessibility flags', () => {
+    expect(assessDevicePerformance({ hardwareConcurrency: 2, deviceMemory: 4 })).toBe('low');
+    expect(assessDevicePerformance({ hardwareConcurrency: 12, prefersReducedMotion: true })).toBe('low');
+    expect(assessDevicePerformance({ hardwareConcurrency: 6, deviceMemory: 8 })).toBe('medium');
+    expect(assessDevicePerformance({ hardwareConcurrency: 10, deviceMemory: 16 })).toBe('high');
+    expect(assessDevicePerformance({ hardwareConcurrency: 8 })).toBe('high');
   });
 });

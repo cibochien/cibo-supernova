@@ -15,6 +15,7 @@ import {
   updateWhaleSkyMeteors,
 } from '../../logic/visuals/starry-whale/whaleSkyMath';
 import { playWhaleSong } from '../../shell/sound';
+import { dispatchSupernovaFitAll } from '../../shell/supernovaEvents';
 import { playMeteorShowerAmbience, playStarburstTailSlap } from '../../shell/whaleAudio';
 import { renderWhaleScene } from './whaleRenderer';
 import {
@@ -175,6 +176,7 @@ export function StarryWhaleFlybyOverlay({
         burst.originX = buf.screenX[tailIdx] ?? w * 0.5;
         burst.originY = buf.screenY[tailIdx] ?? h * 0.4;
         playStarburstTailSlap(0.88);
+        dispatchSupernovaFitAll();
       }
 
       updateWhaleSkyMeteors(sky, timeSec, w, h);

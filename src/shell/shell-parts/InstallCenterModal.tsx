@@ -92,7 +92,7 @@ export function InstallCenterModal({
       }}
     >
       <div
-        className="cbs-modal-sheet-enter max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+        className="cbs-modal-sheet-enter liquid-glass max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200/80 p-6 shadow-2xl dark:border-slate-700/80"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">

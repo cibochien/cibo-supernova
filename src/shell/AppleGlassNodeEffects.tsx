@@ -1,4 +1,5 @@
 import type { CSSProperties, PointerEvent } from 'react';
+import { usePreferences } from './preferences';
 
 function handleMagneticMove(e: PointerEvent<HTMLDivElement>) {
   const rect = e.currentTarget.getBoundingClientRect();
@@ -186,7 +187,18 @@ export type NodeLongPressRingProps =
  * 長按編輯讀秒圈：Apple 主題使用亮綠蓄力軌＋亮綠進度圈，其餘主題維持靛藍。
  */
 export function NodeLongPressRing(props: NodeLongPressRingProps) {
+  const { uiSkin } = usePreferences();
   const { isAppleSkin, isDark } = props;
+
+  if (props.shape !== 'rect') {
+    if (uiSkin === 'swiss') {
+      return <SwissHoverGearRing radius={props.radius} reverse />;
+    }
+    if (uiSkin === 'geist') {
+      return <GeistHoverDodecagonRing radius={props.radius} reverse />;
+    }
+  }
+
   const stroke = isAppleSkin ? (isDark ? '#4ade80' : '#16a34a') : '#6366f1';
   const trackStroke = isDark ? 'rgba(74, 222, 128, 0.24)' : 'rgba(22, 163, 74, 0.2)';
 
@@ -317,7 +329,13 @@ export function clipLineToCircleBoundary(
 /**
  * Swiss 工業主題專屬：懸停節點外圈的 12 齒旋轉機械齒輪（純 SVG + GPU rotate，O(1) 零重算）。
  */
-export function SwissHoverGearRing({ radius = 24 }: { readonly radius?: number }) {
+export function SwissHoverGearRing({
+  radius = 24,
+  reverse = false,
+}: {
+  readonly radius?: number;
+  readonly reverse?: boolean;
+}) {
   const outer = radius + 8;
   const inner = radius + 4.5;
   const teeth = 12;
@@ -341,7 +359,7 @@ export function SwissHoverGearRing({ radius = 24 }: { readonly radius?: number }
   d += 'Z';
 
   return (
-    <g className="cbs-swiss-gear-spin pointer-events-none">
+    <g className={`${reverse ? 'cbs-gear-reverse-spin' : 'cbs-swiss-gear-spin'} pointer-events-none`}>
       <path
         d={d}
         fill="none"
@@ -366,7 +384,13 @@ export function SwissHoverGearRing({ radius = 24 }: { readonly radius?: number }
  * Linear 極客主題專屬：將 3 個旋轉正方形（0° / 30° / 60°）的聯集外輪廓合併為單一 12 尖角星形 <path>，
  * 複用既有純 GPU 旋轉 class（零卡頓、不修改 src/index.css、O(1) 資源）。
  */
-export function GeistHoverDodecagonRing({ radius = 24 }: { readonly radius?: number }) {
+export function GeistHoverDodecagonRing({
+  radius = 24,
+  reverse = false,
+}: {
+  readonly radius?: number;
+  readonly reverse?: boolean;
+}) {
   const outer = radius + 8.5;
   const inner = outer * Math.SQRT2 / Math.sqrt(3);
   const points = 12;
@@ -384,7 +408,7 @@ export function GeistHoverDodecagonRing({ radius = 24 }: { readonly radius?: num
   d += 'Z';
 
   return (
-    <g className="cbs-swiss-gear-spin pointer-events-none">
+    <g className={`${reverse ? 'cbs-gear-reverse-spin' : 'cbs-swiss-gear-spin'} pointer-events-none`}>
       <path
         d={d}
         fill="none"

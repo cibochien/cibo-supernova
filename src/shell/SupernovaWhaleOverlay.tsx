@@ -117,15 +117,6 @@ function SupernovaWhaleSilhouette() {
         strokeDasharray="8 12"
         opacity="0.85"
       />
-      <path
-        d="M -300 184 C -150 144, 10 218, 178 164"
-        fill="none"
-        stroke="url(#cbs-whale-wake-a)"
-        strokeWidth="2.8"
-        strokeLinecap="round"
-        strokeDasharray="4 10"
-        opacity="0.75"
-      />
 
       {/* 超新星爆發核心光輪 */}
       <circle cx="478" cy="136" r="88" fill="url(#cbs-supernova-core)" opacity="0.82" />

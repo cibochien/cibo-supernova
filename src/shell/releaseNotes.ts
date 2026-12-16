@@ -8,9 +8,25 @@ export interface ReleaseLogEntry {
 }
 
 /**
- * 精簡版全歷程更新日誌（v0.1.0 ～ v0.7.3），供設定中心直接查閱。
+ * 精簡版全歷程更新日誌（v0.1.0 ～ v0.7.4），供設定中心直接查閱。
  */
 export const RELEASE_NOTES: readonly ReleaseLogEntry[] = [
+  {
+    version: '0.7.4',
+    date: '2026-12-16',
+    titleZh: '蘋果鑽石切邊玻璃 × 60fps 純 GPU 波紋 × 歡迎導覽零卡頓升級',
+    titleEn: 'Apple Diamond-Bevel Glass · 60fps GPU Ripples · Zero-Jank Onboarding',
+    highlightsZh: [
+      '新增 O(1) 裝置效能評估與低效能卡頓預警；蘋果主題高階模式於大膠囊與右側視圖切換列啟用鑽石切邊微液態玻璃。',
+      '歡迎導覽導入微液態玻璃黑白／中英切換、設定關閉自動回導覽與 3 秒提示膠囊，並以 React.lazy() + rAF 延後掛載消除首屏卡頓（主包壓降至 455 kB）。',
+      '安裝中心全面液態玻璃化、蘋果節點波紋升級 60fps 純 GPU 單段動畫、工業／極客長按 2 秒改為線性加速反轉、3D 鯨魚接入極客 Alt+Shift+W 與尾拍全站歸位。',
+    ],
+    highlightsEn: [
+      'Added O(1) device performance assessment with low-end warnings and Apple Full-mode diamond-bevel micro liquid glass on major capsules and view switchers.',
+      'Polished Welcome Guide with micro-glass theme/locale toggles, return-on-settings-close flow, 3s replay toast, and lazy + rAF mounting to eliminate startup jank (455 kB main chunk).',
+      'Upgraded Install Center to Liquid Glass, tuned 60fps GPU-only ripples, switched Swiss/Geist 2s hold to accelerating reverse spin, and wired 3D Whale Alt+Shift+W + fit-all.',
+    ],
+  },
   {
     version: '0.7.3',
     date: '2026-12-16',

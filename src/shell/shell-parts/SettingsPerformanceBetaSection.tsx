@@ -36,6 +36,7 @@ export function SettingsPerformanceBetaSection() {
     locale,
     perfMode,
     effectivePerfTier,
+    devicePerfTier,
     betaFlags,
     svgBackdropSupported,
     setPerfMode,
@@ -43,6 +44,20 @@ export function SettingsPerformanceBetaSection() {
     resetBetaFeatures,
   } = usePreferences();
   const isEn = locale === 'en';
+  const isLowDevice = devicePerfTier === 'low';
+
+  const devicePerfLabel =
+    devicePerfTier === 'high'
+      ? isEn
+        ? 'Device: High'
+        : '裝置評估：高效能'
+      : devicePerfTier === 'low'
+        ? isEn
+          ? 'Device: Low'
+          : '裝置評估：效能偏低'
+        : isEn
+          ? 'Device: Standard'
+          : '裝置評估：標準效能';
 
   const tierLabel =
     effectivePerfTier === 'lite'
@@ -73,9 +88,14 @@ export function SettingsPerformanceBetaSection() {
                 : '依裝置效能調整液態玻璃渲染成本，兼顧舊機流暢度與文字清晰度。'}
             </p>
           </div>
-          <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-            {tierLabel}
-          </span>
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+              {tierLabel}
+            </span>
+            <span className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
+              {devicePerfLabel}
+            </span>
+          </div>
         </div>
 
         <div className="mt-3 grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={isEn ? 'Performance mode' : '效能模式'}>
@@ -103,6 +123,23 @@ export function SettingsPerformanceBetaSection() {
         <p className="mt-2 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
           {PERF_OPTIONS.find((opt) => opt.id === perfMode)?.[isEn ? 'hintEn' : 'hintZh']}
         </p>
+
+        {perfMode === 'full' && isLowDevice ? (
+          <div
+            role="alert"
+            className="mt-2.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-[11px] font-medium leading-relaxed text-rose-800 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200"
+          >
+            {isEn
+              ? 'Warning: Your device performance is assessed as low. Full Glass mode (including Apple diamond-bevel capsules) may cause frame drops. Auto or Lite mode is recommended.'
+              : '請注意：系統評估目前電腦效能偏低，開啟「高階完整效果」（含蘋果主題鑽石切邊微液態玻璃）可能導致畫面卡頓，建議改回「自動偵測」或「節省效能」模式。'}
+          </div>
+        ) : perfMode === 'full' ? (
+          <div className="mt-2.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-[11px] leading-relaxed text-sky-800 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-200">
+            {isEn
+              ? 'Full Glass active: Apple theme enables diamond-bevel micro liquid glass on major capsules and the right-side view switcher.'
+              : '已啟用高階完整效果：在 Apple 主題下，頂欄膠囊、懸浮播放鍵與右側結構視圖切換列將自動呈現鑽石切邊微液態玻璃質感。'}
+          </div>
+        ) : null}
       </section>
 
       <section className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 dark:border-amber-400/25 dark:bg-amber-500/10">

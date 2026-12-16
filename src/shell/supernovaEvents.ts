@@ -1,12 +1,19 @@
 import { useEffect } from 'react';
 
 export const STARLIGHT_EGG_EVENT = 'cbs:starlight-egg';
+export const STARRY_WHALE_3D_EVENT = 'cbs:starry-whale-3d';
 export const SUPERNOVA_FIT_ALL_EVENT = 'cbs:supernova-fit-all';
 export const GLOBAL_SPEED_EVENT = 'cbs:global-speed';
 
 export function triggerStarlightEasterEgg(): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(STARLIGHT_EGG_EVENT));
+  }
+}
+
+export function triggerStarryWhale3D(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(STARRY_WHALE_3D_EVENT));
   }
 }
 

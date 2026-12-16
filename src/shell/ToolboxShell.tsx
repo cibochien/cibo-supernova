@@ -1,14 +1,13 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { getPlatformDownloads, isRunningInTauriDesktop } from './downloads';
 import { FresnelRefractionDefs } from './FresnelRefractionDefs';
-import { triggerStarlightEasterEgg } from './supernovaEvents';
+import { STARRY_WHALE_3D_EVENT, triggerStarlightEasterEgg, triggerStarryWhale3D } from './supernovaEvents';
 import { ThemeDelightOverlay } from './ThemeDelightOverlay';
 import type { ExportPaneEntry } from './ExportStudioModal';
 import { FeatureLocatorOverlay } from './FeatureLocatorOverlay';
 import type { ManualMainTab } from './HelpManualModal';
 import { LocaleMagicOverlay } from './LocaleMagicOverlay';
-import { SpotlightTourOverlay, StartupGuideModal } from './OnboardingTour';
 import { SHELL_MESSAGES, TOOL_NAME_EN } from './i18n';
 import { usePreferences } from './preferences';
 import type { SettingsTab } from './SettingsModal';
@@ -47,6 +46,11 @@ const StarryWhaleLabModal = lazy(() =>
     default: m.StarryWhaleLabModal,
   })),
 );
+const StarryWhaleFlybyOverlay = lazy(() =>
+  import('../ui/visuals/StarryWhaleFlybyOverlay').then((m) => ({
+    default: m.StarryWhaleFlybyOverlay,
+  })),
+);
 const ExportStudioModal = lazy(() =>
   import('./ExportStudioModal').then((m) => ({ default: m.ExportStudioModal })),
 );
@@ -60,6 +64,12 @@ const InstallCenterModal = lazy(() =>
   import('./shell-parts/InstallCenterModal').then((m) => ({
     default: m.InstallCenterModal,
   })),
+);
+const StartupGuideModal = lazy(() =>
+  import('./OnboardingTour').then((m) => ({ default: m.StartupGuideModal })),
+);
+const SpotlightTourOverlay = lazy(() =>
+  import('./OnboardingTour').then((m) => ({ default: m.SpotlightTourOverlay })),
 );
 
 interface ToolboxShellProps {
@@ -122,15 +132,58 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
   const isDesktopApp = isRunningInTauriDesktop();
   const platformDownloads = getPlatformDownloads(locale);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
-  const [startupGuideOpen, setStartupGuideOpen] = useState<boolean>(() => showOnboardingOnStartup);
+  const [startupGuideOpen, setStartupGuideOpen] = useState<boolean>(false);
   const [spotlightTourOpen, setSpotlightTourOpen] = useState<boolean>(false);
+  const [whale3dFlybyActive, setWhale3dFlybyActive] = useState<boolean>(false);
+
+  useEffect(() => {
+    const onWhale3d = () => setWhale3dFlybyActive(true);
+    window.addEventListener(STARRY_WHALE_3D_EVENT, onWhale3d);
+    return () => window.removeEventListener(STARRY_WHALE_3D_EVENT, onWhale3d);
+  }, []);
+
+  // 延後 1 frame 再開啟歡迎導覽，讓首屏畫布先完成首次繪製，消除載入瞬間卡頓
+  useEffect(() => {
+    if (!showOnboardingOnStartup) return;
+    const rafId = window.requestAnimationFrame(() => {
+      setStartupGuideOpen(true);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [showOnboardingOnStartup]);
   const [manualInitialTab, setManualInitialTab] = useState<ManualMainTab>('quickstart');
   const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTab>('appearance');
+  const [returnToGuideOnSettingsClose, setReturnToGuideOnSettingsClose] = useState(false);
+  const [guideReplayToast, setGuideReplayToast] = useState<string | null>(null);
+  const guideToastTimerRef = useRef<number | null>(null);
 
-  const openSettingsAt = (tab: SettingsTab) => {
+  const openSettingsAt = (tab: SettingsTab, returnToGuide = false) => {
     setSettingsInitialTab(tab);
+    setReturnToGuideOnSettingsClose(returnToGuide);
     modals.setSettingsOpen(true);
   };
+
+  const triggerGuideReplayToast = () => {
+    if (guideToastTimerRef.current !== null) {
+      window.clearTimeout(guideToastTimerRef.current);
+    }
+    setGuideReplayToast(
+      locale === 'en'
+        ? 'Tip: You can reopen the Welcome Guide anytime in Settings.'
+        : '小提示：日後隨時可從「系統設定」再次體驗歡迎導覽。',
+    );
+    guideToastTimerRef.current = window.setTimeout(() => {
+      setGuideReplayToast(null);
+      guideToastTimerRef.current = null;
+    }, 3000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (guideToastTimerRef.current !== null) {
+        window.clearTimeout(guideToastTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const isEditable = (target: EventTarget | null): boolean => {
@@ -175,7 +228,11 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
         toggleLocale();
       } else if (code === 'KeyW') {
         event.preventDefault();
-        triggerStarlightEasterEgg();
+        if (event.shiftKey) {
+          triggerStarryWhale3D();
+        } else {
+          triggerStarlightEasterEgg();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -344,17 +401,43 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
             open={modals.settingsOpen}
             initialSection={settingsInitialTab}
             onClose={() => {
+              const shouldReturn = returnToGuideOnSettingsClose && showOnboardingOnStartup;
               modals.setSettingsOpen(false);
               setSettingsInitialTab('appearance');
+              setReturnToGuideOnSettingsClose(false);
+              if (shouldReturn) {
+                setStartupGuideOpen(true);
+              }
             }}
-            onOpenButtonLab={() => modals.setButtonLabOpen(true)}
-            onOpenNodeLab={() => modals.setNodeLabOpen(true)}
-            onOpenThemeLab={() => modals.setThemeLabOpen(true)}
-            onOpenPerfSandbox={() => modals.setPerfSandboxOpen(true)}
-            onOpenWhaleLab={() => modals.setWhaleLabOpen(true)}
-            onOpenArchInspector={() => modals.setArchInspectorOpen(true)}
+            onOpenButtonLab={() => {
+              setReturnToGuideOnSettingsClose(false);
+              modals.setButtonLabOpen(true);
+            }}
+            onOpenNodeLab={() => {
+              setReturnToGuideOnSettingsClose(false);
+              modals.setNodeLabOpen(true);
+            }}
+            onOpenThemeLab={() => {
+              setReturnToGuideOnSettingsClose(false);
+              modals.setThemeLabOpen(true);
+            }}
+            onOpenPerfSandbox={() => {
+              setReturnToGuideOnSettingsClose(false);
+              modals.setPerfSandboxOpen(true);
+            }}
+            onOpenWhaleLab={() => {
+              setReturnToGuideOnSettingsClose(false);
+              modals.setWhaleLabOpen(true);
+            }}
+            onOpenArchInspector={() => {
+              setReturnToGuideOnSettingsClose(false);
+              modals.setArchInspectorOpen(true);
+            }}
             onToggleThemeWithCurtain={modals.handleToggleThemeWithCurtain}
-            onOpenStartupGuide={() => setStartupGuideOpen(true)}
+            onOpenStartupGuide={() => {
+              setReturnToGuideOnSettingsClose(false);
+              setStartupGuideOpen(true);
+            }}
           />
         ) : null}
         {modals.buttonLabOpen ? (
@@ -438,20 +521,45 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
       <ThemeDelightOverlay onOpenCommandPalette={() => setCommandPaletteOpen(true)} />
       <FeatureLocatorOverlay />
       <LocaleMagicOverlay />
-      <StartupGuideModal
-        open={startupGuideOpen}
-        onClose={() => setStartupGuideOpen(false)}
-        onOpenManual={(tab) => {
-          setManualInitialTab(tab ?? 'quickstart');
-          modals.setHelpManualOpen(true);
-        }}
-        onStartTour={() => setSpotlightTourOpen(true)}
-      />
-      {spotlightTourOpen ? (
-        <SpotlightTourOverlay
-          open={spotlightTourOpen}
-          onClose={() => setSpotlightTourOpen(false)}
-        />
+      <Suspense fallback={null}>
+        {startupGuideOpen ? (
+          <StartupGuideModal
+            open={startupGuideOpen}
+            onClose={() => setStartupGuideOpen(false)}
+            onOpenManual={(tab) => {
+              setManualInitialTab(tab ?? 'quickstart');
+              modals.setHelpManualOpen(true);
+              triggerGuideReplayToast();
+            }}
+            onStartTour={() => {
+              setSpotlightTourOpen(true);
+              triggerGuideReplayToast();
+            }}
+            onOpenPerfSettings={() => openSettingsAt('perf', true)}
+          />
+        ) : null}
+        {spotlightTourOpen ? (
+          <SpotlightTourOverlay
+            open={spotlightTourOpen}
+            onClose={() => setSpotlightTourOpen(false)}
+          />
+        ) : null}
+        {whale3dFlybyActive ? (
+          <StarryWhaleFlybyOverlay
+            active={whale3dFlybyActive}
+            theme={theme}
+            onComplete={() => setWhale3dFlybyActive(false)}
+          />
+        ) : null}
+      </Suspense>
+      {guideReplayToast ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="liquid-glass pointer-events-none fixed left-1/2 top-5 z-[90] -translate-x-1/2 rounded-full border border-indigo-400/40 px-4 py-2 text-xs font-semibold text-zinc-900 shadow-xl dark:border-indigo-400/35 dark:text-zinc-100"
+        >
+          {guideReplayToast}
+        </div>
       ) : null}
       <Suspense fallback={null}>
         {modals.exportStudioOpen ? (

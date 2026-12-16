@@ -1,5 +1,44 @@
 export type PerfMode = 'auto' | 'lite' | 'full';
 export type ResolvedPerfTier = 'lite' | 'standard' | 'full';
+export type DevicePerfTier = 'low' | 'medium' | 'high';
+
+export interface DevicePerfEnv {
+  readonly hardwareConcurrency?: number;
+  readonly deviceMemory?: number;
+  readonly prefersReducedMotion?: boolean;
+  readonly prefersReducedTransparency?: boolean;
+}
+
+/**
+ * 輕量 O(1) 裝置效能評估，用於歡迎導覽提示與高階模式卡頓預警。
+ */
+export function assessDevicePerformance(env?: DevicePerfEnv): DevicePerfTier {
+  const reducedMotion =
+    env?.prefersReducedMotion ??
+    (typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false);
+  const reducedTransparency =
+    env?.prefersReducedTransparency ??
+    (typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-transparency: reduce)').matches
+      : false);
+  if (reducedMotion || reducedTransparency) {
+    return 'low';
+  }
+
+  const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { deviceMemory?: number }) : null;
+  const cores = env?.hardwareConcurrency ?? (typeof nav?.hardwareConcurrency === 'number' ? nav.hardwareConcurrency : 4);
+  const memory = env?.deviceMemory ?? (typeof nav?.deviceMemory === 'number' ? nav.deviceMemory : undefined);
+
+  if (cores <= 4 || (memory !== undefined && memory <= 4)) {
+    return 'low';
+  }
+  if (cores >= 8 && (memory === undefined || memory >= 8)) {
+    return 'high';
+  }
+  return 'medium';
+}
 
 export type BetaFeatureId = 'fresnelEdgeRefraction';
 
