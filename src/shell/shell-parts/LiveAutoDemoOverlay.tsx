@@ -111,6 +111,44 @@ function fitActiveCanvasesToCenter(isSyntheticRef: { current: boolean }): void {
   }
 }
 
+async function silentSeedDemoTree(
+  seedValue: string,
+  isSyntheticRef: { current: boolean },
+  sleepFn: (ms: number) => Promise<boolean>,
+): Promise<boolean> {
+  if (typeof document === 'undefined') return true;
+  if (!document.querySelector('#tree-input-textarea')) {
+    const inputTab = document.querySelector('[data-demo-id="tree-tab-input"]');
+    if (inputTab instanceof HTMLElement) {
+      isSyntheticRef.current = true;
+      try {
+        inputTab.click();
+      } finally {
+        isSyntheticRef.current = false;
+      }
+    }
+  }
+  let textarea: Element | null = null;
+  for (let i = 0; i < 6 && !textarea; i += 1) {
+    textarea = document.querySelector('#tree-input-textarea');
+    if (!textarea && !(await sleepFn(60))) return false;
+  }
+  const buildBtn = document.querySelector('[data-demo-id="input-build-btn"]');
+  if (textarea instanceof HTMLTextAreaElement && buildBtn instanceof HTMLElement) {
+    isSyntheticRef.current = true;
+    try {
+      setReactControlledInputValue(textarea, seedValue);
+      if (!(await sleepFn(60))) return false;
+      buildBtn.click();
+    } finally {
+      isSyntheticRef.current = false;
+    }
+    if (!(await sleepFn(120))) return false;
+  }
+  collapseTreeTopPanels(isSyntheticRef);
+  return sleepFn(80);
+}
+
 export function LiveAutoDemoOverlay() {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
@@ -240,9 +278,15 @@ export function LiveAutoDemoOverlay() {
 
       // 演示開始前先收合上方功能面板，避免 toggle 誤關導致找不到目標元素
       collapseTreeTopPanels(isSyntheticActionRef);
+      // 若劇本需要預設可演示樹，於游標進場前背景靜默建樹
+      if (scenario.silentSeedTree) {
+        if (!(await silentSeedDemoTree(scenario.silentSeedTree, isSyntheticActionRef, sleep))) {
+          return;
+        }
+      }
       // 讓標準樹狀圖與自由一般樹等所有畫布在演示前自動置中對齊
       fitActiveCanvasesToCenter(isSyntheticActionRef);
-      if (!(await sleep(180))) return;
+      if (!(await sleep(120))) return;
 
       const initX = Math.round(window.innerWidth * 0.5);
       const initY = Math.round(window.innerHeight * 0.5);
@@ -281,8 +325,9 @@ export function LiveAutoDemoOverlay() {
           },
         }));
 
-        // 等待游標平滑飛到目標上方
-        if (!(await sleep(560))) return;
+        // 分級節奏：開關/分頁/收合採快節奏（260ms 飛行 + 80ms 按下），核心視覺操作維持適中觀察時間
+        const isFastStep = step.pace === 'fast';
+        if (!(await sleep(isFastStep ? 260 : 460))) return;
 
         if (step.action === 'click' || step.action === 'ensure-checked') {
           const alreadyChecked =
@@ -293,7 +338,7 @@ export function LiveAutoDemoOverlay() {
               ? { ...prev, cursor: { ...prev.cursor, pressing: true, rippleSeq } }
               : null,
           );
-          if (!(await sleep(140))) return;
+          if (!(await sleep(isFastStep ? 80 : 140))) return;
           if (!alreadyChecked && targetEl instanceof HTMLElement) {
             isSyntheticActionRef.current = true;
             try {

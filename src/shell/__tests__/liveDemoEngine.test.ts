@@ -105,4 +105,20 @@ describe('liveDemoEngine', () => {
     expect(getNextLiveDemoSpeed(1.5)).toBe(2);
     expect(getNextLiveDemoSpeed(2)).toBe(0.5);
   });
+
+  it('uses silent BST seeding for demo 1, fast pace for toggles, and correct demo 3 narration order', () => {
+    const demo1 = getLiveDemoScenario('tree-add-edit');
+    expect(demo1?.silentSeedTree).toBe('50, 30, 70, 20, 40, 60, 80');
+    expect(demo1?.steps[0]?.id).toBe('open-mutate-tab');
+    expect(demo1?.steps[0]?.pace).toBe('fast');
+
+    const demo3 = getLiveDemoScenario('traversal-nlr');
+    const stepIds = demo3?.steps.map((s) => s.id) ?? [];
+    expect(stepIds.indexOf('click-preorder')).toBeLessThan(stepIds.indexOf('enable-nlr-color'));
+    expect(stepIds.indexOf('enable-nlr-color')).toBeLessThan(stepIds.indexOf('play-traversal'));
+    expect(stepIds.indexOf('play-traversal')).toBeLessThan(stepIds.indexOf('collapse-for-floating-pill'));
+    expect(stepIds.indexOf('collapse-for-floating-pill')).toBeLessThan(
+      stepIds.indexOf('observe-floating-pill'),
+    );
+  });
 });
