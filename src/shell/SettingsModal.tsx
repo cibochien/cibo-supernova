@@ -98,15 +98,10 @@ export function SettingsModal({
         onClick={(e) => e.stopPropagation()}
         className="cbs-modal-sheet-enter liquid-glass flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-zinc-200/80 shadow-2xl dark:border-zinc-800/80"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
-          <div>
-            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
-              Preferences · v{RELEASE_NOTES[0]?.version}
-            </p>
-            <h2 className="mt-0.5 text-sm font-bold text-zinc-900 dark:text-zinc-100">
-              {isEn ? 'Settings' : '系統設定'}
-            </h2>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-3 dark:border-zinc-800">
+          <h2 className="shrink-0 text-sm font-bold text-zinc-900 dark:text-zinc-100">
+            {isEn ? 'Settings' : '系統設定'}
+          </h2>
 
           <div className="flex flex-1 items-center gap-2">
             <div
