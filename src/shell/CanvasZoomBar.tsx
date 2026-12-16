@@ -49,6 +49,7 @@ export function CanvasZoomBar({
       <div className="mx-0.5 h-3.5 w-px bg-zinc-300/70 dark:bg-white/15" />
       <button
         type="button"
+        data-demo-id="canvas-fit-view-btn"
         onClick={onFitToView}
         className="liquid-glass-btn rounded-full px-2.5 py-1 text-xs font-semibold text-zinc-900 hover:bg-zinc-900/5 dark:text-zinc-100 dark:hover:bg-white/10"
       >

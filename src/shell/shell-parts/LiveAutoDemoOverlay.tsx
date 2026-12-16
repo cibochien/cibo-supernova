@@ -95,6 +95,22 @@ function ensureStandardTreeView(isSyntheticRef: { current: boolean }): void {
   }
 }
 
+function fitActiveCanvasesToCenter(isSyntheticRef: { current: boolean }): void {
+  if (typeof document === 'undefined') return;
+  const fitBtns = document.querySelectorAll('[data-demo-id="canvas-fit-view-btn"]');
+  if (fitBtns.length === 0) return;
+  isSyntheticRef.current = true;
+  try {
+    for (const btn of fitBtns) {
+      if (btn instanceof HTMLElement) {
+        btn.click();
+      }
+    }
+  } finally {
+    isSyntheticRef.current = false;
+  }
+}
+
 export function LiveAutoDemoOverlay() {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
@@ -209,7 +225,9 @@ export function LiveAutoDemoOverlay() {
 
       // 演示開始前先收合上方功能面板，避免 toggle 誤關導致找不到目標元素
       collapseTreeTopPanels(isSyntheticActionRef);
-      if (!(await sleep(160))) return;
+      // 讓標準樹狀圖與自由一般樹等所有畫布在演示前自動置中對齊
+      fitActiveCanvasesToCenter(isSyntheticActionRef);
+      if (!(await sleep(180))) return;
 
       const initX = Math.round(window.innerWidth * 0.5);
       const initY = Math.round(window.innerHeight * 0.5);
