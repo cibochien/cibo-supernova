@@ -237,9 +237,17 @@ export function useToolboxShellController({
         layout.setToolForActivePane(detail.toolId);
       }
     };
+    const onOpenManualGuides = () => {
+      setManualInitialTab('guides');
+      modals.setHelpManualOpen(true);
+    };
     window.addEventListener('cbs:select-tool', onSelectToolEvent);
-    return () => window.removeEventListener('cbs:select-tool', onSelectToolEvent);
-  }, [layout]);
+    window.addEventListener('cbs:open-manual-guides', onOpenManualGuides);
+    return () => {
+      window.removeEventListener('cbs:select-tool', onSelectToolEvent);
+      window.removeEventListener('cbs:open-manual-guides', onOpenManualGuides);
+    };
+  }, [layout, modals]);
 
   const exportPanes: ExportPaneEntry[] = layout.visiblePaneIds.map((paneId, idx) => {
     const tool = layout.getToolByPane(paneId);

@@ -99,7 +99,9 @@ export function LiveAutoDemoOverlay() {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
   const [demo, setDemo] = useState<ActiveDemoState | null>(null);
+  const [showReturnPill, setShowReturnPill] = useState(false);
   const [paused, setPaused] = useState(false);
+  const returnPillTimerRef = useRef<number | null>(null);
   const [speed, setSpeed] = useState<LiveDemoSpeed>(1);
   const [viewport, setViewport] = useState(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
@@ -115,6 +117,23 @@ export function LiveAutoDemoOverlay() {
     timers: [],
     rafs: [],
   });
+
+  const dismissReturnPill = useCallback(() => {
+    if (returnPillTimerRef.current !== null) {
+      window.clearTimeout(returnPillTimerRef.current);
+      returnPillTimerRef.current = null;
+    }
+    setShowReturnPill(false);
+  }, []);
+
+  const triggerReturnPill = useCallback(() => {
+    dismissReturnPill();
+    setShowReturnPill(true);
+    returnPillTimerRef.current = window.setTimeout(() => {
+      returnPillTimerRef.current = null;
+      setShowReturnPill(false);
+    }, 5000);
+  }, [dismissReturnPill]);
 
   const stopDemo = useCallback(() => {
     abortRef.current.cancelled = true;
@@ -172,6 +191,7 @@ export function LiveAutoDemoOverlay() {
 
       // 演示完成後自動收合上方功能面板
       collapseTreeTopPanels(isSyntheticActionRef);
+      dismissReturnPill();
       stopDemo();
       abortRef.current = { cancelled: false, timers: [], rafs: [] };
 
@@ -343,11 +363,12 @@ export function LiveAutoDemoOverlay() {
         if (!(await sleep(step.delayAfterMs))) return;
       }
 
-      // 演示完成後自動收合上方功能面板
+      // 演示完成後自動收合上方功能面板並顯示 5 秒「跳回繼續學習」按鈕
       collapseTreeTopPanels(isSyntheticActionRef);
       stopDemo();
+      triggerReturnPill();
     },
-    [sleep, stopDemo],
+    [dismissReturnPill, sleep, stopDemo, triggerReturnPill],
   );
 
   useEffect(() => {
@@ -362,9 +383,10 @@ export function LiveAutoDemoOverlay() {
       window.removeEventListener(LIVE_DEMO_START_EVENT, onStart);
       // 演示完成後自動收合上方功能面板
       collapseTreeTopPanels(isSyntheticActionRef);
+      dismissReturnPill();
       stopDemo();
     };
-  }, [runScenario, stopDemo]);
+  }, [dismissReturnPill, runScenario, stopDemo]);
 
   useEffect(() => {
     if (!demo) return;
@@ -407,7 +429,32 @@ export function LiveAutoDemoOverlay() {
     };
   }, [demo, stopDemo]);
 
-  if (!demo) return null;
+  if (!demo) {
+    if (!showReturnPill) return null;
+    return (
+      <div className="pointer-events-auto fixed bottom-6 left-1/2 z-[90] flex -translate-x-1/2 items-center gap-2 rounded-full border border-indigo-300/80 bg-white/95 px-3.5 py-2 text-xs font-semibold text-slate-900 shadow-2xl backdrop-blur-md dark:border-indigo-500/50 dark:bg-slate-900/95 dark:text-slate-100">
+        <button
+          type="button"
+          onClick={() => {
+            dismissReturnPill();
+            window.dispatchEvent(new CustomEvent('cbs:open-manual-guides'));
+          }}
+          className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-500"
+        >
+          <span>✨</span>
+          <span>{isEn ? 'Back to Learning Guide' : '跳回繼續學習'}</span>
+        </button>
+        <button
+          type="button"
+          onClick={dismissReturnPill}
+          aria-label={isEn ? 'Close' : '關閉'}
+          className="rounded-full px-1.5 py-0.5 text-xs font-bold text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+        >
+          ✕
+        </button>
+      </div>
+    );
+  }
 
   const lite = isLitePerfMode();
   const step = demo.scenario.steps[demo.stepIndex];
