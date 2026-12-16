@@ -160,6 +160,11 @@
   background-color: rgba(15, 23, 42, 0.62);
 }
 
+:root[data-perf-mode='lite'] .cbs-modal-sheet-enter:not(.liquid-glass) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 :root[data-perf-mode='lite'] .liquid-glass,
 :root[data-perf-mode='lite'] .liquid-glass-soft,
 :root[data-perf-mode='lite'] .cbs-modal-sheet-enter.liquid-glass {
@@ -334,6 +339,21 @@
 :root[data-perf-mode='lite'] .apple-glass-orb-specular,
 :root[data-perf-mode='lite'] .apple-glass-orb-fresnel {
   display: none;
+}
+
+:root[data-perf-mode='lite'] .apple-liquid-ripple-vivid,
+:root[data-perf-mode='lite'] .apple-liquid-ripple-vivid-sub {
+  will-change: auto;
+  animation: none;
+  opacity: 0;
+}
+
+:root[data-perf-mode='lite'] .cbs-gear-reverse-spin {
+  will-change: auto;
+}
+
+:root[data-perf-mode='lite'][data-skin='apple']:not(.dark) .apple-glass-node {
+  filter: none;
 }
 
 /* ==========================================================================

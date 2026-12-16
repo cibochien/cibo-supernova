@@ -1,9 +1,13 @@
+import { useState } from 'react';
 import {
   FUTURE_PLATFORMS,
   RELEASES_PAGE_URL,
   type PlatformDownloadItem,
 } from '../downloads';
 import type { ShellMessages } from '../i18n';
+import { usePreferences } from '../preferences';
+
+const MACOS_XATTR_CMD = 'xattr -cr "/Applications/Cibo Supernova.app"';
 
 interface InstallCenterModalProps {
   readonly open: boolean;
@@ -78,7 +82,25 @@ export function InstallCenterModal({
   onPlatformAction,
   t,
 }: InstallCenterModalProps) {
+  const { locale } = usePreferences();
+  const isEn = locale === 'en';
+  const [copiedCmd, setCopiedCmd] = useState(false);
+
   if (!open) return null;
+
+  const handleCopyMacCmd = async () => {
+    try {
+      await navigator.clipboard.writeText(MACOS_XATTR_CMD);
+      setCopiedCmd(true);
+      window.setTimeout(() => setCopiedCmd(false), 1800);
+    } catch {
+      onSetInstallTip(
+        isEn
+          ? `Copy failed. Run manually: ${MACOS_XATTR_CMD}`
+          : `無法自動複製，請手動執行：${MACOS_XATTR_CMD}`,
+      );
+    }
+  };
 
   return (
     <div
@@ -198,6 +220,49 @@ export function InstallCenterModal({
             </span>
           ))}
         </div>
+
+        <details className="mt-3 rounded-lg border border-amber-200/80 bg-amber-50/70 px-3 py-2 text-[11px] text-slate-700 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-slate-200">
+          <summary className="cursor-pointer select-none font-semibold text-amber-900 dark:text-amber-300">
+            {isEn
+              ? 'First-time install: "Unidentified Developer" warning guide'
+              : '首次安裝若跳出「未知開發者」提示（免卡關指南）'}
+          </summary>
+          <div className="mt-2 space-y-2 leading-relaxed">
+            <p className="text-slate-600 dark:text-slate-300">
+              {isEn
+                ? 'Cibo Supernova is a free, open-source desktop build by CiBo without a paid Apple/Windows signing certificate. Your OS may show a standard warning on first launch.'
+                : 'Cibo Supernova 為 CiBo 免費開源版本，未購買付費簽章憑證，首次開啟時系統可能會顯示安全提醒：'}
+            </p>
+            <div className="rounded-md border border-slate-200/80 bg-white/80 p-2 dark:border-slate-700/80 dark:bg-slate-900/70">
+              <div className="font-semibold text-slate-800 dark:text-slate-100">macOS</div>
+              <p className="mt-0.5 text-slate-600 dark:text-slate-300">
+                {isEn
+                  ? 'Go to System Settings → Privacy & Security → Open Anyway, or run in Terminal after moving to Applications:'
+                  : '前往「系統設定 → 隱私權與安全性 → 仍要打開」，或在拖入應用程式後於終端機執行：'}
+              </p>
+              <div className="mt-1.5 flex items-center gap-2">
+                <code className="flex-1 overflow-x-auto rounded bg-slate-100 px-2 py-1 font-mono text-[10px] text-slate-800 dark:bg-slate-800 dark:text-slate-100">
+                  {MACOS_XATTR_CMD}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyMacCmd()}
+                  className="shrink-0 rounded border border-slate-300 bg-white px-2 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                >
+                  {copiedCmd ? (isEn ? 'Copied' : '已複製') : isEn ? 'Copy' : '一鍵複製'}
+                </button>
+              </div>
+            </div>
+            <div className="rounded-md border border-slate-200/80 bg-white/80 p-2 dark:border-slate-700/80 dark:bg-slate-900/70">
+              <div className="font-semibold text-slate-800 dark:text-slate-100">Windows</div>
+              <p className="mt-0.5 text-slate-600 dark:text-slate-300">
+                {isEn
+                  ? 'Click "More info" → "Run anyway" in SmartScreen, and optionally verify the installer hash against SHA256SUMS.txt on the GitHub Releases page.'
+                  : '於 SmartScreen 視窗點擊「其他資訊 → 仍要執行」，並可核對 GitHub 發佈頁隨附的 SHA256SUMS.txt 校驗值確認檔案完整。'}
+              </p>
+            </div>
+          </div>
+        </details>
 
         {installTip ? (
           <div className="mt-4 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-900 dark:border-indigo-700 dark:bg-indigo-950/90 dark:text-white">

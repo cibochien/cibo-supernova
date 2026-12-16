@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+## [0.7.5] - 2026-12-16
+
+### Added
+- **CiBo 免費發行包裝與透明校驗**：全平台安裝包發行者與版權統一更新為 `CiBo`；CI 發行流程自動為所有平台安裝包產出 `SHA256SUMS.txt` 校驗檔；安裝中心新增「未知開發者」免卡關引導（含 macOS 一鍵複製 `xattr` 指令與 Windows SmartScreen 核對說明）。
+
+### Changed
+- **效能漏關全面封死與 Vite 分包修復**：將 `ThemeDelightOverlay` 的 `StarryWhaleFlybyOverlay` 改為 `React.lazy()` 動態載入消除主包拉入；於 `modal-surface.css` 補齊 4 處 `lite` 模式漏關（一般 Modal `backdrop-filter`、水波紋與反轉齒輪 `will-change`、蘋果淺色 `drop-shadow`）；`AppleGlassNodeOrb` 加入 `lite` 跳過與 `rAF` 合批。
+- **核心外殼元件瘦身**：將 `ToolboxShell.tsx` 抽離 `useToolboxShellController.ts`、`OnboardingTour.tsx` 抽離 `useSpotlightTour.ts`，兩檔皆壓回 450 行以下，消除 ESLint `max-lines` 警告。
+
 ## [0.7.4] - 2026-12-16
 
 ### Added

@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
-import { StarryWhaleFlybyOverlay } from '../ui/visuals/StarryWhaleFlybyOverlay';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { usePreferences } from './preferences';
 import { playSoftSnap, playWhaleSong } from './sound';
 import {
@@ -8,6 +7,12 @@ import {
   STARLIGHT_EGG_EVENT,
 } from './supernovaEvents';
 import { SupernovaWhaleOverlay } from './SupernovaWhaleOverlay';
+
+const StarryWhaleFlybyOverlay = lazy(() =>
+  import('../ui/visuals/StarryWhaleFlybyOverlay').then((m) => ({
+    default: m.StarryWhaleFlybyOverlay,
+  })),
+);
 
 const SWISS_SPEED_PRESETS: ReadonlyArray<{ readonly label: string; readonly speedMs: number }> = [
   { label: '0.5x', speedMs: 1100 },
@@ -103,12 +108,16 @@ export function ThemeDelightOverlay({ onOpenCommandPalette }: ThemeDelightOverla
         seq={whaleEgg.kind === 'classic-2d' ? whaleEgg.seq : 0}
         isEn={isEn}
       />
-      <StarryWhaleFlybyOverlay
-        key={whaleEgg.kind === 'starry-3d' ? whaleEgg.seq : 'idle'}
-        active={whaleEgg.kind === 'starry-3d'}
-        theme={theme}
-        onComplete={handle3dComplete}
-      />
+      {whaleEgg.kind === 'starry-3d' ? (
+        <Suspense fallback={null}>
+          <StarryWhaleFlybyOverlay
+            key={whaleEgg.seq}
+            active
+            theme={theme}
+            onComplete={handle3dComplete}
+          />
+        </Suspense>
+      ) : null}
 
       {uiSkin === 'geist' ? (
         <div className="pointer-events-none fixed bottom-2 right-3 z-30 hidden md:flex">

@@ -8,9 +8,25 @@ export interface ReleaseLogEntry {
 }
 
 /**
- * 精簡版全歷程更新日誌（v0.1.0 ～ v0.7.4），供設定中心直接查閱。
+ * 精簡版全歷程更新日誌（v0.1.0 ～ v0.7.5），供設定中心直接查閱。
  */
 export const RELEASE_NOTES: readonly ReleaseLogEntry[] = [
+  {
+    version: '0.7.5',
+    date: '2026-12-16',
+    titleZh: '效能漏關封死 × CiBo 免費發行包裝 × 核心外殼瘦身',
+    titleEn: 'Lite Perf Leak Fixes · CiBo Free Release Packaging · Shell Slimming',
+    highlightsZh: [
+      '修復 ThemeDelightOverlay 靜態匯入導致的 Vite 分包失效，並封死 modal-surface.css 4 處 lite 模式漏關與 AppleGlassNodeOrb 高頻排版讀取（rAF 合批 + lite 跳過）。',
+      '全平台安裝包發行者統一為 CiBo，CI 發行流程自動附掛 SHA256SUMS.txt 校驗檔，安裝中心新增 macOS 一鍵複製解除隔離指令與 Windows 免卡關引導。',
+      '將 ToolboxShell 與 OnboardingTour 抽離為獨立子 Hook，雙雙壓回 450 行以下，消除 ESLint max-lines 警告。',
+    ],
+    highlightsEn: [
+      'Fixed Vite chunking leak in ThemeDelightOverlay via React.lazy(), closed 4 lite-mode CSS leaks in modal-surface.css, and added rAF batching + lite bypass to AppleGlassNodeOrb.',
+      'Unified installer publisher/copyright to CiBo, added automatic SHA256SUMS.txt generation in release CI, and added macOS/Windows first-launch trust guidance in Install Center.',
+      'Extracted useToolboxShellController and useSpotlightTour hooks to bring ToolboxShell and OnboardingTour under 450 lines with zero max-lines warnings.',
+    ],
+  },
   {
     version: '0.7.4',
     date: '2026-12-16',

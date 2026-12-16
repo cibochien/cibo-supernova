@@ -216,7 +216,7 @@ jobs:
           "$ZIPALIGN" -f 4 "$WORK/unsigned.apk" "$WORK/aligned.apk"
           keytool -genkeypair -v -keystore "$WORK/release.jks" -storepass cibosupernova \
             -keypass cibosupernova -alias cibo -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Cibo Supernova, O=Cibo Supernova, C=TW"
+            -dname "CN=CiBo, O=CiBo, C=TW"
           "$APKSIGNER" sign --ks "$WORK/release.jks" --ks-pass pass:cibosupernova \
             --key-pass pass:cibosupernova --out "$APK_NAME" "$WORK/aligned.apk"
 
@@ -242,6 +242,25 @@ jobs:
             -H "Content-Type: application/vnd.android.package-archive" \
             --data-binary "@${APK_NAME}" \
             "https://uploads.github.com/repos/${{ github.repository }}/releases/${RELEASE_ID}/assets?name=${APK_NAME}"
+
+          # 產生所有平台安裝包的 SHA256SUMS.txt 並附掛於 Release
+          SUM_DIR=$(mktemp -d)
+          gh api "repos/${{ github.repository }}/releases/${RELEASE_ID}/assets" \
+            --jq '.[] | select(.name != "SHA256SUMS.txt") | "\(.id)\t\(.name)"' | while IFS=$'\t' read -r ASSET_ID ASSET_NAME; do
+              curl -fsSL \
+                -H "Accept: application/octet-stream" \
+                -H "Authorization: Bearer ${GH_TOKEN}" \
+                -o "${SUM_DIR}/${ASSET_NAME}" \
+                "https://api.github.com/repos/${{ github.repository }}/releases/assets/${ASSET_ID}"
+            done
+          (cd "$SUM_DIR" && sha256sum * > SHA256SUMS.txt)
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Content-Type: text/plain" \
+            --data-binary "@${SUM_DIR}/SHA256SUMS.txt" \
+            "https://uploads.github.com/repos/${{ github.repository }}/releases/${RELEASE_ID}/assets?name=SHA256SUMS.txt"
+          rm -rf "$SUM_DIR"
 
           # 4 平台資產皆已上傳完畢，自動將 Draft Release 轉為正式公開（避免下載連結 404）
           curl -fsSL -X PATCH \

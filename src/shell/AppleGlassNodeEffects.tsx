@@ -1,22 +1,47 @@
 import type { CSSProperties, PointerEvent } from 'react';
 import { usePreferences } from './preferences';
 
+const magneticRafMap = new WeakMap<HTMLDivElement, number>();
+
+function isLitePerfMode(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.dataset.perfMode === 'lite';
+}
+
 function handleMagneticMove(e: PointerEvent<HTMLDivElement>) {
-  const rect = e.currentTarget.getBoundingClientRect();
-  if (rect.width <= 0 || rect.height <= 0) return;
-  const relX = e.clientX - rect.left;
-  const relY = e.clientY - rect.top;
-  const mx = (relX / rect.width - 0.5) * 9;
-  const my = (relY / rect.height - 0.5) * 9;
-  e.currentTarget.style.setProperty('--lg-x', `${(relX + mx * 0.65).toFixed(1)}px`);
-  e.currentTarget.style.setProperty('--lg-y', `${(relY + my * 0.65).toFixed(1)}px`);
-  e.currentTarget.style.transform = `translate3d(${mx.toFixed(1)}px, ${my.toFixed(1)}px, 0)`;
+  if (isLitePerfMode()) return;
+  const target = e.currentTarget;
+  const clientX = e.clientX;
+  const clientY = e.clientY;
+  const prevRaf = magneticRafMap.get(target);
+  if (prevRaf !== undefined) {
+    window.cancelAnimationFrame(prevRaf);
+  }
+  const rafId = window.requestAnimationFrame(() => {
+    magneticRafMap.delete(target);
+    if (isLitePerfMode() || !target.isConnected) return;
+    const rect = target.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const relX = clientX - rect.left;
+    const relY = clientY - rect.top;
+    const mx = (relX / rect.width - 0.5) * 9;
+    const my = (relY / rect.height - 0.5) * 9;
+    target.style.setProperty('--lg-x', `${(relX + mx * 0.65).toFixed(1)}px`);
+    target.style.setProperty('--lg-y', `${(relY + my * 0.65).toFixed(1)}px`);
+    target.style.transform = `translate3d(${mx.toFixed(1)}px, ${my.toFixed(1)}px, 0)`;
+  });
+  magneticRafMap.set(target, rafId);
 }
 
 function resetMagnetic(e: PointerEvent<HTMLDivElement>) {
-  e.currentTarget.style.transform = '';
-  e.currentTarget.style.removeProperty('--lg-x');
-  e.currentTarget.style.removeProperty('--lg-y');
+  const target = e.currentTarget;
+  const prevRaf = magneticRafMap.get(target);
+  if (prevRaf !== undefined) {
+    window.cancelAnimationFrame(prevRaf);
+    magneticRafMap.delete(target);
+  }
+  target.style.transform = '';
+  target.style.removeProperty('--lg-x');
+  target.style.removeProperty('--lg-y');
 }
 
 export interface AppleGlassNodeOrbProps {
