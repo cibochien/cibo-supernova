@@ -11,8 +11,8 @@ import {
 } from '../shell-parts/liveDemoEngine';
 
 describe('liveDemoEngine', () => {
-  it('defines all 7 required scenarios with bilingual narration and valid steps', () => {
-    expect(LIVE_DEMO_SCENARIOS).toHaveLength(7);
+  it('defines all 8 required scenarios with bilingual narration and valid steps', () => {
+    expect(LIVE_DEMO_SCENARIOS).toHaveLength(8);
     for (const id of [
       'tree-add-edit',
       'heap-max-min',
@@ -21,6 +21,7 @@ describe('liveDemoEngine', () => {
       'free-tree-demo',
       'linked-list-view',
       'lcrs-convert',
+      'copy-paste-sync',
     ] as const) {
       const scenario = getLiveDemoScenario(id);
       expect(scenario).toBeDefined();

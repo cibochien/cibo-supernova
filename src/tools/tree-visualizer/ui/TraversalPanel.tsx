@@ -212,6 +212,7 @@ export function TraversalPanel({
         {activeMode === 'traversal' && classifyColors && order !== 'levelorder' ? (
           <button
             type="button"
+            data-demo-id="traversal-dynamic-focus-toggle"
             role="switch"
             aria-checked={autoFocusSubtree}
             onClick={onToggleAutoFocusSubtree}

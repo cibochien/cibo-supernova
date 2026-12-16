@@ -58,6 +58,7 @@ export function FloatingPlayPausePill({
 
   return (
     <div
+      data-demo-id="floating-play-pill"
       onPointerDown={(event) => event.stopPropagation()}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}

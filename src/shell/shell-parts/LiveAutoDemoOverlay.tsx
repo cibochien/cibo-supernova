@@ -75,6 +75,8 @@ function collapseTreeTopPanels(isSyntheticRef: { current: boolean }): void {
 
 function ensureStandardTreeView(isSyntheticRef: { current: boolean }): void {
   if (typeof document === 'undefined') return;
+  // 若畫布已處於標準樹狀圖，直接跳過避免多餘操作右側抽屜
+  if (document.querySelector('[data-demo-id="tree-canvas-root-node"]')) return;
   isSyntheticRef.current = true;
   try {
     let stdBtn = document.querySelector('[data-demo-id="view-standard-tree"]');
