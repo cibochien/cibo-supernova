@@ -500,3 +500,8 @@
     animation: none;
   }
 }
+
+/* Node hover "Hold 2s to edit" hint card: shorten display duration to 2.5s */
+.node-hold-hint-fade {
+  animation-duration: 2.5s;
+}
