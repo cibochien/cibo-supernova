@@ -71,7 +71,7 @@ export function StartupGuideModal({
       aria-modal="true"
       aria-label={isEn ? 'Welcome Guide' : '歡迎使用導覽'}
     >
-      <div className="cbs-modal-sheet-enter liquid-glass cbs-hide-scrollbar flex max-h-[90vh] w-full max-w-2xl flex-col overflow-y-auto overflow-x-clip rounded-3xl border border-slate-300/80 p-5 text-slate-900 shadow-2xl dark:border-zinc-700/80 dark:text-zinc-100 sm:p-6">
+      <div className="cbs-modal-sheet-enter liquid-glass cbs-diamond-surface cbs-hide-scrollbar flex max-h-[90vh] w-full max-w-2xl flex-col overflow-y-auto overflow-x-clip rounded-3xl border border-slate-300/80 p-5 text-slate-900 shadow-2xl dark:border-zinc-700/80 dark:text-zinc-100 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <span className="inline-flex items-center rounded-full bg-indigo-100/90 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300">
@@ -117,7 +117,7 @@ export function StartupGuideModal({
               onClose();
               onOpenManual('quickstart');
             }}
-            className="group flex flex-col items-start rounded-2xl border border-slate-300 bg-slate-50 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-indigo-500 hover:bg-white hover:shadow-md dark:border-zinc-700/80 dark:bg-zinc-900/70 dark:hover:border-indigo-400"
+            className="cbs-diamond-surface group flex flex-col items-start rounded-2xl border border-slate-300 bg-slate-50 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-indigo-500 hover:bg-white hover:shadow-md dark:border-zinc-700/80 dark:bg-zinc-900/70 dark:hover:border-indigo-400"
           >
             <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-slate-200 text-slate-900 dark:bg-zinc-100/15 dark:text-zinc-100" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -141,7 +141,7 @@ export function StartupGuideModal({
               onClose();
               onStartTour();
             }}
-            className="group flex flex-col items-start rounded-2xl border border-indigo-300 bg-indigo-50 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-indigo-500 hover:bg-indigo-100/70 hover:shadow-md dark:border-indigo-400/40 dark:bg-indigo-500/15"
+            className="cbs-diamond-surface group flex flex-col items-start rounded-2xl border border-indigo-300 bg-indigo-50 p-3.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-indigo-500 hover:bg-indigo-100/70 hover:shadow-md dark:border-indigo-400/40 dark:bg-indigo-500/15"
           >
             <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-indigo-200/80 text-indigo-800 dark:bg-indigo-400/20 dark:text-indigo-300" aria-hidden="true">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -326,7 +326,7 @@ function SpotlightTourContent({ onClose }: { readonly onClose: () => void }) {
           left: `${cardLeft}px`,
           transition: 'top 300ms cubic-bezier(0.22, 1, 0.36, 1), left 300ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
-        className="fixed w-[340px] max-w-[calc(100vw-32px)] rounded-2xl border-2 border-indigo-500/80 bg-white/95 p-4 text-zinc-900 shadow-[0_20px_50px_rgba(0,0,0,0.45),0_0_24px_rgba(129,140,248,0.35)] ring-1 ring-white/40 backdrop-blur-md dark:border-indigo-400/85 dark:bg-zinc-900/95 dark:text-zinc-100"
+        className="cbs-diamond-surface fixed w-[340px] max-w-[calc(100vw-32px)] rounded-2xl border-2 border-indigo-500/80 bg-white/95 p-4 text-zinc-900 shadow-[0_20px_50px_rgba(0,0,0,0.45),0_0_24px_rgba(129,140,248,0.35)] ring-1 ring-white/40 backdrop-blur-md dark:border-indigo-400/85 dark:bg-zinc-900/95 dark:text-zinc-100"
       >
         <div className="flex items-center justify-between gap-2">
           <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-indigo-700 dark:bg-indigo-500/25 dark:text-indigo-300">

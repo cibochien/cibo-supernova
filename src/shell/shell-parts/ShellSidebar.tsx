@@ -54,7 +54,7 @@ export function ShellSidebar({
       <aside
         data-sound-layer="shell"
         style={{ transitionTimingFunction: 'var(--ease-snappy)' }}
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] shrink-0 flex-col border-r border-slate-200 bg-white shadow-xl transition-transform duration-300 dark:border-slate-700 dark:bg-slate-900 ${
+        className={`cbs-diamond-surface fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] shrink-0 flex-col border-r border-slate-200 bg-white shadow-xl transition-transform duration-300 dark:border-slate-700 dark:bg-slate-900 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
