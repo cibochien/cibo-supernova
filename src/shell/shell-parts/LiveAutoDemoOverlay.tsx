@@ -160,7 +160,9 @@ export function LiveAutoDemoOverlay() {
     abortRef.current.timers = [];
     abortRef.current.rafs = [];
     pausedRef.current = false;
+    speedRef.current = 1;
     setPaused(false);
+    setSpeed(1);
     setDemo(null);
   }, []);
 
