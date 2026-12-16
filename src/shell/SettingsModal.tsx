@@ -14,7 +14,7 @@ const SETTINGS_TABS: ReadonlyArray<{
   readonly en: string;
 }> = [
   { id: 'appearance', zh: '外觀風格', en: 'Appearance' },
-  { id: 'interface', zh: '介面與進階', en: 'Interface' },
+  { id: 'interface', zh: '介面\n與進階', en: 'Interface' },
   { id: 'perf', zh: '效能與 Beta', en: 'Perf / Beta' },
   { id: 'changelog', zh: '更新日誌', en: 'Changelog' },
 ];
@@ -96,7 +96,7 @@ export function SettingsModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="cbs-modal-sheet-enter liquid-glass cbs-diamond-surface flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-zinc-200/80 shadow-2xl dark:border-zinc-800/80"
+        className="cbs-modal-sheet-enter liquid-glass flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-zinc-200/80 shadow-2xl dark:border-zinc-800/80"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
           <div>
@@ -126,7 +126,7 @@ export function SettingsModal({
                   key={tab.id}
                   type="button"
                   onClick={() => handleSelectSection(tab.id)}
-                  className={`relative z-10 px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                  className={`relative z-10 whitespace-pre-line px-2.5 py-1 text-[11px] leading-tight font-bold transition-colors ${
                     section === tab.id
                       ? 'text-zinc-950 dark:text-white'
                       : 'text-zinc-500 dark:text-zinc-400'

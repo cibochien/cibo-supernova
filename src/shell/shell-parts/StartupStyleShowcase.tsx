@@ -39,8 +39,8 @@ const STYLE_CARDS: readonly StyleCardMeta[] = [
   {
     id: 'apple',
     emoji: '🫧',
-    zh: 'Apple 紙白',
-    en: 'Apple Paper',
+    zh: 'Apple 玻璃',
+    en: 'Apple Glass',
     fontLabel: 'SF Pro · Rounded Glass',
     fontClass: 'font-sans tracking-[-0.01em]',
     cardClass:
@@ -164,8 +164,8 @@ export function StartupStyleShowcase() {
             </div>
             <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
               {isEn
-                ? '📐 Classic · 🫧 Apple Paper · ⌨️ Linear Geist · ⚙️ Swiss'
-                : '📐 經典 Slate · 🫧 Apple 紙白 · ⌨️ Linear 極致 · ⚙️ Swiss 工業'}
+                ? '📐 Classic · 🫧 Apple Glass · ⌨️ Linear Geist · ⚙️ Swiss'
+                : '📐 經典 Slate · 🫧 Apple 玻璃 · ⌨️ Linear 極致 · ⚙️ Swiss 工業'}
             </div>
           </div>
         </div>

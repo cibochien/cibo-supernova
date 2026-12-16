@@ -35,9 +35,9 @@ export function StructureDrawer({
 
   return (
     <aside
-      className={`cbs-diamond-surface shrink-0 overflow-hidden border-l border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 ${
+      className={`shrink-0 overflow-hidden border-l border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900 ${
         open
-          ? 'cbs-slide-in-right absolute inset-y-0 right-0 z-30 flex w-56 max-w-[85vw] flex-col shadow-xl lg:static lg:z-auto lg:w-52 lg:shadow-none'
+          ? 'cbs-diamond-surface cbs-slide-in-right absolute inset-y-0 right-0 z-30 flex w-56 max-w-[85vw] flex-col shadow-xl lg:static lg:z-auto lg:w-52 lg:shadow-none'
           : 'flex w-10 flex-col items-center py-3'
       }`}
     >

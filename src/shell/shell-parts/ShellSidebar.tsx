@@ -9,7 +9,7 @@ const SKIN_OPTIONS: ReadonlyArray<{
   readonly en: string;
 }> = [
   { id: 'default', zh: '經典 Slate', en: 'Classic' },
-  { id: 'apple', zh: 'Apple 紙白', en: 'Apple Paper' },
+  { id: 'apple', zh: 'Apple 玻璃', en: 'Apple Glass' },
   { id: 'geist', zh: 'Linear 極致', en: 'Linear Geist' },
   { id: 'swiss', zh: 'Swiss 工業', en: 'Swiss Orange' },
 ];

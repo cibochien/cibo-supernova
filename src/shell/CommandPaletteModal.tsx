@@ -67,7 +67,7 @@ export function CommandPaletteModal({
   const commands = useMemo<readonly CommandItem[]>(() => {
     const skins: ReadonlyArray<{ readonly id: UiSkin; readonly zh: string; readonly en: string }> = [
       { id: 'default', zh: '經典 Slate', en: 'Classic Slate' },
-      { id: 'apple', zh: 'Apple 紙白', en: 'Apple Paper' },
+      { id: 'apple', zh: 'Apple 玻璃', en: 'Apple Glass' },
       { id: 'geist', zh: 'Linear 極致', en: 'Linear Geist' },
       { id: 'swiss', zh: 'Swiss 工業', en: 'Swiss Orange' },
     ];

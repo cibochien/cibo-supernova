@@ -49,7 +49,7 @@ export function handleGlobalGlassLight(event: ReactPointerEvent<HTMLDivElement>)
   }
   const target = event.target;
   if (!(target instanceof Element)) return;
-  const glass = target.closest('.liquid-glass');
+  const glass = target.closest('.liquid-glass, .cbs-diamond-surface');
   if (!(glass instanceof HTMLElement)) return;
   const rect = glass.getBoundingClientRect();
   glass.style.setProperty('--lg-x', `${(event.clientX - rect.left).toFixed(1)}px`);
