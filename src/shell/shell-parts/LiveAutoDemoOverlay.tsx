@@ -127,6 +127,7 @@ export function LiveAutoDemoOverlay() {
   const pausedRef = useRef(false);
   const speedRef = useRef<LiveDemoSpeed>(1);
   const isSyntheticActionRef = useRef(false);
+  const runIdRef = useRef(0);
 
   const abortRef = useRef<{ cancelled: boolean; timers: number[]; rafs: number[] }>({
     cancelled: false,
@@ -152,6 +153,7 @@ export function LiveAutoDemoOverlay() {
   }, [dismissReturnPill]);
 
   const stopDemo = useCallback(() => {
+    runIdRef.current += 1;
     abortRef.current.cancelled = true;
     for (const id of abortRef.current.timers) window.clearTimeout(id);
     for (const id of abortRef.current.rafs) window.cancelAnimationFrame(id);
@@ -209,6 +211,7 @@ export function LiveAutoDemoOverlay() {
       collapseTreeTopPanels(isSyntheticActionRef);
       dismissReturnPill();
       stopDemo();
+      const myRunId = runIdRef.current;
       abortRef.current = { cancelled: false, timers: [], rafs: [] };
 
       // 切換至目標工具並等待懶載入與 DOM 就緒
@@ -234,7 +237,7 @@ export function LiveAutoDemoOverlay() {
       let rippleSeq = 0;
 
       for (let i = 0; i < scenario.steps.length; i += 1) {
-        if (abortRef.current.cancelled) return;
+        if (abortRef.current.cancelled || runIdRef.current !== myRunId) return;
         const step = scenario.steps[i];
         if (!step) continue;
 
@@ -450,23 +453,26 @@ export function LiveAutoDemoOverlay() {
   if (!demo) {
     if (!showReturnPill) return null;
     return (
-      <div className="pointer-events-auto fixed bottom-6 left-1/2 z-[90] flex -translate-x-1/2 items-center gap-2 rounded-full border border-indigo-300/80 bg-white/95 px-3.5 py-2 text-xs font-semibold text-slate-900 shadow-2xl backdrop-blur-md dark:border-indigo-500/50 dark:bg-slate-900/95 dark:text-slate-100">
+      <div className="cbs-modal-sheet-enter liquid-glass cbs-diamond-surface pointer-events-auto fixed bottom-6 left-1/2 z-[90] flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-indigo-300/80 px-4 py-2.5 text-xs font-semibold text-slate-900 shadow-[0_16px_42px_-12px_rgba(79,70,229,0.45)] dark:border-indigo-400/50 dark:text-slate-100">
+        <span className="hidden text-xs font-bold text-indigo-700 dark:text-indigo-300 sm:inline">
+          {isEn ? 'Demo finished!' : '✨ 演示完成！'}
+        </span>
         <button
           type="button"
           onClick={() => {
             dismissReturnPill();
             window.dispatchEvent(new CustomEvent('cbs:open-manual-guides'));
           }}
-          className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-3 py-1 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-500"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-md transition-transform duration-150 hover:scale-[1.03] hover:from-indigo-500 hover:to-violet-500 active:scale-[0.97]"
         >
-          <span>✨</span>
+          <span>📚</span>
           <span>{isEn ? 'Back to Learning Guide' : '跳回繼續學習'}</span>
         </button>
         <button
           type="button"
           onClick={dismissReturnPill}
           aria-label={isEn ? 'Close' : '關閉'}
-          className="rounded-full px-1.5 py-0.5 text-xs font-bold text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+          className="rounded-full px-2 py-1 text-xs font-bold text-slate-500 transition-colors hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
         >
           ✕
         </button>
@@ -522,9 +528,7 @@ export function LiveAutoDemoOverlay() {
         aria-hidden="true"
         style={{
           transform: `translate3d(${demo.cursor.x}px, ${demo.cursor.y}px, 0)`,
-          transition: paused
-            ? 'none'
-            : `transform ${Math.round(460 / speed)}ms cubic-bezier(0.22, 1, 0.36, 1)`,
+          transition: paused ? 'none' : 'transform 360ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
         className="pointer-events-none fixed left-0 top-0 z-[88] will-change-transform"
       >
@@ -573,7 +577,7 @@ export function LiveAutoDemoOverlay() {
       {/* 雙行即時解說膠囊（自動避開游標上下位置） */}
       <div
         data-live-demo-capsule="true"
-        className={`pointer-events-auto fixed left-1/2 z-[90] w-[min(94vw,540px)] -translate-x-1/2 rounded-2xl border px-4 py-3 shadow-2xl transition-all duration-300 ${
+        className={`pointer-events-auto fixed left-1/2 z-[90] w-[min(94vw,540px)] -translate-x-1/2 rounded-2xl border px-4 py-3 shadow-2xl transition-[transform,opacity] duration-200 ${
           capsuleOnTop ? 'top-16' : 'bottom-5'
         } ${
           lite
@@ -592,14 +596,14 @@ export function LiveAutoDemoOverlay() {
             <button
               type="button"
               onClick={togglePause}
-              className="rounded-lg border border-slate-300/80 bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+              className="min-w-[4.25rem] rounded-lg border border-slate-300/80 bg-white/80 px-2 py-0.5 text-center text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
             >
               {paused ? (isEn ? '▶ Resume' : '▶ 繼續') : isEn ? '⏸ Pause' : '⏸ 暫停'}
             </button>
             <button
               type="button"
               onClick={cycleSpeed}
-              className="rounded-lg border border-indigo-300/80 bg-indigo-50/80 px-2 py-0.5 font-mono text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-300"
+              className="min-w-[2.75rem] rounded-lg border border-indigo-300/80 bg-indigo-50/80 px-2 py-0.5 text-center font-mono text-[11px] font-bold tabular-nums text-indigo-700 transition-colors hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-300"
             >
               {speed}x
             </button>
