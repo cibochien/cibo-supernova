@@ -153,6 +153,7 @@ export function LiveAutoDemoOverlay() {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
   const [demo, setDemo] = useState<ActiveDemoState | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const [showReturnPill, setShowReturnPill] = useState(false);
   const [paused, setPaused] = useState(false);
   const returnPillTimerRef = useRef<number | null>(null);
@@ -201,6 +202,7 @@ export function LiveAutoDemoOverlay() {
     speedRef.current = 1;
     setPaused(false);
     setSpeed(1);
+    setPreparing(false);
     setDemo(null);
   }, []);
 
@@ -251,6 +253,7 @@ export function LiveAutoDemoOverlay() {
       collapseTreeTopPanels(isSyntheticActionRef);
       dismissReturnPill();
       stopDemo();
+      setPreparing(true);
       const myRunId = runIdRef.current;
       abortRef.current = { cancelled: false, timers: [], rafs: [] };
 
@@ -287,6 +290,7 @@ export function LiveAutoDemoOverlay() {
       // 讓標準樹狀圖與自由一般樹等所有畫布在演示前自動置中對齊
       fitActiveCanvasesToCenter(isSyntheticActionRef);
       if (!(await sleep(120))) return;
+      setPreparing(false);
 
       const initX = Math.round(window.innerWidth * 0.5);
       const initY = Math.round(window.innerHeight * 0.5);
@@ -508,6 +512,17 @@ export function LiveAutoDemoOverlay() {
   }, [demo, stopDemo]);
 
   if (!demo) {
+    if (preparing) {
+      return (
+        <div
+          aria-live="polite"
+          className="cbs-modal-sheet-enter pointer-events-none fixed left-1/2 top-1/2 z-[90] flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-2xl border border-indigo-300/75 bg-white/92 px-4 py-2.5 text-xs font-bold text-indigo-700 shadow-2xl backdrop-blur-md dark:border-indigo-400/50 dark:bg-slate-900/92 dark:text-indigo-200"
+        >
+          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
+          <span>{isEn ? 'Preparing demo canvas…' : '正在準備演示畫面…'}</span>
+        </div>
+      );
+    }
     if (!showReturnPill) return null;
     return (
       <button
