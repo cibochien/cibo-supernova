@@ -34,6 +34,8 @@ export interface LiveDemoStep {
   readonly selector: string;
   readonly action: LiveDemoActionKind;
   readonly optional?: boolean;
+  /** 若此選擇器已存在於 DOM，代表目標面板已展開，跳過點擊避免 toggle 反關 */
+  readonly ensureOpenPanelSelector?: string;
   readonly value?: string;
   readonly holdMs?: number;
   readonly delayAfterMs: number;
@@ -50,22 +52,26 @@ export interface LiveDemoScenario {
   readonly badgeZh: string;
   readonly badgeEn: string;
   readonly toolId: string;
+  /** 若為 true，演示開始前自動確保畫布位於「標準樹狀圖」視圖 */
+  readonly ensureStandardTreeView?: boolean;
   readonly steps: readonly LiveDemoStep[];
 }
 
 export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
   {
     id: 'tree-add-edit',
-    labelZh: '劇本 1｜樹狀圖新增與改值',
-    labelEn: 'Demo 1 · Tree Insert & Edit',
-    badgeZh: '~18 秒',
-    badgeEn: '~18s',
+    labelZh: '劇本 1｜BST 樹狀圖新增、搜尋與改值',
+    labelEn: 'Demo 1 · BST Insert, Search & Edit',
+    badgeZh: '~24 秒',
+    badgeEn: '~24s',
     toolId: 'tree-visualizer',
+    ensureStandardTreeView: true,
     steps: [
       {
         id: 'prep-open-input',
         selector: '[data-demo-id="tree-tab-input"]',
         action: 'click',
+        ensureOpenPanelSelector: '#tree-input-textarea',
         delayAfterMs: 650,
         doingZh: '開啟「1. 建立樹」準備標準數字 BST',
         doingEn: 'Opening "1. Build Tree" to prepare a valid numeric BST',
@@ -97,6 +103,7 @@ export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
         id: 'open-mutate-tab',
         selector: '[data-demo-id="tree-tab-mutate"]',
         action: 'click',
+        ensureOpenPanelSelector: '[data-demo-id="mutate-value-input"]',
         delayAfterMs: 900,
         doingZh: '切換至「3. BST / 堆積」動態增刪面板',
         doingEn: 'Switching to the "3. BST / Heap" mutation panel',
@@ -156,6 +163,38 @@ export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
         purposeEn: 'Smaller values branch leftward while preserving BST order',
       },
       {
+        id: 'open-search-tab',
+        selector: '[data-demo-id="tree-tab-animate"]',
+        action: 'click',
+        ensureOpenPanelSelector: '[data-demo-id="traversal-search-input"]',
+        delayAfterMs: 800,
+        doingZh: '切換至「2. 走訪與搜尋」面板',
+        doingEn: 'Switching to "2. Traversal & Search" panel',
+        purposeZh: '準備演示 BST 比較搜尋如何高速定位剛插入的節點',
+        purposeEn: 'Prepares to demonstrate BST search locating the inserted node',
+      },
+      {
+        id: 'type-bst-search',
+        selector: '[data-demo-id="traversal-search-input"]',
+        action: 'type',
+        value: '42',
+        delayAfterMs: 800,
+        doingZh: '在搜尋框輸入剛新增的目標值「42」',
+        doingEn: 'Typing target value "42" into the search box',
+        purposeZh: '透過 BST 左小右大規則逐層剪枝，以 O(log n) 效率搜尋',
+        purposeEn: 'Uses BST left < root < right pruning for O(log n) lookup',
+      },
+      {
+        id: 'submit-bst-search',
+        selector: '[data-demo-id="traversal-search-submit"]',
+        action: 'click',
+        delayAfterMs: 2400,
+        doingZh: '點擊「搜尋」觀察 BST 比較路徑與命中高亮',
+        doingEn: 'Clicking "Search" to watch BST comparison path and hit highlight',
+        purposeZh: '清楚呈現每一步大小比較方向，最終精準命中節點 42',
+        purposeEn: 'Highlights each comparison step until node 42 is matched',
+      },
+      {
         id: 'long-press-root',
         selector: '[data-demo-id="tree-canvas-root-node"]',
         action: 'long-press',
@@ -196,11 +235,13 @@ export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
     badgeZh: '~17 秒',
     badgeEn: '~17s',
     toolId: 'tree-visualizer',
+    ensureStandardTreeView: true,
     steps: [
       {
         id: 'open-mutate-heap',
         selector: '[data-demo-id="tree-tab-mutate"]',
         action: 'click',
+        ensureOpenPanelSelector: '[data-demo-id="mutate-value-input"]',
         delayAfterMs: 850,
         doingZh: '開啟「3. BST / 堆積」操作面板',
         doingEn: 'Opening the "3. BST / Heap" panel',
@@ -277,11 +318,13 @@ export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
     badgeZh: '~15 秒',
     badgeEn: '~15s',
     toolId: 'tree-visualizer',
+    ensureStandardTreeView: true,
     steps: [
       {
         id: 'open-animate-tab',
         selector: '[data-demo-id="tree-tab-animate"]',
         action: 'click',
+        ensureOpenPanelSelector: '[data-demo-id="traversal-nlr-toggle"]',
         delayAfterMs: 900,
         doingZh: '切換至「2. 動畫走訪」控制面板',
         doingEn: 'Switching to the "2. Animate Traversal" panel',
@@ -327,11 +370,13 @@ export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
     badgeZh: '~12 秒',
     badgeEn: '~12s',
     toolId: 'tree-visualizer',
+    ensureStandardTreeView: true,
     steps: [
       {
         id: 'build-open-input',
         selector: '[data-demo-id="tree-tab-input"]',
         action: 'click',
+        ensureOpenPanelSelector: '#tree-input-textarea',
         delayAfterMs: 850,
         doingZh: '展開「1. 建立樹」輸入面板',
         doingEn: 'Opening the "1. Build Tree" input panel',

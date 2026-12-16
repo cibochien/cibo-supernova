@@ -73,6 +73,26 @@ function collapseTreeTopPanels(isSyntheticRef: { current: boolean }): void {
   }
 }
 
+function ensureStandardTreeView(isSyntheticRef: { current: boolean }): void {
+  if (typeof document === 'undefined') return;
+  isSyntheticRef.current = true;
+  try {
+    let stdBtn = document.querySelector('[data-demo-id="view-standard-tree"]');
+    if (!stdBtn) {
+      const expandBtn = document.querySelector('[data-demo-id="structure-drawer-expand"]');
+      if (expandBtn instanceof HTMLElement) {
+        expandBtn.click();
+        stdBtn = document.querySelector('[data-demo-id="view-standard-tree"]');
+      }
+    }
+    if (stdBtn instanceof HTMLElement) {
+      stdBtn.click();
+    }
+  } finally {
+    isSyntheticRef.current = false;
+  }
+}
+
 export function LiveAutoDemoOverlay() {
   const { locale } = usePreferences();
   const isEn = locale === 'en';
@@ -153,11 +173,17 @@ export function LiveAutoDemoOverlay() {
       stopDemo();
       abortRef.current = { cancelled: false, timers: [], rafs: [] };
 
-      // 切換至目標工具並等待 DOM 就緒
+      // 切換至目標工具並等待懶載入與 DOM 就緒
       window.dispatchEvent(
         new CustomEvent('cbs:select-tool', { detail: { toolId: scenario.toolId } }),
       );
-      if (!(await sleep(320))) return;
+      if (!(await sleep(360))) return;
+
+      // 若劇本需要標準樹狀圖視圖，自動切回標準樹狀圖（避免停在 LCRS / 鏈結串列導致面板停用或出錯）
+      if (scenario.ensureStandardTreeView) {
+        ensureStandardTreeView(isSyntheticActionRef);
+        if (!(await sleep(220))) return;
+      }
 
       // 演示開始前先收合上方功能面板，避免 toggle 誤關導致找不到目標元素
       collapseTreeTopPanels(isSyntheticActionRef);
@@ -172,10 +198,17 @@ export function LiveAutoDemoOverlay() {
         const step = scenario.steps[i];
         if (!step) continue;
 
+        // 若此步驟是展開面板且目標面板已展開，直接跳過避免 toggle 反關
+        if (step.ensureOpenPanelSelector && document.querySelector(step.ensureOpenPanelSelector)) {
+          continue;
+        }
+
         let targetEl = document.querySelector(step.selector);
         if (!targetEl && !step.optional) {
-          if (!(await sleep(320))) return;
-          targetEl = document.querySelector(step.selector);
+          for (let retry = 0; retry < 5 && !targetEl; retry += 1) {
+            if (!(await sleep(260))) return;
+            targetEl = document.querySelector(step.selector);
+          }
         }
         if (!targetEl || abortRef.current.cancelled) continue;
 

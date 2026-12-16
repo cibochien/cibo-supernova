@@ -241,6 +241,7 @@ export function TraversalPanel({
         >
           <input
             type="text"
+            data-demo-id="traversal-search-input"
             value={searchQuery}
             onChange={(event) => onSearchQueryChange(event.target.value)}
             placeholder={isEn ? 'Search value...' : '搜尋節點值...'}
@@ -260,6 +261,7 @@ export function TraversalPanel({
           </select>
           <button
             type="submit"
+            data-demo-id="traversal-search-submit"
             disabled={searchQuery.trim().length === 0}
             className="btn-craft-linear rounded-md border border-zinc-900 bg-zinc-900 px-2.5 py-0.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950"
           >
