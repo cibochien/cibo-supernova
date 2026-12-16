@@ -362,7 +362,6 @@
  * Uses border-box radial-gradient tracking --lg-x / --lg-y (zero pseudo-elements,
  * zero position override, zero scroll-drift on overflow-y:auto containers).
  * ========================================================================== */
-:root[data-skin='apple'][data-perf-mode='full'] .liquid-glass-btn,
 :root[data-skin='apple'][data-perf-mode='full'] [data-tour-id='view-switcher'],
 :root[data-skin='apple'][data-perf-mode='full'] .cbs-diamond-surface {
   border-style: solid;
@@ -391,7 +390,6 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.88);
 }
 
-:root[data-skin='apple'][data-perf-mode='full'].dark .liquid-glass-btn,
 :root[data-skin='apple'][data-perf-mode='full'].dark [data-tour-id='view-switcher'],
 :root[data-skin='apple'][data-perf-mode='full'].dark .cbs-diamond-surface {
   border-style: solid;
@@ -418,10 +416,13 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
-/* Apple Theme: hide outer frame on secondary liquid-glass buttons until hover/focus-visible (zero layout shift) */
+/* Apple Theme: keep secondary liquid-glass buttons flush inside capsules until hover/focus-visible */
 :root[data-skin='apple'] .liquid-glass-btn:not(.cbs-diamond-surface) {
+  border-style: solid;
+  border-width: 1px;
   border-color: transparent;
-  background-clip: padding-box;
+  background-color: transparent;
+  background-image: none;
   box-shadow: none;
   transition:
     border-color 180ms ease,
@@ -432,19 +433,19 @@
 :root[data-skin='apple'] .liquid-glass-btn:not(.cbs-diamond-surface):hover,
 :root[data-skin='apple'] .liquid-glass-btn:not(.cbs-diamond-surface):focus-visible {
   border-color: rgba(148, 163, 184, 0.52);
-  background-clip: padding-box, border-box;
+  background-color: rgba(255, 255, 255, 0.72);
   box-shadow:
     0 6px 16px -8px rgba(15, 23, 42, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 :root[data-skin='apple'].dark .liquid-glass-btn:not(.cbs-diamond-surface):hover,
 :root[data-skin='apple'].dark .liquid-glass-btn:not(.cbs-diamond-surface):focus-visible {
   border-color: rgba(148, 163, 184, 0.42);
-  background-clip: padding-box, border-box;
+  background-color: rgba(30, 41, 59, 0.76);
   box-shadow:
     0 8px 18px -8px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
 /* Hide scrollbars visually while preserving vertical scroll on small viewports */
