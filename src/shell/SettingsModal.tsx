@@ -4,8 +4,9 @@ import { usePreferences } from './preferences';
 import { RELEASE_NOTES } from './releaseNotes';
 import { SettingsAppearanceSection } from './shell-parts/SettingsAppearanceSection';
 import { SettingsBrandFooter } from './shell-parts/SettingsBrandFooter';
+import { SettingsPerformanceBetaSection } from './shell-parts/SettingsPerformanceBetaSection';
 
-type SettingsTab = 'appearance' | 'interface' | 'changelog';
+export type SettingsTab = 'appearance' | 'interface' | 'perf' | 'changelog';
 
 const SETTINGS_TABS: ReadonlyArray<{
   readonly id: SettingsTab;
@@ -14,12 +15,14 @@ const SETTINGS_TABS: ReadonlyArray<{
 }> = [
   { id: 'appearance', zh: '外觀風格', en: 'Appearance' },
   { id: 'interface', zh: '介面與進階', en: 'Interface' },
+  { id: 'perf', zh: '效能與 Beta', en: 'Perf / Beta' },
   { id: 'changelog', zh: '更新日誌', en: 'Changelog' },
 ];
 
 interface SettingsModalProps {
   readonly open: boolean;
   readonly onClose: () => void;
+  readonly initialSection?: SettingsTab;
   readonly onOpenButtonLab: () => void;
   readonly onOpenNodeLab: () => void;
   readonly onOpenThemeLab: () => void;
@@ -33,6 +36,7 @@ interface SettingsModalProps {
 export function SettingsModal({
   open,
   onClose,
+  initialSection = 'appearance',
   onOpenButtonLab,
   onOpenNodeLab,
   onOpenThemeLab,
@@ -52,7 +56,7 @@ export function SettingsModal({
     setShowOnboardingOnStartup,
   } = usePreferences();
   const isEn = locale === 'en';
-  const [section, setSection] = useState<SettingsTab>('appearance');
+  const [section, setSection] = useState<SettingsTab>(initialSection);
 
   useEffect(() => {
     if (!open) return;
@@ -95,11 +99,11 @@ export function SettingsModal({
           <div className="flex items-center gap-2">
             <div
               data-sound-layer="tab"
-              className="relative inline-grid grid-cols-3 rounded-lg bg-zinc-200/80 p-0.5 dark:bg-zinc-800"
+              className="relative inline-grid grid-cols-4 rounded-lg bg-zinc-200/80 p-0.5 dark:bg-zinc-800"
             >
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-0.5 left-0.5 top-0.5 w-[calc((100%-4px)/3)] rounded-md bg-white shadow-xs dark:bg-zinc-700"
+                className="pointer-events-none absolute bottom-0.5 left-0.5 top-0.5 w-[calc((100%-4px)/4)] rounded-md bg-white shadow-xs dark:bg-zinc-700"
                 style={{
                   transform: `translateX(${Math.max(0, activeIdx) * 100}%)`,
                   transition: 'transform 280ms var(--ease-spring)',
@@ -134,6 +138,8 @@ export function SettingsModal({
           {section === 'appearance' ? (
             <SettingsAppearanceSection onToggleThemeWithCurtain={onToggleThemeWithCurtain} />
           ) : null}
+
+          {section === 'perf' ? <SettingsPerformanceBetaSection /> : null}
 
           {section === 'interface' ? (
             <div className="space-y-3.5">

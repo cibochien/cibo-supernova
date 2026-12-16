@@ -14,15 +14,17 @@ export const RELEASE_NOTES: readonly ReleaseLogEntry[] = [
   {
     version: '0.7.3',
     date: '2026-12-16',
-    titleZh: 'CSS 去污染清理 × 雙軌防污染守門與死碼棘輪',
-    titleEn: 'CSS & Orphan Cleanup · Dual-Track Audit Guardrail & Deadcode Gate',
+    titleZh: '混合菲涅爾液態玻璃 × 效能與 Beta 開關 × 主包瘦身 37%',
+    titleEn: 'Hybrid Fresnel Liquid Glass · Perf/Beta Flags · 37% Bundle Slimming',
     highlightsZh: [
-      '清理孤兒檔（CanvasExportPill.tsx、exportSvg.ts），修正手機端頂欄膠囊按鈕變形與玻璃模糊鎖死，補齊安裝中心深色模式樣式與 SW 單次註冊。',
-      '導入雙軌防污染守門（audit-ratchet + knip）並對接發版總驗證閘門 audit:deep 與自動優化守門，鎖死 CSS 債務與版號一致性。',
+      '系統設定新增「效能與 Beta」分頁（auto / lite / full 效能模式與菲涅爾邊角折射 Beta 實驗，自動保護舊機與 Safari/WKWebView）。',
+      '全站 Apple 圓形節點升級為滑鼠移入才顯現的不規則曲面柔光帶、強化菲涅爾雙色散折射環與加深外圈水波紋；開發者實驗室返回設定精準回到原分頁。',
+      '11 個非首屏大型 Modal 導入 React.lazy() 動態分包，主 Chunk 由 759 kB 壓降至 478 kB（-37.1%）；同步完成 CSS 去污染與雙軌防污染守門。',
     ],
     highlightsEn: [
-      'Removed orphan files, fixed mobile topbar pill distortion and blur lock, completed InstallCenter dark styles, and guarded SW load registration with { once: true }.',
-      'Added dual-track audit ratchet and Knip deadcode gate integrated with audit:deep and autofix verification to lock CSS debt and version consistency.',
+      'Added Perf / Beta tab in Settings (auto / lite / full performance modes and Chromium-guarded Fresnel edge refraction Beta).',
+      'Upgraded Apple circular glass nodes with hover-only organic specular bands, vivid Fresnel refraction rims, and bolder ripples; Lab back buttons now return to the Interface tab.',
+      'Code-split 11 heavy non-first-paint modals with React.lazy(), cutting the main bundle from 759 kB to 478 kB (-37.1%), alongside CSS decontamination and dual-track audit guardrails.',
     ],
   },
   {

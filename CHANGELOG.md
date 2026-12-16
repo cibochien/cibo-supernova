@@ -7,7 +7,13 @@
 ## [0.7.3] - 2026-12-16
 
 ### Added
+- **效能相容開關與 Beta 實驗計畫（`featureFlags.ts`）**：於系統設定新增「效能與 Beta」分頁，支援 `auto / lite / full` 效能模式（自動偵測系統減少動態／透明度降級 `lite`）與 `fresnelEdgeRefraction` Beta 實驗開關（含 Chromium 跨引擎防呆與 Safari/WKWebView 自動降級）。
+- **混合菲涅爾液態玻璃與曲面高光**：於 `modal-surface.css` 實作三層漸進增強液態玻璃（`lite` 無模糊高對比、標準雙層菲涅爾高光、Beta 靜態 SVG 位移折射）；全站 Apple 圓形節點升級為滑鼠移入才顯現的不規則曲面柔光帶、強化菲涅爾雙色散折射環與加深外圈水波紋（零資料結構污染、0 新增 `!important`）。
 - **雙軌防污染守門與死碼掃描（`scripts/audit-ratchet.mjs` / `knip.json`）**：建立 `.cbs-audit-baseline.json` 棘輪鎖死 `src/index.css` 行數上限（2,256 行）、無 `@layer` 之 `!important` 上限（68 條）、P0 零容忍與四檔版號對齊；對接 `npm run audit:deep` 與 `scripts/verify-autofix.mjs`。
+
+### Changed
+- **主 Bundle 載入瘦身（759 kB → 478 kB，-37.1%）**：將 11 個非首屏大型 Modal（`SettingsModal`、`HelpManualModal`、`ArchitectureInspectorModal`、`TreePerfSandboxModal` 等）改為 `React.lazy()` + `Suspense` 動態分包，徹底消除 Rollup 500 kB 警告。
+- **開發者沙盒體驗升級**：所有開發者實驗室「← 返回設定」精準回到「介面與進階」分頁；`NodeLabModal` 新增 `112×112` 單顆放大特寫與高光／波紋即時對照開關。
 
 ### Fixed
 - **CSS 去污染與孤兒檔清理**：移除未使用的 `CanvasExportPill.tsx` 與 `exportSvg.ts`；修正手機端 `mobile-optimize.css` 頂欄膠囊小鈕變形與玻璃模糊度鎖死；移除 `modal-surface.css` 遮罩 `!important`（改用 `:where(...)`）；補齊 `InstallCenterModal.tsx` 顯式 `dark:*`；`main.tsx` SW 註冊補 `{ once: true }`。

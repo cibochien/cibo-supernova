@@ -1,5 +1,19 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import {
+  DEFAULT_PERF_MODE,
+  detectSvgBackdropFilterSupport,
+  getDefaultBetaFlags,
+  readStoredBetaFlags,
+  readStoredPerfMode,
+  resolveEffectivePerfTier,
+  writeStoredBetaFlags,
+  writeStoredPerfMode,
+  type BetaFeatureId,
+  type BetaFlagsState,
+  type PerfMode,
+  type ResolvedPerfTier,
+} from './featureFlags';
 import type { Locale, Theme } from './i18n';
 
 export type UiSkin = 'default' | 'apple' | 'geist' | 'swiss';
@@ -114,6 +128,10 @@ interface PreferencesContextValue {
   readonly glassDepth: number;
   readonly glassStyle: GlassStyle;
   readonly showOnboardingOnStartup: boolean;
+  readonly perfMode: PerfMode;
+  readonly effectivePerfTier: ResolvedPerfTier;
+  readonly betaFlags: BetaFlagsState;
+  readonly svgBackdropSupported: boolean;
   readonly toggleTheme: () => void;
   readonly toggleLocale: () => void;
   readonly toggleBeginnerHints: () => void;
@@ -123,6 +141,9 @@ interface PreferencesContextValue {
   readonly setGlassDepth: (depth: number) => void;
   readonly setGlassStyle: (style: GlassStyle) => void;
   readonly setShowOnboardingOnStartup: (show: boolean) => void;
+  readonly setPerfMode: (mode: PerfMode) => void;
+  readonly setBetaFeature: (id: BetaFeatureId, enabled: boolean) => void;
+  readonly resetBetaFeatures: () => void;
   readonly pulseHelpButton: () => void;
 }
 
@@ -136,6 +157,10 @@ const PreferencesContext = createContext<PreferencesContextValue>({
   glassDepth: DEFAULT_GLASS_DEPTH,
   glassStyle: DEFAULT_GLASS_STYLE,
   showOnboardingOnStartup: true,
+  perfMode: DEFAULT_PERF_MODE,
+  effectivePerfTier: 'standard',
+  betaFlags: getDefaultBetaFlags(),
+  svgBackdropSupported: false,
   toggleTheme: () => {},
   toggleLocale: () => {},
   toggleBeginnerHints: () => {},
@@ -145,6 +170,9 @@ const PreferencesContext = createContext<PreferencesContextValue>({
   setGlassDepth: () => {},
   setGlassStyle: () => {},
   setShowOnboardingOnStartup: () => {},
+  setPerfMode: () => {},
+  setBetaFeature: () => {},
+  resetBetaFeatures: () => {},
   pulseHelpButton: () => {},
 });
 
@@ -159,6 +187,20 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
   const [showOnboardingOnStartup, setShowOnboardingOnStartup] = useState<boolean>(() =>
     readStoredOnboardingOnStartup(),
   );
+  const [perfMode, setPerfMode] = useState<PerfMode>(() => readStoredPerfMode());
+  const [betaFlags, setBetaFlags] = useState<BetaFlagsState>(() => readStoredBetaFlags());
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false,
+  );
+  const [reducedTransparency, setReducedTransparency] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-transparency: reduce)').matches
+      : false,
+  );
+  const svgBackdropSupported = useMemo(() => detectSvgBackdropFilterSupport(), []);
+  const effectivePerfTier = resolveEffectivePerfTier(perfMode, reducedMotion, reducedTransparency);
   const [helpButtonPulse, setHelpButtonPulse] = useState<boolean>(false);
   const helpPulseTimerRef = useRef<number | null>(null);
 
@@ -263,6 +305,44 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
     }
   }, [showOnboardingOnStartup]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const motionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const transparencyMq = window.matchMedia('(prefers-reduced-transparency: reduce)');
+    const sync = () => {
+      setReducedMotion(motionMq.matches);
+      setReducedTransparency(transparencyMq.matches);
+    };
+    motionMq.addEventListener?.('change', sync);
+    transparencyMq.addEventListener?.('change', sync);
+    return () => {
+      motionMq.removeEventListener?.('change', sync);
+      transparencyMq.removeEventListener?.('change', sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.perfMode = effectivePerfTier;
+    writeStoredPerfMode(perfMode);
+  }, [perfMode, effectivePerfTier]);
+
+  useEffect(() => {
+    const active =
+      effectivePerfTier !== 'lite' &&
+      betaFlags.fresnelEdgeRefraction &&
+      svgBackdropSupported;
+    document.documentElement.dataset.fresnelRefraction = active ? 'on' : 'off';
+    writeStoredBetaFlags(betaFlags);
+  }, [betaFlags, effectivePerfTier, svgBackdropSupported]);
+
+  const setBetaFeature = useCallback((id: BetaFeatureId, enabled: boolean) => {
+    setBetaFlags((prev) => ({ ...prev, [id]: enabled }));
+  }, []);
+
+  const resetBetaFeatures = useCallback(() => {
+    setBetaFlags(getDefaultBetaFlags());
+  }, []);
+
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   const toggleLocale = () => setLocale((prev) => (prev === 'zh-TW' ? 'en' : 'zh-TW'));
   const toggleBeginnerHints = () => setBeginnerHints((prev) => !prev);
@@ -280,6 +360,10 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
         glassDepth,
         glassStyle,
         showOnboardingOnStartup,
+        perfMode,
+        effectivePerfTier,
+        betaFlags,
+        svgBackdropSupported,
         toggleTheme,
         toggleLocale,
         toggleBeginnerHints,
@@ -289,6 +373,9 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
         setGlassDepth,
         setGlassStyle,
         setShowOnboardingOnStartup,
+        setPerfMode,
+        setBetaFeature,
+        resetBetaFeatures,
         pulseHelpButton,
       }}
     >
@@ -299,4 +386,11 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
 
 export function usePreferences(): PreferencesContextValue {
   return useContext(PreferencesContext);
+}
+
+export function useBetaFeature(id: BetaFeatureId): boolean {
+  const { betaFlags, effectivePerfTier, svgBackdropSupported } = usePreferences();
+  if (effectivePerfTier === 'lite') return false;
+  if (id === 'fresnelEdgeRefraction' && !svgBackdropSupported) return false;
+  return betaFlags[id];
 }

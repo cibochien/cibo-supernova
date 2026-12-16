@@ -80,9 +80,16 @@ export function AppleGlassNodeOrb({
         onPointerLeave={resetMagnetic}
         onPointerUp={resetMagnetic}
         onPointerCancel={resetMagnetic}
-        className={`apple-glass-node ${isRect ? 'apple-glass-node-rect' : ''} h-full w-full ${roundedClass} transition-transform duration-200 ease-[var(--ease-spring)]`}
+        className={`apple-glass-node ${isRect ? 'apple-glass-node-rect' : 'apple-glass-orb-enhanced relative'} h-full w-full ${roundedClass} transition-transform duration-200 ease-[var(--ease-spring)]`}
         style={accentStyle}
-      />
+      >
+        {!isRect ? (
+          <>
+            <span aria-hidden="true" className="apple-glass-orb-specular" />
+            <span aria-hidden="true" className="apple-glass-orb-fresnel" />
+          </>
+        ) : null}
+      </div>
     </foreignObject>
   );
 }
@@ -146,11 +153,11 @@ export function AppleLiquidRipple({
       <div className="relative h-full w-full">
         <span
           aria-hidden="true"
-          className="node-liquid-ripple border-[1.8px] border-amber-500/65 dark:border-amber-400/55"
+          className="node-liquid-ripple apple-liquid-ripple-vivid border-[2.6px] border-orange-600/95 dark:border-amber-400/95"
         />
         <span
           aria-hidden="true"
-          className="node-liquid-ripple node-liquid-ripple-delay border-[1.5px] border-orange-500/50 dark:border-orange-300/45"
+          className="node-liquid-ripple node-liquid-ripple-delay apple-liquid-ripple-vivid-sub border-2 border-amber-600/85 dark:border-orange-300/85"
         />
       </div>
     </foreignObject>

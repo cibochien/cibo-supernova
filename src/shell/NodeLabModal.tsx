@@ -38,7 +38,10 @@ export function NodeLabModal({ open, onClose, onBackToSettings }: NodeLabModalPr
 
   const [glassMode, setGlassMode] = useState<boolean>(true);
   const [greenRing, setGreenRing] = useState<boolean>(true);
+  const [enhancedHighlight, setEnhancedHighlight] = useState<boolean>(true);
+  const [vividRipple, setVividRipple] = useState<boolean>(true);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [heroHovered, setHeroHovered] = useState<boolean>(false);
   const [activeId, setActiveId] = useState<string | null>('n1');
   const [lastTriggered, setLastTriggered] = useState<string | null>(null);
   const longPress = useLongPressEdit();
@@ -122,6 +125,46 @@ export function NodeLabModal({ open, onClose, onBackToSettings }: NodeLabModalPr
               type="button"
               onClick={() => {
                 playUiClick();
+                setEnhancedHighlight((v) => !v);
+              }}
+              className={`rounded-lg border px-2.5 py-1 font-semibold transition ${
+                enhancedHighlight
+                  ? 'border-sky-500/70 bg-sky-500/15 text-sky-700 dark:border-sky-400/60 dark:text-sky-300'
+                  : 'border-zinc-300 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
+              }`}
+            >
+              {enhancedHighlight
+                ? isEn
+                  ? 'Specular: Boosted'
+                  : '節點高光：強化版'
+                : isEn
+                  ? 'Specular: Current'
+                  : '節點高光：現行版'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playUiClick();
+                setVividRipple((v) => !v);
+              }}
+              className={`rounded-lg border px-2.5 py-1 font-semibold transition ${
+                vividRipple
+                  ? 'border-amber-500/70 bg-amber-500/15 text-amber-700 dark:border-amber-400/60 dark:text-amber-300'
+                  : 'border-zinc-300 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'
+              }`}
+            >
+              {vividRipple
+                ? isEn
+                  ? 'Ripple: Vivid'
+                  : '外圈波紋：強化版'
+                : isEn
+                  ? 'Ripple: Current'
+                  : '外圈波紋：現行版'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                playUiClick();
                 setGreenRing((v) => !v);
               }}
               className={`rounded-lg border px-2.5 py-1 font-semibold transition ${
@@ -144,7 +187,129 @@ export function NodeLabModal({ open, onClose, onBackToSettings }: NodeLabModalPr
           </span>
         </div>
 
-        <div className="p-4">
+        <div className="overflow-y-auto p-4 space-y-3">
+          {/* 單顆大節點特寫展示區（112×112 px，高對比幾何底紋，放大檢視菲涅爾透鏡與滑鼠跟隨高光） */}
+          <div
+            className="relative flex h-44 w-full items-center justify-center overflow-hidden rounded-2xl border border-zinc-200/80 shadow-inner dark:border-zinc-700/80"
+            style={{
+              backgroundColor: isDark ? '#090f1e' : '#eef2f9',
+              backgroundImage: isDark
+                ? 'repeating-linear-gradient(135deg, rgba(56,189,248,0.18) 0 10px, transparent 10px 24px), radial-gradient(circle at 32% 45%, rgba(244,114,182,0.34), transparent 46%), radial-gradient(circle at 68% 55%, rgba(56,189,248,0.34), transparent 46%)'
+                : 'repeating-linear-gradient(135deg, rgba(59,130,246,0.16) 0 10px, transparent 10px 24px), radial-gradient(circle at 32% 45%, rgba(244,114,182,0.26), transparent 46%), radial-gradient(circle at 68% 55%, rgba(14,165,233,0.26), transparent 46%)',
+            }}
+          >
+            <span className="pointer-events-none absolute left-3 top-2.5 rounded-full bg-zinc-900/65 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-white backdrop-blur-xs">
+              {isEn ? 'Macro Lens Preview (Hover to reveal highlight)' : '單顆放大特寫（滑鼠移入才顯現跟隨高光）'}
+            </span>
+            <div className="relative flex items-center justify-center">
+              {heroHovered ? (
+                <>
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: '112px',
+                      height: '112px',
+                      boxShadow: vividRipple
+                        ? isDark
+                          ? '0 0 22px rgba(249, 115, 22, 0.82), inset 0 0 10px rgba(251, 191, 36, 0.45)'
+                          : '0 0 22px rgba(234, 88, 12, 0.72), inset 0 0 8px rgba(249, 115, 22, 0.35)'
+                        : undefined,
+                    }}
+                    className={`node-liquid-ripple ${
+                      vividRipple
+                        ? 'border-[3px] border-orange-600/95 dark:border-amber-400/95'
+                        : 'border-2 border-amber-500/65 dark:border-amber-400/55'
+                    }`}
+                  />
+                  <span
+                    aria-hidden="true"
+                    style={{ width: '112px', height: '112px' }}
+                    className={`node-liquid-ripple node-liquid-ripple-delay ${
+                      vividRipple
+                        ? 'border-2 border-amber-600/85 dark:border-orange-300/85'
+                        : 'border border-orange-500/45 dark:border-orange-300/40'
+                    }`}
+                  />
+                </>
+              ) : null}
+              <button
+                type="button"
+                onPointerEnter={() => setHeroHovered(true)}
+                onPointerLeave={(e) => {
+                  e.currentTarget.style.transform = '';
+                  e.currentTarget.style.removeProperty('--lg-x');
+                  e.currentTarget.style.removeProperty('--lg-y');
+                  setHeroHovered(false);
+                }}
+                onPointerMove={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  if (rect.width > 0 && rect.height > 0) {
+                    const relX = e.clientX - rect.left;
+                    const relY = e.clientY - rect.top;
+                    const mx = (relX / rect.width - 0.5) * 14;
+                    const my = (relY / rect.height - 0.5) * 14;
+                    e.currentTarget.style.setProperty('--lg-x', `${relX.toFixed(1)}px`);
+                    e.currentTarget.style.setProperty('--lg-y', `${relY.toFixed(1)}px`);
+                    e.currentTarget.style.transform = `translate3d(${mx.toFixed(1)}px, ${my.toFixed(1)}px, 0) scale(1.03)`;
+                  }
+                }}
+                style={{
+                  borderColor: heroHovered
+                    ? isDark
+                      ? '#fb923c'
+                      : '#ea580c'
+                    : isDark
+                      ? 'rgba(226,232,240,0.58)'
+                      : 'rgba(51,65,85,0.58)',
+                  borderWidth: '2.5px',
+                  backdropFilter: 'blur(9px) saturate(1.85) contrast(1.12)',
+                  WebkitBackdropFilter: 'blur(9px) saturate(1.85) contrast(1.12)',
+                  boxShadow: isDark
+                    ? '0 20px 44px -10px rgba(0,0,0,0.78), inset 0 2px 4px rgba(255,255,255,0.72), inset 0 -6px 12px rgba(0,0,0,0.5), inset 4px 0 10px rgba(56,189,248,0.42), inset -4px 0 10px rgba(244,114,182,0.36)'
+                    : '0 20px 42px -12px rgba(15,23,42,0.34), inset 0 2px 4px rgba(255,255,255,0.98), inset 0 -6px 12px rgba(15,23,42,0.24), inset 4px 0 10px rgba(14,165,233,0.38), inset -4px 0 10px rgba(236,72,153,0.28)',
+                }}
+                className={`apple-glass-node relative flex h-28 w-28 select-none items-center justify-center rounded-full text-2xl font-extrabold transition-transform duration-200 ease-[var(--ease-spring)] touch-none ${
+                  isDark ? 'text-white' : 'text-zinc-900'
+                }`}
+              >
+                {enhancedHighlight ? (
+                  <>
+                    {/* 滑鼠移入才顯現的不規則曲面液態反光（非圓點：斜向拉長柔光帶 + 邊緣弧形高光） */}
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-[2px] overflow-hidden rounded-full transition-opacity duration-200 ${
+                        heroHovered ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    >
+                      <span
+                        className="absolute -inset-2 rounded-full blur-[2px]"
+                        style={{
+                          background: isDark
+                            ? 'radial-gradient(ellipse 78% 22% at var(--lg-x, 42%) var(--lg-y, 24%), rgba(255,255,255,0.62) 0%, rgba(186,230,253,0.22) 45%, transparent 78%), radial-gradient(ellipse 32% 68% at calc(100% - var(--lg-x, 42%)) calc(100% - var(--lg-y, 24%)), rgba(255,255,255,0.28) 0%, transparent 70%)'
+                            : 'radial-gradient(ellipse 78% 22% at var(--lg-x, 42%) var(--lg-y, 24%), rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.38) 45%, transparent 78%), radial-gradient(ellipse 32% 68% at calc(100% - var(--lg-x, 42%)) calc(100% - var(--lg-y, 24%)), rgba(255,255,255,0.45) 0%, transparent 70%)',
+                          transform: 'rotate(-24deg)',
+                        }}
+                      />
+                    </span>
+                    {/* 強化菲涅爾厚透鏡雙色散邊緣折射環 + 底部焦散反光弧 */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-[2px] rounded-full"
+                      style={{
+                        background:
+                          'radial-gradient(70% 35% at 50% 94%, rgba(255,255,255,0.52) 0%, transparent 75%)',
+                        boxShadow: isDark
+                          ? 'inset 0 3px 5px rgba(255,255,255,0.75), inset 4px 1px 8px rgba(56,189,248,0.52), inset -4px -2px 8px rgba(244,114,182,0.45)'
+                          : 'inset 0 3px 5px rgba(255,255,255,1), inset 4px 1px 8px rgba(14,165,233,0.48), inset -4px -2px 8px rgba(236,72,153,0.34)',
+                      }}
+                    />
+                  </>
+                ) : null}
+                <span className="relative z-10">50</span>
+              </button>
+            </div>
+          </div>
+
           {/* 背景具備細格點與柔和色塊，讓 Apple Liquid Glass 的真實背景折射一覽無遺 */}
           <div
             className="relative mx-auto aspect-[520/290] w-full overflow-hidden rounded-2xl border border-zinc-200/80 shadow-inner dark:border-zinc-700/80"
@@ -237,11 +402,33 @@ export function NodeLabModal({ open, onClose, onBackToSettings }: NodeLabModalPr
               const topPct = (node.y / VIEW_H) * 100;
 
               const activeRingStyle =
-                glassMode && isActive
+                glassMode && isHovered
                   ? {
-                      borderColor: isDark ? 'rgba(125, 211, 252, 0.78)' : 'rgba(59, 130, 246, 0.68)',
+                      borderColor: isDark ? '#fb923c' : '#ea580c',
+                      borderWidth: '2.2px',
+                      boxShadow: enhancedHighlight
+                        ? '0 0 0 1.5px rgba(234,88,12,0.55), 0 12px 26px -6px rgba(234,88,12,0.58), inset 0 1.5px 3px rgba(255,255,255,0.88), inset 0 -3px 6px rgba(15,23,42,0.3)'
+                        : '0 0 0 1px rgba(234,88,12,0.42), 0 8px 20px -6px rgba(234,88,12,0.48)',
                     }
-                  : undefined;
+                  : glassMode && isActive
+                    ? {
+                        borderColor: isDark ? '#34d399' : '#059669',
+                        borderWidth: '2.2px',
+                        background:
+                          'linear-gradient(138deg, rgba(16,185,129,0.28) 0%, rgba(16,185,129,0.12) 52%, rgba(16,185,129,0.24) 100%)',
+                        boxShadow: enhancedHighlight
+                          ? '0 0 0 1.5px rgba(5,150,105,0.5), 0 12px 26px -6px rgba(5,150,105,0.48), inset 0 1.5px 3px rgba(255,255,255,0.82), inset 0 -3px 6px rgba(6,78,59,0.32)'
+                          : '0 0 0 1px rgba(5,150,105,0.38), 0 8px 20px -6px rgba(5,150,105,0.4)',
+                      }
+                    : glassMode && enhancedHighlight
+                      ? {
+                          borderColor: isDark ? 'rgba(226,232,240,0.48)' : 'rgba(51,65,85,0.52)',
+                          borderWidth: '1.8px',
+                          boxShadow: isDark
+                            ? '0 12px 28px -8px rgba(0,0,0,0.72), inset 0 1.5px 2px rgba(255,255,255,0.58), inset 0 -3px 6px rgba(0,0,0,0.45), inset 0 0 8px rgba(125,211,252,0.22)'
+                            : '0 12px 26px -8px rgba(15,23,42,0.3), inset 0 1.5px 2.5px rgba(255,255,255,0.96), inset 0 -3px 6px rgba(15,23,42,0.22), inset 0 0 7px rgba(56,189,248,0.22)',
+                        }
+                      : undefined;
 
               return (
                 <div
@@ -253,18 +440,47 @@ export function NodeLabModal({ open, onClose, onBackToSettings }: NodeLabModalPr
                     <>
                       <span
                         aria-hidden="true"
-                        className="node-liquid-ripple border-[1.5px] border-sky-400/55 dark:border-sky-300/45"
+                        style={
+                          vividRipple
+                            ? {
+                                boxShadow: isDark
+                                  ? '0 0 16px rgba(249, 115, 22, 0.78), inset 0 0 8px rgba(251, 191, 36, 0.42)'
+                                  : '0 0 16px rgba(234, 88, 12, 0.68), inset 0 0 6px rgba(249, 115, 22, 0.35)',
+                              }
+                            : undefined
+                        }
+                        className={`node-liquid-ripple ${
+                          vividRipple
+                            ? 'border-[2.6px] border-orange-600/95 dark:border-amber-400/95'
+                            : 'border-[1.8px] border-amber-500/65 dark:border-amber-400/55'
+                        }`}
                       />
                       <span
                         aria-hidden="true"
-                        className="node-liquid-ripple node-liquid-ripple-delay border border-cyan-500/40 dark:border-white/35"
+                        style={
+                          vividRipple
+                            ? {
+                                boxShadow: isDark
+                                  ? '0 0 12px rgba(249, 115, 22, 0.55)'
+                                  : '0 0 12px rgba(234, 88, 12, 0.5)',
+                              }
+                            : undefined
+                        }
+                        className={`node-liquid-ripple node-liquid-ripple-delay ${
+                          vividRipple
+                            ? 'border-2 border-amber-600/85 dark:border-orange-300/85'
+                            : 'border border-orange-500/45 dark:border-orange-300/40'
+                        }`}
                       />
                     </>
                   ) : null}
                   <button
                     type="button"
                     onPointerEnter={() => setHoveredId(node.id)}
-                    onPointerLeave={() => {
+                    onPointerLeave={(e) => {
+                      e.currentTarget.style.transform = '';
+                      e.currentTarget.style.removeProperty('--lg-x');
+                      e.currentTarget.style.removeProperty('--lg-y');
                       setHoveredId((cur) => (cur === node.id ? null : cur));
                       longPress.cancelPress();
                     }}
@@ -278,15 +494,28 @@ export function NodeLabModal({ open, onClose, onBackToSettings }: NodeLabModalPr
                     }}
                     onPointerMove={(e) => {
                       const rect = e.currentTarget.getBoundingClientRect();
-                      e.currentTarget.style.setProperty('--lg-x', `${e.clientX - rect.left}px`);
-                      e.currentTarget.style.setProperty('--lg-y', `${e.clientY - rect.top}px`);
+                      if (rect.width > 0 && rect.height > 0) {
+                        const relX = e.clientX - rect.left;
+                        const relY = e.clientY - rect.top;
+                        const mx = (relX / rect.width - 0.5) * 9;
+                        const my = (relY / rect.height - 0.5) * 9;
+                        e.currentTarget.style.setProperty('--lg-x', `${(relX + mx * 0.65).toFixed(1)}px`);
+                        e.currentTarget.style.setProperty('--lg-y', `${(relY + my * 0.65).toFixed(1)}px`);
+                        e.currentTarget.style.transform = `translate3d(${mx.toFixed(1)}px, ${my.toFixed(1)}px, 0)`;
+                      }
                       longPress.movePress(e.clientX, e.clientY);
                     }}
-                    onPointerUp={() => longPress.cancelPress()}
-                    onPointerCancel={() => longPress.cancelPress()}
+                    onPointerUp={(e) => {
+                      e.currentTarget.style.transform = '';
+                      longPress.cancelPress();
+                    }}
+                    onPointerCancel={(e) => {
+                      e.currentTarget.style.transform = '';
+                      longPress.cancelPress();
+                    }}
                     style={activeRingStyle}
-                    className={`relative flex h-12 w-12 select-none items-center justify-center rounded-full text-sm font-bold transition-transform duration-150 touch-none ${
-                      isPopped ? 'node-spring-pop' : isHovered ? 'node-hover-breathe' : ''
+                    className={`relative flex h-12 w-12 select-none items-center justify-center rounded-full text-sm font-bold transition-transform duration-200 ease-[var(--ease-spring)] touch-none ${
+                      isPopped ? 'node-spring-pop' : ''
                     } ${
                       glassMode
                         ? isDark
@@ -297,6 +526,39 @@ export function NodeLabModal({ open, onClose, onBackToSettings }: NodeLabModalPr
                           : 'border-2 border-slate-400 bg-white text-slate-900 dark:border-slate-500 dark:bg-slate-800 dark:text-white'
                     }`}
                   >
+                    {glassMode && enhancedHighlight ? (
+                      <>
+                        {/* 滑鼠移入才出現的不規則曲面液態反光（非圓點） */}
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute inset-[1px] overflow-hidden rounded-full transition-opacity duration-200 ${
+                            isHovered ? 'opacity-100' : 'opacity-0'
+                          }`}
+                        >
+                          <span
+                            className="absolute -inset-1 rounded-full blur-[1.5px]"
+                            style={{
+                              background: isDark
+                                ? 'radial-gradient(ellipse 80% 24% at var(--lg-x, 42%) var(--lg-y, 24%), rgba(255,255,255,0.62) 0%, rgba(186,230,253,0.22) 45%, transparent 78%), radial-gradient(ellipse 30% 66% at calc(100% - var(--lg-x, 42%)) calc(100% - var(--lg-y, 24%)), rgba(255,255,255,0.26) 0%, transparent 70%)'
+                                : 'radial-gradient(ellipse 80% 24% at var(--lg-x, 42%) var(--lg-y, 24%), rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.38) 45%, transparent 78%), radial-gradient(ellipse 30% 66% at calc(100% - var(--lg-x, 42%)) calc(100% - var(--lg-y, 24%)), rgba(255,255,255,0.42) 0%, transparent 70%)',
+                              transform: 'rotate(-24deg)',
+                            }}
+                          />
+                        </span>
+                        {/* 菲涅爾厚玻璃透鏡雙色散折射環（跨引擎通用） */}
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-[1.5px] rounded-full"
+                          style={{
+                            background:
+                              'radial-gradient(70% 35% at 50% 94%, rgba(255,255,255,0.46) 0%, transparent 75%)',
+                            boxShadow: isDark
+                              ? 'inset 0 2.5px 4px rgba(255,255,255,0.72), inset 3px 0 6px rgba(56,189,248,0.48), inset -3px -2px 6px rgba(244,114,182,0.42)'
+                              : 'inset 0 2.5px 4px rgba(255,255,255,1), inset 3px 0 6px rgba(14,165,233,0.44), inset -3px -2px 6px rgba(236,72,153,0.32)',
+                          }}
+                        />
+                      </>
+                    ) : null}
                     <span className="relative z-10">{node.label}</span>
                   </button>
                 </div>

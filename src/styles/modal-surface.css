@@ -78,3 +78,225 @@
   transform-origin: center;
   animation: cbs-preview-ripple 2.1s cubic-bezier(0.22, 1, 0.36, 1) 1.05s infinite;
 }
+
+/* ==========================================================================
+ * Hybrid Fresnel Liquid Glass (Tier 1 Lite / Tier 2 Standard / Tier 3 Beta)
+ * Zero new important-overrides; src/index.css stays untouched.
+ * ========================================================================== */
+
+/* Tier 2 (Default Standard Liquid Glass — cross-engine safe specular rim) */
+.cbs-modal-sheet-enter.liquid-glass {
+  position: relative;
+  box-shadow:
+    0 24px 56px -14px rgba(15, 23, 42, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.08);
+}
+
+.dark .cbs-modal-sheet-enter.liquid-glass {
+  box-shadow:
+    0 28px 64px -14px rgba(0, 0, 0, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.cbs-modal-sheet-enter.liquid-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    radial-gradient(
+      120% 80% at 12% 0%,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(255, 255, 255, 0.18) 38%,
+      transparent 65%
+    ),
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.62) 0%,
+      rgba(148, 163, 184, 0.14) 48%,
+      rgba(255, 255, 255, 0.36) 100%
+    );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+.dark .cbs-modal-sheet-enter.liquid-glass::before {
+  background:
+    radial-gradient(
+      120% 80% at 12% 0%,
+      rgba(255, 255, 255, 0.36) 0%,
+      rgba(148, 163, 184, 0.12) 38%,
+      transparent 68%
+    ),
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(148, 163, 184, 0.08) 50%,
+      rgba(125, 211, 252, 0.22) 100%
+    );
+}
+
+/* Tier 3 (Beta Fresnel Edge Refraction — Chromium only, guarded by data-fresnel-refraction) */
+:root[data-fresnel-refraction='on']:not([data-perf-mode='lite']) .cbs-modal-sheet-enter.liquid-glass {
+  backdrop-filter: url(#cbs-fresnel-refract) blur(calc(8px + var(--glass-depth, 0.78) * 18px)) saturate(1.45);
+  -webkit-backdrop-filter: url(#cbs-fresnel-refract) blur(calc(8px + var(--glass-depth, 0.78) * 18px)) saturate(1.45);
+}
+
+/* Tier 1 (Lite Performance Mode — zero backdrop-filter, high opacity, lightweight inset rim) */
+:root[data-perf-mode='lite'] .cbs-modal-backdrop-enter {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background-color: rgba(15, 23, 42, 0.62);
+}
+
+:root[data-perf-mode='lite'] .liquid-glass,
+:root[data-perf-mode='lite'] .liquid-glass-soft,
+:root[data-perf-mode='lite'] .cbs-modal-sheet-enter.liquid-glass {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background-color: rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 8px 24px -10px rgba(15, 23, 42, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+:root[data-perf-mode='lite'].dark .liquid-glass,
+:root[data-perf-mode='lite'].dark .liquid-glass-soft,
+:root[data-perf-mode='lite'].dark .cbs-modal-sheet-enter.liquid-glass {
+  background-color: rgba(15, 23, 42, 0.96);
+  box-shadow:
+    0 10px 26px -10px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+:root[data-perf-mode='lite'] .cbs-modal-sheet-enter.liquid-glass::before {
+  display: none;
+}
+
+/* ==========================================================================
+ * Apple Liquid Glass Orb — Mouse-Tracking Specular & Fresnel Lens Rim
+ * Scoped to circular orbs only (.apple-glass-orb-enhanced); rect nodes untouched.
+ * ========================================================================== */
+.apple-glass-orb-enhanced {
+  border-color: rgba(51, 65, 85, 0.52);
+  border-width: 1.8px;
+  box-shadow:
+    0 12px 26px -8px rgba(15, 23, 42, 0.3),
+    inset 0 1.5px 2.5px rgba(255, 255, 255, 0.96),
+    inset 0 -3px 6px rgba(15, 23, 42, 0.22),
+    inset 0 0 7px rgba(56, 189, 248, 0.22);
+}
+
+.dark .apple-glass-orb-enhanced {
+  border-color: rgba(226, 232, 240, 0.48);
+  box-shadow:
+    0 12px 28px -8px rgba(0, 0, 0, 0.72),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.58),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.45),
+    inset 0 0 8px rgba(125, 211, 252, 0.22);
+}
+
+.apple-glass-orb-specular {
+  pointer-events: none;
+  position: absolute;
+  inset: 1px;
+  border-radius: 9999px;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.apple-glass-orb-enhanced:hover .apple-glass-orb-specular {
+  opacity: 1;
+}
+
+.apple-glass-orb-specular::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  filter: blur(1.5px);
+  transform: rotate(-24deg);
+  background:
+    radial-gradient(
+      ellipse 80% 24% at var(--lg-x, 42%) var(--lg-y, 24%),
+      rgba(255, 255, 255, 0.92) 0%,
+      rgba(255, 255, 255, 0.38) 45%,
+      transparent 78%
+    ),
+    radial-gradient(
+      ellipse 30% 66% at calc(100% - var(--lg-x, 42%)) calc(100% - var(--lg-y, 24%)),
+      rgba(255, 255, 255, 0.42) 0%,
+      transparent 70%
+    );
+}
+
+.dark .apple-glass-orb-specular::before {
+  background:
+    radial-gradient(
+      ellipse 80% 24% at var(--lg-x, 42%) var(--lg-y, 24%),
+      rgba(255, 255, 255, 0.62) 0%,
+      rgba(186, 230, 253, 0.22) 45%,
+      transparent 78%
+    ),
+    radial-gradient(
+      ellipse 30% 66% at calc(100% - var(--lg-x, 42%)) calc(100% - var(--lg-y, 24%)),
+      rgba(255, 255, 255, 0.26) 0%,
+      transparent 70%
+    );
+}
+
+.apple-glass-orb-fresnel {
+  pointer-events: none;
+  position: absolute;
+  inset: 1.5px;
+  border-radius: 9999px;
+  background: radial-gradient(70% 35% at 50% 94%, rgba(255, 255, 255, 0.46) 0%, transparent 75%);
+  box-shadow:
+    inset 0 2.5px 4px rgba(255, 255, 255, 1),
+    inset 3px 0 6px rgba(14, 165, 233, 0.44),
+    inset -3px -2px 6px rgba(236, 72, 153, 0.32);
+}
+
+.dark .apple-glass-orb-fresnel {
+  box-shadow:
+    inset 0 2.5px 4px rgba(255, 255, 255, 0.72),
+    inset 3px 0 6px rgba(56, 189, 248, 0.48),
+    inset -3px -2px 6px rgba(244, 114, 182, 0.42);
+}
+
+.apple-liquid-ripple-vivid {
+  box-shadow:
+    0 0 16px rgba(234, 88, 12, 0.68),
+    inset 0 0 6px rgba(249, 115, 22, 0.35);
+}
+
+.dark .apple-liquid-ripple-vivid {
+  box-shadow:
+    0 0 16px rgba(249, 115, 22, 0.78),
+    inset 0 0 8px rgba(251, 191, 36, 0.42);
+}
+
+.apple-liquid-ripple-vivid-sub {
+  box-shadow: 0 0 12px rgba(234, 88, 12, 0.5);
+}
+
+.dark .apple-liquid-ripple-vivid-sub {
+  box-shadow: 0 0 12px rgba(249, 115, 22, 0.55);
+}
+
+:root[data-perf-mode='lite'] .apple-glass-orb-specular,
+:root[data-perf-mode='lite'] .apple-glass-orb-fresnel {
+  display: none;
+}

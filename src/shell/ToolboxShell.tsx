@@ -1,31 +1,66 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { getPlatformDownloads, isRunningInTauriDesktop } from './downloads';
-import { ButtonLabModal } from './ButtonLabModal';
-import { CommandPaletteModal } from './CommandPaletteModal';
-import { NodeLabModal } from './NodeLabModal';
+import { FresnelRefractionDefs } from './FresnelRefractionDefs';
 import { triggerStarlightEasterEgg } from './supernovaEvents';
 import { ThemeDelightOverlay } from './ThemeDelightOverlay';
-import { ThemeLabModal } from './ThemeLabModal';
-import { ArchitectureInspectorModal } from '../ui/dev-inspector/ArchitectureInspectorModal';
-import { TreePerfSandboxModal } from '../ui/sandbox/TreePerfSandboxModal';
-import { StarryWhaleLabModal } from '../ui/visuals/StarryWhaleLabModal';
-import { ExportStudioModal, type ExportPaneEntry } from './ExportStudioModal';
+import type { ExportPaneEntry } from './ExportStudioModal';
 import { FeatureLocatorOverlay } from './FeatureLocatorOverlay';
-import { HelpManualModal, type ManualMainTab } from './HelpManualModal';
+import type { ManualMainTab } from './HelpManualModal';
 import { LocaleMagicOverlay } from './LocaleMagicOverlay';
 import { SpotlightTourOverlay, StartupGuideModal } from './OnboardingTour';
 import { SHELL_MESSAGES, TOOL_NAME_EN } from './i18n';
 import { usePreferences } from './preferences';
-import { SettingsModal } from './SettingsModal';
+import type { SettingsTab } from './SettingsModal';
 import { playLayeredUiSound, type UiSoundLayer } from './sound';
 import type { ToolDefinition } from './types';
-import { InstallCenterModal } from './shell-parts/InstallCenterModal';
 import { ShellSidebar } from './shell-parts/ShellSidebar';
 import { ShellTopBar } from './shell-parts/ShellTopBar';
 import { useShellModals } from './shell-parts/useShellModals';
 import { useWorkspaceLayout } from './shell-parts/useWorkspaceLayout';
 import { WorkspacePaneGrid } from './shell-parts/WorkspacePaneGrid';
+
+const ButtonLabModal = lazy(() =>
+  import('./ButtonLabModal').then((m) => ({ default: m.ButtonLabModal })),
+);
+const CommandPaletteModal = lazy(() =>
+  import('./CommandPaletteModal').then((m) => ({ default: m.CommandPaletteModal })),
+);
+const NodeLabModal = lazy(() =>
+  import('./NodeLabModal').then((m) => ({ default: m.NodeLabModal })),
+);
+const ThemeLabModal = lazy(() =>
+  import('./ThemeLabModal').then((m) => ({ default: m.ThemeLabModal })),
+);
+const ArchitectureInspectorModal = lazy(() =>
+  import('../ui/dev-inspector/ArchitectureInspectorModal').then((m) => ({
+    default: m.ArchitectureInspectorModal,
+  })),
+);
+const TreePerfSandboxModal = lazy(() =>
+  import('../ui/sandbox/TreePerfSandboxModal').then((m) => ({
+    default: m.TreePerfSandboxModal,
+  })),
+);
+const StarryWhaleLabModal = lazy(() =>
+  import('../ui/visuals/StarryWhaleLabModal').then((m) => ({
+    default: m.StarryWhaleLabModal,
+  })),
+);
+const ExportStudioModal = lazy(() =>
+  import('./ExportStudioModal').then((m) => ({ default: m.ExportStudioModal })),
+);
+const HelpManualModal = lazy(() =>
+  import('./HelpManualModal').then((m) => ({ default: m.HelpManualModal })),
+);
+const SettingsModal = lazy(() =>
+  import('./SettingsModal').then((m) => ({ default: m.SettingsModal })),
+);
+const InstallCenterModal = lazy(() =>
+  import('./shell-parts/InstallCenterModal').then((m) => ({
+    default: m.InstallCenterModal,
+  })),
+);
 
 interface ToolboxShellProps {
   readonly tools: readonly ToolDefinition[];
@@ -90,6 +125,12 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
   const [startupGuideOpen, setStartupGuideOpen] = useState<boolean>(() => showOnboardingOnStartup);
   const [spotlightTourOpen, setSpotlightTourOpen] = useState<boolean>(false);
   const [manualInitialTab, setManualInitialTab] = useState<ManualMainTab>('quickstart');
+  const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTab>('appearance');
+
+  const openSettingsAt = (tab: SettingsTab) => {
+    setSettingsInitialTab(tab);
+    modals.setSettingsOpen(true);
+  };
 
   useEffect(() => {
     const isEditable = (target: EventTarget | null): boolean => {
@@ -256,16 +297,22 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
         </div>
       </div>
 
-      <InstallCenterModal
-        open={modals.installModalOpen}
-        onClose={() => modals.setInstallModalOpen(false)}
-        isDesktopApp={isDesktopApp}
-        platformDownloads={platformDownloads}
-        installTip={modals.installTip}
-        onSetInstallTip={modals.setInstallTip}
-        onPlatformAction={modals.handlePlatformAction}
-        t={t}
-      />
+      <FresnelRefractionDefs />
+
+      <Suspense fallback={null}>
+        {modals.installModalOpen ? (
+          <InstallCenterModal
+            open={modals.installModalOpen}
+            onClose={() => modals.setInstallModalOpen(false)}
+            isDesktopApp={isDesktopApp}
+            platformDownloads={platformDownloads}
+            installTip={modals.installTip}
+            onSetInstallTip={modals.setInstallTip}
+            onPlatformAction={modals.handlePlatformAction}
+            t={t}
+          />
+        ) : null}
+      </Suspense>
 
       {modals.themeCurtain ? (
         <div
@@ -281,93 +328,113 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
         />
       ) : null}
 
-      <HelpManualModal
-        open={modals.helpManualOpen}
-        onClose={() => modals.setHelpManualOpen(false)}
-        activeToolId={layout.activeTool?.id}
-        onSelectTool={layout.setToolForActivePane}
-        onReplayTour={() => setSpotlightTourOpen(true)}
-        initialTab={manualInitialTab}
-      />
-      {modals.settingsOpen ? (
-        <SettingsModal
-          open={modals.settingsOpen}
-          onClose={() => modals.setSettingsOpen(false)}
-          onOpenButtonLab={() => modals.setButtonLabOpen(true)}
-          onOpenNodeLab={() => modals.setNodeLabOpen(true)}
-          onOpenThemeLab={() => modals.setThemeLabOpen(true)}
-          onOpenPerfSandbox={() => modals.setPerfSandboxOpen(true)}
-          onOpenWhaleLab={() => modals.setWhaleLabOpen(true)}
-          onOpenArchInspector={() => modals.setArchInspectorOpen(true)}
-          onToggleThemeWithCurtain={modals.handleToggleThemeWithCurtain}
-          onOpenStartupGuide={() => setStartupGuideOpen(true)}
-        />
-      ) : null}
-      <ButtonLabModal
-        open={modals.buttonLabOpen}
-        onClose={() => modals.setButtonLabOpen(false)}
-        onBackToSettings={() => {
-          modals.setButtonLabOpen(false);
-          modals.setSettingsOpen(true);
-        }}
-      />
-      <NodeLabModal
-        open={modals.nodeLabOpen}
-        onClose={() => modals.setNodeLabOpen(false)}
-        onBackToSettings={() => {
-          modals.setNodeLabOpen(false);
-          modals.setSettingsOpen(true);
-        }}
-      />
-      <ThemeLabModal
-        open={modals.themeLabOpen}
-        onClose={() => modals.setThemeLabOpen(false)}
-        onBackToSettings={() => {
-          modals.setThemeLabOpen(false);
-          modals.setSettingsOpen(true);
-        }}
-      />
-      <TreePerfSandboxModal
-        open={modals.perfSandboxOpen}
-        onClose={() => modals.setPerfSandboxOpen(false)}
-        onBackToSettings={() => {
-          modals.setPerfSandboxOpen(false);
-          modals.setSettingsOpen(true);
-        }}
-      />
-      <StarryWhaleLabModal
-        open={modals.whaleLabOpen}
-        onClose={() => modals.setWhaleLabOpen(false)}
-        onBackToSettings={() => {
-          modals.setWhaleLabOpen(false);
-          modals.setSettingsOpen(true);
-        }}
-      />
-      <ArchitectureInspectorModal
-        open={modals.archInspectorOpen}
-        onClose={() => modals.setArchInspectorOpen(false)}
-        onBackToSettings={() => {
-          modals.setArchInspectorOpen(false);
-          modals.setSettingsOpen(true);
-        }}
-        activeToolId={layout.activeTool?.id}
-        activePaneCount={layout.visiblePaneIds.length}
-        registeredToolCount={tools.length}
-      />
-      {commandPaletteOpen ? (
-        <CommandPaletteModal
-          open={commandPaletteOpen}
-          onClose={() => setCommandPaletteOpen(false)}
-          tools={tools}
-          onSelectTool={layout.setToolForActivePane}
-          onSelectLayoutCount={layout.handleSelectLayoutCount}
-          onToggleTheme={modals.handleToggleThemeWithCurtain}
-          onOpenExportStudio={() => modals.setExportStudioOpen(true)}
-          onOpenHelpManual={() => modals.setHelpManualOpen(true)}
-          onOpenSettings={() => modals.setSettingsOpen(true)}
-          onOpenInstall={() => modals.setInstallModalOpen(true)}
-        />
-      ) : null}
+      <Suspense fallback={null}>
+        {modals.helpManualOpen ? (
+          <HelpManualModal
+            open={modals.helpManualOpen}
+            onClose={() => modals.setHelpManualOpen(false)}
+            activeToolId={layout.activeTool?.id}
+            onSelectTool={layout.setToolForActivePane}
+            onReplayTour={() => setSpotlightTourOpen(true)}
+            initialTab={manualInitialTab}
+          />
+        ) : null}
+        {modals.settingsOpen ? (
+          <SettingsModal
+            open={modals.settingsOpen}
+            initialSection={settingsInitialTab}
+            onClose={() => {
+              modals.setSettingsOpen(false);
+              setSettingsInitialTab('appearance');
+            }}
+            onOpenButtonLab={() => modals.setButtonLabOpen(true)}
+            onOpenNodeLab={() => modals.setNodeLabOpen(true)}
+            onOpenThemeLab={() => modals.setThemeLabOpen(true)}
+            onOpenPerfSandbox={() => modals.setPerfSandboxOpen(true)}
+            onOpenWhaleLab={() => modals.setWhaleLabOpen(true)}
+            onOpenArchInspector={() => modals.setArchInspectorOpen(true)}
+            onToggleThemeWithCurtain={modals.handleToggleThemeWithCurtain}
+            onOpenStartupGuide={() => setStartupGuideOpen(true)}
+          />
+        ) : null}
+        {modals.buttonLabOpen ? (
+          <ButtonLabModal
+            open={modals.buttonLabOpen}
+            onClose={() => modals.setButtonLabOpen(false)}
+            onBackToSettings={() => {
+              modals.setButtonLabOpen(false);
+              openSettingsAt('interface');
+            }}
+          />
+        ) : null}
+        {modals.nodeLabOpen ? (
+          <NodeLabModal
+            open={modals.nodeLabOpen}
+            onClose={() => modals.setNodeLabOpen(false)}
+            onBackToSettings={() => {
+              modals.setNodeLabOpen(false);
+              openSettingsAt('interface');
+            }}
+          />
+        ) : null}
+        {modals.themeLabOpen ? (
+          <ThemeLabModal
+            open={modals.themeLabOpen}
+            onClose={() => modals.setThemeLabOpen(false)}
+            onBackToSettings={() => {
+              modals.setThemeLabOpen(false);
+              openSettingsAt('interface');
+            }}
+          />
+        ) : null}
+        {modals.perfSandboxOpen ? (
+          <TreePerfSandboxModal
+            open={modals.perfSandboxOpen}
+            onClose={() => modals.setPerfSandboxOpen(false)}
+            onBackToSettings={() => {
+              modals.setPerfSandboxOpen(false);
+              openSettingsAt('interface');
+            }}
+          />
+        ) : null}
+        {modals.whaleLabOpen ? (
+          <StarryWhaleLabModal
+            open={modals.whaleLabOpen}
+            onClose={() => modals.setWhaleLabOpen(false)}
+            onBackToSettings={() => {
+              modals.setWhaleLabOpen(false);
+              openSettingsAt('interface');
+            }}
+          />
+        ) : null}
+        {modals.archInspectorOpen ? (
+          <ArchitectureInspectorModal
+            open={modals.archInspectorOpen}
+            onClose={() => modals.setArchInspectorOpen(false)}
+            onBackToSettings={() => {
+              modals.setArchInspectorOpen(false);
+              openSettingsAt('interface');
+            }}
+            activeToolId={layout.activeTool?.id}
+            activePaneCount={layout.visiblePaneIds.length}
+            registeredToolCount={tools.length}
+          />
+        ) : null}
+        {commandPaletteOpen ? (
+          <CommandPaletteModal
+            open={commandPaletteOpen}
+            onClose={() => setCommandPaletteOpen(false)}
+            tools={tools}
+            onSelectTool={layout.setToolForActivePane}
+            onSelectLayoutCount={layout.handleSelectLayoutCount}
+            onToggleTheme={modals.handleToggleThemeWithCurtain}
+            onOpenExportStudio={() => modals.setExportStudioOpen(true)}
+            onOpenHelpManual={() => modals.setHelpManualOpen(true)}
+            onOpenSettings={() => modals.setSettingsOpen(true)}
+            onOpenInstall={() => modals.setInstallModalOpen(true)}
+          />
+        ) : null}
+      </Suspense>
       <ThemeDelightOverlay onOpenCommandPalette={() => setCommandPaletteOpen(true)} />
       <FeatureLocatorOverlay />
       <LocaleMagicOverlay />
@@ -386,23 +453,25 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
           onClose={() => setSpotlightTourOpen(false)}
         />
       ) : null}
-      {modals.exportStudioOpen ? (
-        <ExportStudioModal
-          open={modals.exportStudioOpen}
-          onClose={() => modals.setExportStudioOpen(false)}
-          panes={layout.visiblePaneIds.map((paneId, idx): ExportPaneEntry => {
-            const tool = layout.getToolByPane(paneId);
-            const localized = tool && locale === 'en' ? TOOL_NAME_EN[tool.id] : undefined;
-            return {
-              paneId,
-              index: idx + 1,
-              toolId: tool?.id ?? null,
-              toolName: tool ? (localized?.name ?? tool.name) : null,
-              isActive: layout.effectiveActivePane === paneId,
-            };
-          })}
-        />
-      ) : null}
+      <Suspense fallback={null}>
+        {modals.exportStudioOpen ? (
+          <ExportStudioModal
+            open={modals.exportStudioOpen}
+            onClose={() => modals.setExportStudioOpen(false)}
+            panes={layout.visiblePaneIds.map((paneId, idx): ExportPaneEntry => {
+              const tool = layout.getToolByPane(paneId);
+              const localized = tool && locale === 'en' ? TOOL_NAME_EN[tool.id] : undefined;
+              return {
+                paneId,
+                index: idx + 1,
+                toolId: tool?.id ?? null,
+                toolName: tool ? (localized?.name ?? tool.name) : null,
+                isActive: layout.effectiveActivePane === paneId,
+              };
+            })}
+          />
+        ) : null}
+      </Suspense>
     </div>
   );
 }
