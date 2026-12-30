@@ -455,4 +455,33 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
       'src/styles/panel-transitions.css',
     ],
   },
+  {
+    id: 'code-tutorial',
+    name: '程式教學（新手互動寫碼與 AI 導師提示詞）',
+    primaryLanguage: 'typescript',
+    dataStructure: 'Blob Web Worker Sandbox + Static Lesson Catalog',
+    timeComplexity: '沙盒執行 O(T)（1500ms 逾時熔斷）',
+    spaceComplexity: 'O(L)（限制最多 200 行輸出）',
+    liveStatus: { kind: 'static', label: '互動式離線練習沙盒' },
+    explanation: {
+      summary: '提供二元樹、BST、堆疊佇列、鏈結串列與圖 BFS 新手範本，於瀏覽器 Web Worker 即時執行並附一鍵請教 AI 導師提示詞。',
+      tradeoff: '以純瀏覽器 JS Worker 搭配 C/Python 唯讀對照，避免引入數十 MB WASM 編譯器拖慢載入。',
+    },
+    microComponents: [
+      {
+        id: 'ct-runner',
+        name: 'Web Worker 隔離執行沙盒',
+        filePath: 'src/tools/code-tutorial/logic/codeRunner.ts',
+        language: 'typescript',
+        dataStructure: 'Blob Worker + Timeout Guard',
+        timeComplexity: 'O(T)',
+        spaceComplexity: 'O(L)',
+        explanation: {
+          summary: '攔截 console 輸出並強制逾時終止，避免新手無窮迴圈鎖死主執行緒。',
+          tradeoff: '每次執行重建輕量 Worker 以確保零全域變數污染。',
+        },
+      },
+    ],
+    trackedPaths: ['src/tools/code-tutorial/'],
+  },
 ];
