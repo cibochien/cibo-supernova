@@ -6,12 +6,12 @@
 
 ---
 
-## 0. 最新進度快照（2026-12-30｜分支 `feat/graph-module-upgrade`）
-- **目前分支與最新 Commit**：`feat/graph-module-upgrade`（ahead of `main` 6 commits：`abde8c1` → `dbc2fe3` → `6726855` → `286f6fd` → `098dab2` → `f557902`）
+## 0. 最新進度快照（2026-12-31｜分支 `feat/graph-module-upgrade`）
+- **目前分支狀態**：`feat/graph-module-upgrade`（所有 P0 / P1 / P2 規劃開發與專題腳本皆已完成，待使用者實機驗收後合併 `main` 並依 `RELEASE_GUIDE.md` 發版）
 - **最新總驗證基線（`npm run audit:deep` 全綠）**：
-  - `npm run verify`：**42 個測試檔 / 189 項前端測試全數通過**，`tsc --noEmit` 0 errors，`eslint .` 0 errors（零架構 Drift）。
+  - `npm run verify`：**43 個測試檔 / 194 項前端測試全數通過**，`tsc --noEmit` 0 errors，`eslint .` 0 errors（零架構 Drift）。
   - `npm run audit:deadcode`（`knip`）：**0 issues**。
-  - `npm run build`：生產建置通過（`CodeTutorialTool` 21.15 kB / 8.34 kB gzip，`GraphVisualizerTool` 121.17 kB / 34.64 kB gzip）。
+  - `npm run build`：生產建置通過（`CodeTutorialTool` 31.31 kB / 11.99 kB gzip，`GraphVisualizerTool` 121.83 kB / 34.82 kB gzip，`HelpManualModal` 74.43 kB / 24.54 kB gzip）。
   - `npm run verify:rust`：`cargo clippy --all-targets -- -D warnings` 0 warnings，**5 項 Rust 單元測試全數通過**。
 - **本輪已完成項目**：
   1. **圖論模組升級 Wave 1（Phase 0 拆檔 + 缺口演算法）**：拆解 `algorithms.ts` 與 `GraphVisualizerTool.tsx`；實作 Sollin (Borůvka) MST、AOV 拓撲排序、AOE 關鍵路徑 (CPM)、連通性與分支度（無向 CC + 迭代 Tarjan SCC）；4 類分組選擇器；按需獨立 SVG 疊層 `GraphAnalysisOverlay.tsx`。
@@ -31,20 +31,16 @@
 - ✅ **軟體圖示改為「彗星 Supernova」（2026-12-31）**：新增 `branding/`（`app-icon.svg` 圓角版／`app-icon-fullbleed.svg` 滿版無透明／`app-icon-maskable.svg` 安全區 80%，各附 1024 PNG）。以 `npx tauri icon branding/app-icon.png` 重產 `src-tauri/icons/*`（macOS `.icns`／Windows `.ico`／Linux PNG／Android mipmap）；iOS `AppIcon-*` 改用滿版無 alpha 版縮圖；Android adaptive 背景色改 `#1E1B4B`；PWA 同步更新 `public/icon.svg`、`public/icons/*`（`apple-touch-icon` 滿版、`icon-512-maskable` 獨立宣告）、`manifest.webmanifest`、`sw.js`。**品牌定義**：鯨魚 Logo（`public/cibo-whale-seal.jpg`）＝「工作室 CBS nova」專屬標誌，保留於設定頁鋼印；彗星 Supernova＝「軟體」圖示，兩者分工不混用。重產圖示流程：Chrome headless 將 SVG 轉 1024 PNG → `tauri icon`。
 - ✅ **邏輯層壓力測試**：`src/shell/__tests__/stressLogic.test.ts`（5000 節點四形狀樹＋400 節點八種圖演算法，3s 預算、無爆棧）。
 - ⚠️ **UI 壓力測試未完成（UNKNOWN）**：瀏覽器代理 429 額度用盡，需重跑（300 節點、播放狂按、1/2/4 窗格與工具快速切換、實機演示中途中斷）。
-- ⚠️ **液態玻璃貼圖偏移**：Chromium 實測無法重現；使用者回報「手機版貼圖會跑到畫布左上」，高度疑似 WebKit／行動瀏覽器對 SVG `<foreignObject>` 內 `backdrop-filter` 定位錯誤（元素落到 SVG 原點 (0,0)）。建議以純 SVG 圖元（`<circle>`／`<rect>` + gradient）取代 `foreignObject` 玻璃層，保持 `AppleGlassNodeOrb` 對外 props 不變；待使用者拍板再動。
+- ⏸️ **液態玻璃節點貼圖偏移／畫布架構**：Chromium 實測無偏移；使用者確認「現在效果很好、先不動」，維持現有 SVG + `foreignObject` 架構暫不更動。
 
-#### 剩餘待辦（供換模型後接手）：
-1. **液態玻璃節點貼圖修復與全站壓力測試（P0）**：
-   - **液態玻璃節點貼圖跑掉驗證與修復**：部分版本／視圖下 Apple 液態玻璃節點貼圖／折射層位置會跑掉，需開本機預覽於瀏覽器實測重現後定位修復（不可盲改）。
-   - **全站壓力測試**：對大節點數、多視窗切換、連續動畫播放進行壓力測試，遇複雜 Bug 主動提醒使用 `/pstack:poteto-mode`。
-2. **電腦版 vs 手機版差異化排版優化（P1）**：
-   - **不要為了 RWD 犧牲電腦版排版**：「手機特化就好，電腦有電腦比較好的排法」，各控制區塊需保留適當視覺間隔。
-3. **「程式教學」深化 C 語言核心架構（P1）**：
-   - 維持目前輕量好上手的新手互動體驗（JS 即時跑結果），同時加強 **C 語言主要架構（`struct` / 指標配置 / 遞迴骨架）的重點教學說明**，讓新手也能看懂資工課本核心寫法。
-4. **分類式教學動畫系統 & 專題錄影腳本（P2 收尾）**：
-   - **不刪除既有 8 支劇本**，改做類似「多工頁面切換」的**工具分類按鈕**（樹狀圖｜圖論｜自由樹｜程式教學｜應用），替**圖論模擬器**與其他新工具各自補齊 2～3 支無 Bug 的介紹動畫。
-   - **撰寫專題錄影腳本**（放入 `docs/`），納入作者原創設計巧思方便錄影講解：
-     - 例如：**2 分割視窗**兩個窗格都保留各自工具列（操作導向，不用切來切去更有效率）；**4 分割視窗**偏向同時檢視多視圖（檢視大於操作），採單一主控台集中控制的概念。
+- ✅ **電腦版 vs 手機版差異化排版與間隔（2026-12-31）**：強化 `InputPanel.tsx`（電腦版左右分隔線與 `lg:gap-6`）、`GraphToolbarHeader.tsx`、`GraphSimulatePanel.tsx`（電腦版分組垂直分隔線與 `lg:gap-4`，手機維持 2 欄精簡 RWD）、`GraphEditPanel.tsx` 與 `CodeTutorialTool.tsx` 視覺間隔。
+- ✅ **「程式教學」強化 C 語言主要架構說明（2026-12-31）**：新增 `src/tools/code-tutorial/logic/cArchitectureGuides.ts` 與 `src/tools/code-tutorial/ui/CArchitectureCard.tsx`，5 大單元皆附三步驟 C 架構卡片（`struct` 定義 → `malloc`/指標配置 → 遞迴/迴圈骨架）與完整註解骨架。
+- ✅ **分類式教學動畫系統＋6 支新工具劇本（2026-12-31）**：保留原有 8 支劇本，新增 `liveDemoNewScenarios.ts`（圖論×2、程式教學×2、應用模擬×2，共 14 支）與 `LiveDemoCatalogPanel.tsx`（類多工分頁的工具分類切換按鈕），並擴充 `setReactControlledInputValue` / `LiveAutoDemoOverlay.tsx` 支援 `<select>` 互動。
+- ✅ **專題錄影腳本（2026-12-31）**：新增 `docs/DEMO_VIDEO_SCRIPT.md`，涵蓋 5 分鐘分段口播、作者原創設計巧思（含 2 分割各留工具列操作導向 vs 4 分割單一主控台檢視導向）與口試 Q&A 速查表。
+
+#### 發版前剩餘確認（人工驗收項目）：
+1. **本機／實機目測驗收**：確認 `http://localhost:5180/` 新排版、14 支分類實機演示、C 語言主要架構分頁，以及彗星 Supernova 新圖示在手機主畫面／PWA 的顯示效果；視需要補跑 UI 層壓測（300 節點、播放狂按、窗格連切）。
+2. **合併與發版**：確認無誤後，依 `RELEASE_GUIDE.md` 將 `feat/graph-module-upgrade` 合併回 `main`、同步版號與 Release Log 並推送。
 
 ### [已驗證死胡同 / Dead Ends]
 - Standard Sandbox 內執行 `git add` / `git commit` 會因 `.git/index.lock` 權限失敗 → 僅針對 `git` 寫入指令使用 `BypassSandbox: true`，其餘 `npm run verify` / `audit:deep` / `dev` 皆可在標準沙盒完成。

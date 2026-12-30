@@ -1,3 +1,5 @@
+import { EXTRA_LIVE_DEMO_SCENARIOS } from './liveDemoNewScenarios';
+
 export type LiveDemoScenarioId =
   | 'tree-add-edit'
   | 'heap-max-min'
@@ -6,7 +8,13 @@ export type LiveDemoScenarioId =
   | 'free-tree-demo'
   | 'linked-list-view'
   | 'lcrs-convert'
-  | 'copy-paste-sync';
+  | 'copy-paste-sync'
+  | 'graph-dijkstra-horowitz'
+  | 'graph-mst-edit'
+  | 'code-tutorial-js-run'
+  | 'code-tutorial-c-arch'
+  | 'app-sim-huffman-trie'
+  | 'app-sim-import-canvas';
 export type LiveDemoSpeed = 1 | 0.5 | 0.25;
 
 export const LIVE_DEMO_SPEEDS: readonly LiveDemoSpeed[] = [1, 0.5, 0.25];
@@ -72,7 +80,7 @@ export interface LiveDemoScenario {
   readonly steps: readonly LiveDemoStep[];
 }
 
-export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
+const CORE_LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
   {
     id: 'tree-add-edit',
     labelZh: '劇本 1｜BST 樹狀圖新增、搜尋與改值',
@@ -670,6 +678,11 @@ export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
   },
 ];
 
+export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
+  ...CORE_LIVE_DEMO_SCENARIOS,
+  ...EXTRA_LIVE_DEMO_SCENARIOS,
+];
+
 export function getLiveDemoScenario(id: LiveDemoScenarioId): LiveDemoScenario | undefined {
   return LIVE_DEMO_SCENARIOS.find((s) => s.id === id);
 }
@@ -679,19 +692,21 @@ export function isLitePerfMode(): boolean {
 }
 
 /**
- * 透過原生 HTMLInputElement.prototype.value setter 驅動 React 受控 <input>，
+ * 透過原生 prototype value setter 驅動 React 受控 <input>/<textarea>/<select>，
  * 確保觸發真實的 onChange 狀態更新。
  */
 export function setReactControlledInputValue(
-  input: HTMLInputElement | HTMLTextAreaElement,
+  input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
   value: string,
 ): void {
   const proto =
-    typeof HTMLTextAreaElement !== 'undefined' && input instanceof HTMLTextAreaElement
-      ? HTMLTextAreaElement.prototype
-      : typeof HTMLInputElement !== 'undefined'
-        ? HTMLInputElement.prototype
-        : undefined;
+    typeof HTMLSelectElement !== 'undefined' && input instanceof HTMLSelectElement
+      ? HTMLSelectElement.prototype
+      : typeof HTMLTextAreaElement !== 'undefined' && input instanceof HTMLTextAreaElement
+        ? HTMLTextAreaElement.prototype
+        : typeof HTMLInputElement !== 'undefined'
+          ? HTMLInputElement.prototype
+          : undefined;
   const descriptor = proto ? Object.getOwnPropertyDescriptor(proto, 'value') : undefined;
   if (descriptor?.set) {
     descriptor.set.call(input, value);

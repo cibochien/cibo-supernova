@@ -356,7 +356,9 @@ export function LiveAutoDemoOverlay() {
           );
         } else if (
           step.action === 'type' &&
-          (targetEl instanceof HTMLInputElement || targetEl instanceof HTMLTextAreaElement)
+          (targetEl instanceof HTMLInputElement ||
+            targetEl instanceof HTMLTextAreaElement ||
+            targetEl instanceof HTMLSelectElement)
         ) {
           rippleSeq += 1;
           setDemo((prev) =>

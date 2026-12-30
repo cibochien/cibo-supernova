@@ -61,16 +61,16 @@ export function InputPanel({
   };
 
   return (
-    <section className="border-b border-slate-200 bg-white px-5 py-4">
+    <section className="border-b border-slate-200 bg-white px-3.5 py-3 sm:px-5 sm:py-4 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
             {isEn ? 'Tree Visualizer' : '樹狀圖模擬器'}
           </h2>
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-12">
+      <div className="mt-3 grid grid-cols-1 gap-3.5 lg:grid-cols-12 lg:gap-6">
         {/* 手動輸入 */}
         <form onSubmit={handleSubmit} className="flex flex-col gap-2 lg:col-span-5">
           <label
@@ -107,12 +107,12 @@ export function InputPanel({
           </div>
         </form>
 
-        {/* 隨機產生測資與檔案匯入（同排精簡佈局） */}
-        <div className="flex flex-col gap-2 lg:col-span-7">
-          <span className="text-xs font-semibold text-slate-700">
+        {/* 隨機產生測資與檔案匯入（同排精簡佈局；電腦版保留左側分隔與充裕間距） */}
+        <div className="flex flex-col gap-2 lg:col-span-7 lg:border-l lg:border-slate-200 lg:pl-6 dark:lg:border-slate-800">
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             {isEn ? 'Random Generator & File Import' : '隨機產生測資 ／ 檔案匯入'}
           </span>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             <input
               type="number"
               min={1}

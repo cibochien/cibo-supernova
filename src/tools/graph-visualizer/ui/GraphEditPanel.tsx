@@ -32,9 +32,9 @@ export function GraphEditPanel({
   onNotationSubmit,
 }: GraphEditPanelProps) {
   return (
-    <div className="border-b border-slate-200 bg-white px-3 py-2 text-xs sm:px-4 sm:py-2.5 dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
+    <div className="border-b border-slate-200 bg-white px-3 py-2 text-xs sm:px-4 sm:py-2.5 lg:px-5 lg:py-3 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 lg:gap-4">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 lg:gap-2.5">
           {(
             [
               ['drag', dict.modeSelectDrag],
@@ -45,8 +45,9 @@ export function GraphEditPanel({
             <button
               key={mode}
               type="button"
+              data-demo-id={`graph-mode-${mode}`}
               onClick={() => onEditModeChange(mode)}
-              className={`rounded-lg px-2.5 py-1.5 font-semibold transition ${
+              className={`rounded-lg px-2.5 py-1.5 font-semibold transition lg:px-3 ${
                 editMode === mode
                   ? 'bg-indigo-600 text-white shadow-sm'
                   : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'

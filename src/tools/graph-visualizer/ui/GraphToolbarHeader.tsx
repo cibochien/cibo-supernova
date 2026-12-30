@@ -32,8 +32,8 @@ export function GraphToolbarHeader({
   onPausePlayback,
 }: GraphToolbarHeaderProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-100/90 px-3 py-1.5 sm:px-4 sm:py-2 dark:border-slate-800 dark:bg-slate-900/90">
-      <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-100/90 px-3 py-1.5 sm:px-4 sm:py-2 lg:px-5 lg:py-2.5 dark:border-slate-800 dark:bg-slate-900/90">
+      <div className="flex items-center gap-2 lg:gap-3">
         <div
           data-sound-layer="tab"
           className="relative inline-grid grid-cols-2 rounded-lg bg-zinc-200/80 p-0.5 dark:bg-zinc-800"
@@ -50,8 +50,9 @@ export function GraphToolbarHeader({
           ) : null}
           <button
             type="button"
+            data-demo-id="graph-tab-simulate"
             onClick={onSelectSimulateTab}
-            className={`relative z-10 rounded-md px-2.5 py-1 text-xs font-bold transition-colors sm:px-3 sm:py-1.5 ${
+            className={`relative z-10 rounded-md px-2.5 py-1 text-xs font-bold transition-colors sm:px-3.5 sm:py-1.5 ${
               activeTab === 'simulate' && !panelCollapsed
                 ? 'text-zinc-950 dark:text-white'
                 : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white'
@@ -61,8 +62,9 @@ export function GraphToolbarHeader({
           </button>
           <button
             type="button"
+            data-demo-id="graph-tab-edit"
             onClick={onSelectEditTab}
-            className={`relative z-10 rounded-md px-2.5 py-1 text-xs font-bold transition-colors sm:px-3 sm:py-1.5 ${
+            className={`relative z-10 rounded-md px-2.5 py-1 text-xs font-bold transition-colors sm:px-3.5 sm:py-1.5 ${
               activeTab === 'edit' && !panelCollapsed
                 ? 'text-zinc-950 dark:text-white'
                 : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white'

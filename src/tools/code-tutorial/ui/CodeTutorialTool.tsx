@@ -2,6 +2,7 @@ import type { KeyboardEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePreferences } from '../../../shell/preferences';
 import { PaneToolbarSlot } from '../../../shell/workspacePane';
+import { C_ARCHITECTURE_GUIDES } from '../logic/cArchitectureGuides';
 import { runJsInSandbox, type CodeRunResult } from '../logic/codeRunner';
 import {
   buildAiTutorPrompt,
@@ -9,6 +10,7 @@ import {
   getCodeTutorialLesson,
   type TutorialLessonId,
 } from '../logic/lessons';
+import { CArchitectureCard } from './CArchitectureCard';
 
 type EditorTab = 'js' | 'c' | 'py';
 
@@ -101,12 +103,13 @@ export function CodeTutorialTool() {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-slate-50 dark:bg-slate-950">
       <PaneToolbarSlot>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 bg-white px-3.5 py-2 text-xs sm:px-4 sm:py-2.5 lg:px-5 lg:py-3 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center gap-2 lg:gap-3">
             <span className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
               {isEn ? 'Code Tutorial' : '程式教學'}
             </span>
             <select
+              data-demo-id="tutorial-lesson-select"
               value={lessonId}
               onChange={(e) => handleSelectLesson(e.target.value as TutorialLessonId)}
               aria-label={isEn ? 'Select lesson' : '選擇教學單元'}
@@ -121,6 +124,7 @@ export function CodeTutorialTool() {
 
             <button
               type="button"
+              data-demo-id="tutorial-run-btn"
               onClick={() => void executeCode(code)}
               className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-500"
             >
@@ -151,6 +155,7 @@ export function CodeTutorialTool() {
 
           <button
             type="button"
+            data-demo-id="tutorial-copy-prompt-btn"
             onClick={() => void handleCopyAiPrompt()}
             className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-950/50 dark:text-indigo-200"
           >
@@ -165,7 +170,7 @@ export function CodeTutorialTool() {
         </div>
       </PaneToolbarSlot>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 lg:grid-cols-12 lg:overflow-hidden">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 lg:grid-cols-12 lg:gap-4 lg:overflow-hidden lg:p-4">
         {/* 左欄：觀念說明 ＋ 程式碼編輯器 / 課本對照 */}
         <section className="flex min-h-[360px] flex-col gap-2.5 lg:col-span-7 lg:min-h-0">
           <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs shadow-xs dark:border-slate-800 dark:bg-slate-900">
@@ -192,13 +197,14 @@ export function CodeTutorialTool() {
                 {(
                   [
                     ['js', isEn ? '✏️ Interactive JS' : '✏️ 互動練習 (JS 即時執行)'],
-                    ['c', isEn ? '📘 C Reference' : '📘 C 語言對照'],
+                    ['c', isEn ? '📘 C Architecture' : '📘 C 語言主要架構'],
                     ['py', isEn ? '🐍 Python Reference' : '🐍 Python 對照'],
                   ] as const
                 ).map(([tab, label]) => (
                   <button
                     key={tab}
                     type="button"
+                    data-demo-id={`tutorial-tab-${tab}`}
                     onClick={() => setEditorTab(tab)}
                     className={`rounded-md px-2 py-1 transition ${
                       editorTab === tab
@@ -231,9 +237,16 @@ export function CodeTutorialTool() {
                 className="min-h-[260px] flex-1 resize-none bg-slate-950 p-3 font-mono text-xs leading-6 text-slate-100 outline-none"
               />
             ) : (
-              <pre className="min-h-[260px] flex-1 overflow-auto bg-slate-950 p-3 font-mono text-xs leading-6 text-emerald-200">
-                {editorTab === 'c' ? lesson.referenceC : lesson.referencePy}
-              </pre>
+              <div className="flex min-h-[260px] flex-1 flex-col overflow-hidden bg-slate-950">
+                {editorTab === 'c' ? (
+                  <CArchitectureCard lessonId={lessonId} isEn={isEn} />
+                ) : null}
+                <pre className="flex-1 overflow-auto p-3 font-mono text-xs leading-6 text-emerald-200">
+                  {editorTab === 'c'
+                    ? C_ARCHITECTURE_GUIDES[lessonId].fullSkeletonC
+                    : lesson.referencePy}
+                </pre>
+              </div>
             )}
           </div>
         </section>

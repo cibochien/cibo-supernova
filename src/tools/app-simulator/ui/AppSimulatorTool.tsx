@@ -79,6 +79,7 @@ export function AppSimulatorTool() {
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
+            data-demo-id="app-sim-tab-huffman"
             onClick={() => setActiveTab('huffman')}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
               activeTab === 'huffman'
@@ -91,6 +92,7 @@ export function AppSimulatorTool() {
           </button>
           <button
             type="button"
+            data-demo-id="app-sim-tab-autocomplete"
             onClick={() => setActiveTab('autocomplete')}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
               activeTab === 'autocomplete'
@@ -110,6 +112,7 @@ export function AppSimulatorTool() {
           </span>
           <button
             type="button"
+            data-demo-id="app-sim-import-tree"
             onClick={() => handleImportToCanvas('tree-visualizer')}
             title={
               isEn
