@@ -93,6 +93,12 @@ export function ShellTopBar(props: ShellTopBarProps) {
         </button>
 
         <span className="hidden items-center gap-1.5 sm:inline-flex">
+          <img
+            src="./icon.svg?v=0.9.0"
+            alt=""
+            aria-hidden="true"
+            className="h-[18px] w-[18px] shrink-0 rounded-[5px] shadow-xs"
+          />
           <span className="text-xs font-extrabold tracking-wide text-indigo-600 dark:text-indigo-400">
             Cibo Supernova
           </span>

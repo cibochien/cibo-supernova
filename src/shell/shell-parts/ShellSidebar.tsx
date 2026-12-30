@@ -60,8 +60,14 @@ export function ShellSidebar({
       >
         <div className="flex items-start justify-between gap-2 border-b border-slate-200 px-5 py-4 dark:border-slate-700">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
-              Cibo Supernova
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-600">
+              <img
+                src="./icon.svg?v=0.9.0"
+                alt=""
+                aria-hidden="true"
+                className="h-5 w-5 shrink-0 rounded-md shadow-xs"
+              />
+              <span>Cibo Supernova</span>
             </p>
             <h1 className="mt-0.5 text-lg font-bold text-slate-900 dark:text-slate-100">
               {t.appTitle}

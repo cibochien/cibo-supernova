@@ -174,7 +174,10 @@ export function CodeTutorialTool() {
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-2.5 overflow-y-auto p-2.5 lg:grid-cols-12 lg:gap-3.5 lg:overflow-hidden lg:p-3.5">
         {/* 左欄：精簡觀念列 ＋ 程式碼編輯器 / 課本對照 */}
         <section className="flex min-h-[360px] flex-col gap-2 lg:col-span-7 lg:min-h-0">
-          <div className="cbs-skin-card rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div
+            key={lessonId}
+            className="cbs-skin-card cbs-tutorial-panel-enter rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-xs dark:border-slate-800 dark:bg-slate-900"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <span className="shrink-0 rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200">
@@ -199,31 +202,42 @@ export function CodeTutorialTool() {
                     : '觀念與練習題 ▼'}
               </button>
             </div>
-            {showLessonDetail ? (
-              <div className="mt-2 space-y-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
-                <p className="leading-relaxed text-slate-600 dark:text-slate-300">
-                  {isEn ? lesson.summaryEn : lesson.summaryZh}
-                </p>
-                <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-1.5 text-[11px] font-medium text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200">
-                  💡 {isEn ? 'Try it: ' : '動手試試：'}
-                  {isEn ? lesson.challengeEn : lesson.challengeZh}
-                </div>
-              </div>
-            ) : (
+            {!showLessonDetail ? (
               <p className="mt-1 truncate text-[11px] text-amber-800 dark:text-amber-300">
                 💡 {isEn ? lesson.challengeEn : lesson.challengeZh}
               </p>
-            )}
+            ) : null}
+            <div className="cbs-collapsible-grid" data-open={showLessonDetail}>
+              <div className="cbs-collapsible-inner">
+                <div className="mt-2 space-y-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
+                  <p className="leading-relaxed text-slate-600 dark:text-slate-300">
+                    {isEn ? lesson.summaryEn : lesson.summaryZh}
+                  </p>
+                  <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-1.5 text-[11px] font-medium text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200">
+                    💡 {isEn ? 'Try it: ' : '動手試試：'}
+                    {isEn ? lesson.challengeEn : lesson.challengeZh}
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="cbs-skin-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between border-b border-slate-200 px-3 py-1.5 text-[11px] font-bold dark:border-slate-800">
-              <div className="flex items-center gap-1">
+              <div className="relative inline-grid grid-cols-3 rounded-lg bg-slate-100/90 p-0.5 dark:bg-slate-800/90">
+                <span
+                  aria-hidden="true"
+                  className="cbs-skin-btn-primary pointer-events-none absolute bottom-0.5 left-0.5 top-0.5 w-[calc((100%-4px)/3)] rounded-md bg-indigo-600 shadow-xs"
+                  style={{
+                    transform: `translateX(${editorTab === 'js' ? 0 : editorTab === 'c' ? 100 : 200}%)`,
+                    transition: 'transform 280ms var(--ease-spring)',
+                  }}
+                />
                 {(
                   [
-                    ['js', isEn ? '✏️ Interactive JS' : '✏️ 互動練習 (JS 即時執行)'],
-                    ['c', isEn ? '📘 C Architecture' : '📘 C 語言主要架構'],
-                    ['py', isEn ? '🐍 Python Reference' : '🐍 Python 對照'],
+                    ['js', isEn ? '✏️ JS Live' : '✏️ 互動練習 (JS)'],
+                    ['c', isEn ? '📘 C Arch' : '📘 C 語言架構'],
+                    ['py', isEn ? '🐍 Python' : '🐍 Python 對照'],
                   ] as const
                 ).map(([tab, label]) => (
                   <button
@@ -231,10 +245,10 @@ export function CodeTutorialTool() {
                     type="button"
                     data-demo-id={`tutorial-tab-${tab}`}
                     onClick={() => setEditorTab(tab)}
-                    className={`rounded-md px-2 py-1 transition ${
+                    className={`relative z-10 rounded-md px-2.5 py-1 text-center transition-colors duration-200 ${
                       editorTab === tab
-                        ? 'cbs-skin-btn-primary bg-indigo-600 text-white'
-                        : 'cbs-skin-btn text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                        ? 'cbs-skin-tab-active text-white'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                     }`}
                   >
                     {label}
@@ -254,15 +268,19 @@ export function CodeTutorialTool() {
 
             {editorTab === 'js' ? (
               <textarea
+                key={`js-${lessonId}`}
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 onKeyDown={handleEditorKeyDown}
                 spellCheck={false}
                 aria-label={isEn ? 'JavaScript code editor' : 'JavaScript 練習程式碼編輯區'}
-                className="min-h-[260px] flex-1 resize-none bg-slate-950 p-3 font-mono text-xs leading-6 text-slate-100 outline-none"
+                className="cbs-tutorial-panel-enter min-h-[260px] flex-1 resize-none bg-slate-950 p-3 font-mono text-xs leading-6 text-slate-100 outline-none"
               />
             ) : (
-              <div className="flex min-h-[260px] flex-1 flex-col overflow-hidden bg-slate-950">
+              <div
+                key={`${editorTab}-${lessonId}`}
+                className="cbs-tutorial-panel-enter flex min-h-[260px] flex-1 flex-col overflow-hidden bg-slate-950"
+              >
                 {editorTab === 'c' ? (
                   <CArchitectureCard lessonId={lessonId} isEn={isEn} />
                 ) : null}
@@ -358,8 +376,8 @@ export function CodeTutorialTool() {
                     : '預覽 ▼'}
               </button>
             </div>
-            {showPromptPreview ? (
-              <>
+            <div className="cbs-collapsible-grid" data-open={showPromptPreview}>
+              <div className="cbs-collapsible-inner">
                 <p className="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
                   {isEn
                     ? 'Packs your current code & output/error into a beginner-friendly tutor prompt for Gemini, ChatGPT, or Claude.'
@@ -368,8 +386,8 @@ export function CodeTutorialTool() {
                 <pre className="mt-1.5 max-h-36 overflow-y-auto rounded-lg border border-indigo-200/80 bg-white/90 p-2 font-mono text-[10px] leading-relaxed whitespace-pre-wrap text-slate-700 dark:border-indigo-500/20 dark:bg-slate-900/80 dark:text-slate-300">
                   {aiPromptText}
                 </pre>
-              </>
-            ) : null}
+              </div>
+            </div>
           </div>
         </section>
       </div>
