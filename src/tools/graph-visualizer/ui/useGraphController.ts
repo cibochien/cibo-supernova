@@ -7,7 +7,7 @@ import { useGlobalSpeedSync } from '../../../shell/supernovaEvents';
 import { usePlaybackShortcuts } from '../../../shell/usePlaybackShortcuts';
 import { useStepPlayback } from '../../../shell/useStepPlayback';
 import { useWorkspacePane } from '../../../shell/workspacePane';
-import { generateGraphSteps } from '../logic/algorithms';
+import { algorithmRequiresStartNode, generateGraphSteps } from '../logic/algorithms';
 import { GRAPH_GLOSSARY } from '../logic/glossary';
 import { getGraphDictionary } from '../logic/i18n';
 import type { GraphDictionary } from '../logic/i18n';
@@ -29,6 +29,8 @@ function formatGraphAlgoError(error: GraphAlgoError, dict: GraphDictionary): str
       return error.detail ? `${dict.errNegativeWeight} (${error.detail})` : dict.errNegativeWeight;
     case 'DIRECTED_GRAPH_NOT_SUPPORTED_FOR_MST':
       return dict.errDirectedMst;
+    case 'UNDIRECTED_GRAPH_NOT_SUPPORTED_FOR_DAG':
+      return dict.errUndirectedDag;
   }
 }
 
@@ -140,9 +142,13 @@ export function useGraphController() {
     const signature = `${algorithm}:${clampedStepIndex}:${currentStep.messageKey}`;
     if (lastSoundStepRef.current === signature) return;
     lastSoundStepRef.current = signature;
-    if (currentStep.messageKey === 'stepDone') {
+    if (currentStep.messageKey === 'stepDone' || currentStep.messageKey === 'stepAoeCritical') {
       playStepTone('found', clampedStepIndex, soundVolume);
-    } else if (currentStep.messageKey === 'stepMstPickEdge' || currentStep.messageKey === 'stepRelax') {
+    } else if (
+      currentStep.messageKey === 'stepMstPickEdge' ||
+      currentStep.messageKey === 'stepRelax' ||
+      currentStep.messageKey === 'stepSollinRound'
+    ) {
       playStepTone('swap', clampedStepIndex, soundVolume);
     } else {
       playStepTone('step', clampedStepIndex, soundVolume);
@@ -247,7 +253,12 @@ export function useGraphController() {
     currentStep,
     animDurationMs: computeMotionDurationMs(speedMs),
     glossaryEntry: GRAPH_GLOSSARY[locale][algorithm],
+    requiresStartNode: algorithmRequiresStartNode(algorithm),
     errorMessage: algoResult.ok ? null : formatGraphAlgoError(algoResult.error, dict),
+    cycleWarningMessage:
+      currentStep?.dagMeta?.cycleDetected || currentStep?.aoeMetrics?.cycleDetected
+        ? dict.stepAovCycle
+        : null,
     triggerPlayOverlay,
     handleTogglePlayWithOverlay,
     stopAndResetPlayback,

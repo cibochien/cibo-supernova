@@ -8,6 +8,7 @@ import { useCanvasViewport } from '../../../shell/useCanvasViewport';
 import { useLongPressEdit } from '../../../shell/useLongPressEdit';
 import type { GraphDictionary } from '../logic/i18n';
 import type { GraphModel, GraphNode, GraphStep } from '../logic/types';
+import { GraphAnalysisOverlay } from './GraphAnalysisOverlay';
 import { GraphEdgeLayer } from './GraphEdgeLayer';
 import { GraphNodeLayer } from './GraphNodeLayer';
 
@@ -418,6 +419,14 @@ export function GraphCanvas({
               onQuickDeleteNode={onQuickDeleteNode}
               onQuickAddNeighbor={onQuickAddNeighbor}
             />
+            {step && (step.aoeMetrics || step.componentGroups || step.nodeBadges) ? (
+              <GraphAnalysisOverlay
+                graph={graph}
+                nodeMap={nodeMap}
+                step={step}
+                nodeRadius={NODE_RADIUS}
+              />
+            ) : null}
           </g>
         </svg>
       )}

@@ -195,6 +195,26 @@ export function createBaseMaps(graph: GraphModel, startNodeId: string): {
   return { labelMap, distances, predecessors };
 }
 
+export interface StepPushParams {
+  readonly currentNodeId: string | null;
+  readonly visitedNodeIds: readonly string[];
+  readonly activeEdgeId: string | null;
+  readonly treeEdgeIds: readonly string[];
+  readonly rejectedEdgeIds?: readonly string[];
+  readonly distances: Readonly<Record<string, number>>;
+  readonly predecessors: Readonly<Record<string, string | null>>;
+  readonly structureItems: readonly GraphStructureItem[];
+  readonly mstTotalWeight?: number;
+  readonly round?: number;
+  readonly componentGroups?: Readonly<Record<string, number>>;
+  readonly nodeBadges?: Readonly<Record<string, string>>;
+  readonly dagMeta?: GraphStep['dagMeta'];
+  readonly aoeMetrics?: GraphStep['aoeMetrics'];
+  readonly connectivityMeta?: GraphStep['connectivityMeta'];
+  readonly messageKey: GraphStep['messageKey'];
+  readonly messageParams?: Readonly<Record<string, string | number>>;
+}
+
 export function createStepRecorder(
   algorithm: GraphAlgorithmId,
   structureKind: GraphStructureKind,
@@ -202,18 +222,7 @@ export function createStepRecorder(
   const steps: GraphStep[] = [];
   return {
     steps,
-    push(params: {
-      currentNodeId: string | null;
-      visitedNodeIds: readonly string[];
-      activeEdgeId: string | null;
-      treeEdgeIds: readonly string[];
-      distances: Readonly<Record<string, number>>;
-      predecessors: Readonly<Record<string, string | null>>;
-      structureItems: readonly GraphStructureItem[];
-      mstTotalWeight?: number;
-      messageKey: GraphStep['messageKey'];
-      messageParams?: Readonly<Record<string, string | number>>;
-    }): void {
+    push(params: StepPushParams): void {
       steps.push({
         stepIndex: steps.length,
         algorithm,
@@ -222,10 +231,17 @@ export function createStepRecorder(
         visitedNodeIds: [...params.visitedNodeIds],
         activeEdgeId: params.activeEdgeId,
         treeEdgeIds: [...params.treeEdgeIds],
+        rejectedEdgeIds: params.rejectedEdgeIds ? [...params.rejectedEdgeIds] : undefined,
         distances: { ...params.distances },
         predecessors: { ...params.predecessors },
         structureItems: [...params.structureItems],
         mstTotalWeight: params.mstTotalWeight,
+        round: params.round,
+        componentGroups: params.componentGroups ? { ...params.componentGroups } : undefined,
+        nodeBadges: params.nodeBadges ? { ...params.nodeBadges } : undefined,
+        dagMeta: params.dagMeta,
+        aoeMetrics: params.aoeMetrics,
+        connectivityMeta: params.connectivityMeta,
         messageKey: params.messageKey,
         messageParams: params.messageParams,
       });

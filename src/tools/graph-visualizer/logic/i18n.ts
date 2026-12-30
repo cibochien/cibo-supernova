@@ -11,15 +11,27 @@ export interface GraphDictionary {
   readonly startNodeLabel: string;
   readonly directedLabel: string;
   readonly weightedLabel: string;
+  readonly algoGroupTraversal: string;
+  readonly algoGroupShortestPath: string;
+  readonly algoGroupMst: string;
+  readonly algoGroupDagAnalysis: string;
   readonly algoBfs: string;
   readonly algoDfs: string;
   readonly algoDijkstra: string;
   readonly algoPrim: string;
   readonly algoKruskal: string;
+  readonly algoSollin: string;
+  readonly algoAovTopo: string;
+  readonly algoAoeCpm: string;
+  readonly algoConnectivity: string;
+  readonly startNodeGlobalHint: string;
   readonly structureQueue: string;
   readonly structureStack: string;
   readonly structureMinHeap: string;
   readonly structureUnionFind: string;
+  readonly structureInDegree: string;
+  readonly structureAoeEvents: string;
+  readonly structureComponentGroups: string;
   readonly mstTotalWeightLabel: string;
   readonly presetUndirected: string;
   readonly presetDirectedWeighted: string;
@@ -29,6 +41,7 @@ export interface GraphDictionary {
   readonly errStartNodeNotFound: string;
   readonly errNegativeWeight: string;
   readonly errDirectedMst: string;
+  readonly errUndirectedDag: string;
   readonly play: string;
   readonly pause: string;
   readonly prevStep: string;
@@ -66,6 +79,13 @@ export interface GraphDictionary {
   readonly stepNoRelax: string;
   readonly stepMstPickEdge: string;
   readonly stepMstSkipCycle: string;
+  readonly stepSollinRound: string;
+  readonly stepAovPop: string;
+  readonly stepAovCycle: string;
+  readonly stepAoeForward: string;
+  readonly stepAoeBackward: string;
+  readonly stepAoeCritical: string;
+  readonly stepComponentFound: string;
   readonly stepDone: string;
 }
 
@@ -81,15 +101,27 @@ export const GRAPH_DICTIONARIES: Readonly<Record<Locale, GraphDictionary>> = {
     startNodeLabel: '起點',
     directedLabel: '有向圖',
     weightedLabel: '顯示權重',
+    algoGroupTraversal: '圖形走訪（Traversal）',
+    algoGroupShortestPath: '最短路徑（Shortest Path）',
+    algoGroupMst: '最小生成樹（MST）',
+    algoGroupDagAnalysis: 'DAG 與連通性分析',
     algoBfs: '廣度優先搜尋 (BFS)',
     algoDfs: '深度優先搜尋 (DFS)',
     algoDijkstra: 'Dijkstra 最短路徑',
     algoPrim: 'Prim 最小生成樹 (MST)',
     algoKruskal: 'Kruskal 最小生成樹 (MST)',
+    algoSollin: 'Sollin (Borůvka) 最小生成樹',
+    algoAovTopo: 'AOV 拓撲排序 (Topological Sort)',
+    algoAoeCpm: 'AOE 關鍵路徑 (CPM)',
+    algoConnectivity: '連通性與分支度 (CC / SCC)',
+    startNodeGlobalHint: '全域（免起點）',
     structureQueue: '佇列 (Queue — 先進先出)',
     structureStack: '堆疊 (Stack — 後進先出)',
     structureMinHeap: '最小堆積優先佇列 (Min-Heap)',
     structureUnionFind: '並查集 (Union-Find — 節點∈集合代表)',
+    structureInDegree: '零入度佇列 (in-degree = 0)',
+    structureAoeEvents: 'AOE 事件時間 (ee / le)',
+    structureComponentGroups: '連通元件／森林分組',
     mstTotalWeightLabel: '目前 MST 總權重',
     presetUndirected: '無向加權連通圖',
     presetDirectedWeighted: '有向加權最短路徑圖',
@@ -97,8 +129,9 @@ export const GRAPH_DICTIONARIES: Readonly<Record<Locale, GraphDictionary>> = {
     presetNegativeWeight: '含負權重邊測試圖',
     errEmptyGraph: '圖中沒有任何節點，無法執行演算法。',
     errStartNodeNotFound: '找不到指定的起始節點。',
-    errNegativeWeight: 'Dijkstra 不支援負權重邊，請改為非負權重或切換其他演算法。',
-    errDirectedMst: 'Prim / Kruskal 最小生成樹僅適用於無向圖，請取消勾選「有向圖」。',
+    errNegativeWeight: '此演算法不支援負權重邊，請改為非負權重或切換其他演算法。',
+    errDirectedMst: 'Prim / Kruskal / Sollin 最小生成樹僅適用於無向圖，請取消勾選「有向圖」。',
+    errUndirectedDag: 'AOV 拓撲排序與 AOE 關鍵路徑僅適用於有向圖，請勾選「有向圖」。',
     play: '播放',
     pause: '暫停',
     prevStep: '上一步',
@@ -136,6 +169,13 @@ export const GRAPH_DICTIONARIES: Readonly<Record<Locale, GraphDictionary>> = {
     stepNoRelax: '經由目前邊未縮短距離，維持原狀',
     stepMstPickEdge: '選入最小生成樹（MST）安全邊',
     stepMstSkipCycle: '兩端已在同一連通集合，加入會成環故略過',
+    stepSollinRound: 'Sollin 本回合同步選邊並合併子樹',
+    stepAovPop: '移除入度為 0 的頂點並加入拓撲序',
+    stepAovCycle: '偵測到有向迴路（Cycle），尚有頂點入度無法歸零',
+    stepAoeForward: '前向推算事件最早發生時間 ee[]',
+    stepAoeBackward: '後向推算事件最晚發生時間 le[]',
+    stepAoeCritical: 'AOE 分析完成：已標示所有 Slack = 0 關鍵路徑',
+    stepComponentFound: '識別出連通元件（CC / SCC）',
     stepDone: '演算法執行完畢',
   },
   en: {
@@ -149,15 +189,27 @@ export const GRAPH_DICTIONARIES: Readonly<Record<Locale, GraphDictionary>> = {
     startNodeLabel: 'Start',
     directedLabel: 'Directed',
     weightedLabel: 'Weighted',
+    algoGroupTraversal: 'Traversal',
+    algoGroupShortestPath: 'Shortest Path',
+    algoGroupMst: 'Minimum Spanning Tree (MST)',
+    algoGroupDagAnalysis: 'DAG & Connectivity Analysis',
     algoBfs: 'Breadth-First Search (BFS)',
     algoDfs: 'Depth-First Search (DFS)',
     algoDijkstra: 'Dijkstra Shortest Path',
     algoPrim: 'Prim Minimum Spanning Tree',
     algoKruskal: 'Kruskal Minimum Spanning Tree',
+    algoSollin: 'Sollin (Borůvka) MST',
+    algoAovTopo: 'AOV Topological Sort',
+    algoAoeCpm: 'AOE Critical Path (CPM)',
+    algoConnectivity: 'Connectivity & Degrees (CC / SCC)',
+    startNodeGlobalHint: 'Global (No Start)',
     structureQueue: 'Queue (FIFO)',
     structureStack: 'Stack (LIFO)',
     structureMinHeap: 'Min-Heap Priority Queue',
     structureUnionFind: 'Union-Find (Node ∈ Root)',
+    structureInDegree: 'Zero In-Degree Queue (in = 0)',
+    structureAoeEvents: 'AOE Event Times (ee / le)',
+    structureComponentGroups: 'Components / Forest Groups',
     mstTotalWeightLabel: 'MST Total Weight',
     presetUndirected: 'Undirected Weighted Graph',
     presetDirectedWeighted: 'Directed Weighted Graph',
@@ -165,8 +217,9 @@ export const GRAPH_DICTIONARIES: Readonly<Record<Locale, GraphDictionary>> = {
     presetNegativeWeight: 'Negative Weight Test Graph',
     errEmptyGraph: 'The graph has no nodes to run the algorithm on.',
     errStartNodeNotFound: 'The selected start node does not exist.',
-    errNegativeWeight: 'Dijkstra does not support negative edge weights. Use non-negative weights or another algorithm.',
-    errDirectedMst: 'Prim / Kruskal MST requires an undirected graph. Uncheck "Directed" to continue.',
+    errNegativeWeight: 'This algorithm does not support negative edge weights. Use non-negative weights or another algorithm.',
+    errDirectedMst: 'Prim / Kruskal / Sollin MST requires an undirected graph. Uncheck "Directed" to continue.',
+    errUndirectedDag: 'AOV Topological Sort and AOE Critical Path require a directed graph. Check "Directed" to continue.',
     play: 'Play',
     pause: 'Pause',
     prevStep: 'Prev',
@@ -204,6 +257,13 @@ export const GRAPH_DICTIONARIES: Readonly<Record<Locale, GraphDictionary>> = {
     stepNoRelax: 'No shorter path through this edge',
     stepMstPickEdge: 'Selected safe edge for the Minimum Spanning Tree',
     stepMstSkipCycle: 'Both endpoints are in the same set (would form a cycle); skipped',
+    stepSollinRound: 'Sollin round: merged forest subtrees via lightest outgoing edge',
+    stepAovPop: 'Removed zero in-degree vertex into topological order',
+    stepAovCycle: 'Cycle detected: remaining vertices cannot reach in-degree 0',
+    stepAoeForward: 'Forward pass: updated earliest event time ee[]',
+    stepAoeBackward: 'Backward pass: updated latest event time le[]',
+    stepAoeCritical: 'AOE complete: highlighted all zero-slack critical path edges',
+    stepComponentFound: 'Identified connected / strongly connected component',
     stepDone: 'Algorithm completed',
   },
 };

@@ -65,6 +65,7 @@ export function GraphVisualizerTool() {
             dict={ctrl.dict}
             presetId={ctrl.presetId}
             algorithm={ctrl.algorithm}
+            requiresStartNode={ctrl.requiresStartNode}
             effectiveStartId={ctrl.effectiveStartId}
             nodes={ctrl.topology.nodes}
             directed={ctrl.topology.directed}
@@ -158,6 +159,7 @@ export function GraphVisualizerTool() {
       </PaneToolbarSlot>
 
       {ctrl.errorMessage ? <RuleViolationBanner message={ctrl.errorMessage} tone="error" /> : null}
+      {ctrl.cycleWarningMessage ? <RuleViolationBanner message={ctrl.cycleWarningMessage} /> : null}
       {ctrl.statusMessage &&
       /(無法|不支援|已存在|cannot|already exists|self|cycle)/i.test(ctrl.statusMessage) ? (
         <RuleViolationBanner

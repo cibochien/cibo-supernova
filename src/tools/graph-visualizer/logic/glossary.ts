@@ -40,6 +40,30 @@ export const GRAPH_GLOSSARY: Readonly<Record<Locale, Record<GraphAlgorithmId, Gr
       complexity: '時間 O(E log E) · 空間 O(V + E)',
       summary: '將所有邊依權重由小到大排序，逐一檢查兩端是否已在同一集合，若不成環就選入最小生成樹。',
     },
+    sollin: {
+      title: 'Sollin（Borůvka）最小生成樹',
+      structure: '森林分組（每回合同步合併 T_i, T_j → T_min）',
+      complexity: '時間 O(E log V) · 空間 O(V + E)',
+      summary: '初始將每個頂點視為一棵獨立樹，每回合同步為每棵樹選出最小跨樹邊並合併為較小編號子樹，最多 log V 回合收斂。',
+    },
+    'aov-topo': {
+      title: 'AOV 拓撲排序（Kahn 演算法）',
+      structure: '入度表 in-degree[] ＋ 零入度佇列',
+      complexity: '時間 O(V + E) · 空間 O(V + E)',
+      summary: '反覆移除入度為 0 的頂點並更新後繼者入度；若佇列同時有 ≥2 個候選點代表存在多組拓撲解，若殘留頂點則偵測到迴路。',
+    },
+    'aoe-cpm': {
+      title: 'AOE 關鍵路徑（CPM）',
+      structure: '事件 ee/le ＋ 活動 EST/EFT/LST/LFT/Slack',
+      complexity: '時間 O(V + E) · 空間 O(V + E)',
+      summary: '前向推算事件最早時間 ee、後向推算最晚時間 le，找出所有浮動時間 Slack = 0 的關鍵活動與專案最短完成工期。',
+    },
+    connectivity: {
+      title: '連通性與分支度分析',
+      structure: '無向 BFS 元件 / 有向迭代 Tarjan SCC',
+      complexity: '時間 O(V + E) · 空間 O(V + E)',
+      summary: '無向圖求最大連接元件與連通判定；有向圖以迭代式 Tarjan 拆解強連通元件（SCC）、判定強／弱連通並統計 in/out 分支度。',
+    },
   },
   en: {
     bfs: {
@@ -71,6 +95,30 @@ export const GRAPH_GLOSSARY: Readonly<Record<Locale, Record<GraphAlgorithmId, Gr
       structure: 'Union-Find (Path Compression + Union by Rank)',
       complexity: 'Time O(E log E) · Space O(V + E)',
       summary: 'Sorts all edges by weight and greedily adds each edge that connects two disjoint components without forming a cycle.',
+    },
+    sollin: {
+      title: 'Sollin (Borůvka) MST',
+      structure: 'Forest Rounds (T_i, T_j → T_min)',
+      complexity: 'Time O(E log V) · Space O(V + E)',
+      summary: 'Starts with |V| singleton trees and merges each tree via its cheapest outgoing edge every round until converging in at most log V rounds.',
+    },
+    'aov-topo': {
+      title: 'AOV Topological Sort (Kahn)',
+      structure: 'in-degree[] + Zero In-Degree Queue',
+      complexity: 'Time O(V + E) · Space O(V + E)',
+      summary: 'Repeatedly removes vertices with in-degree 0; detects multiple valid orders when ≥2 candidates coexist and flags cycles if vertices remain.',
+    },
+    'aoe-cpm': {
+      title: 'AOE Critical Path Method (CPM)',
+      structure: 'Event ee/le + Activity EST/EFT/LST/LFT/Slack',
+      complexity: 'Time O(V + E) · Space O(V + E)',
+      summary: 'Computes earliest/latest event times (ee/le) and highlights all zero-slack critical activities defining minimum project duration.',
+    },
+    connectivity: {
+      title: 'Connectivity & Degree Analysis',
+      structure: 'Undirected BFS CC / Iterative Tarjan SCC',
+      complexity: 'Time O(V + E) · Space O(V + E)',
+      summary: 'Finds connected components on undirected graphs, or strongly connected components (SCC), strong/weak connectivity, and in/out degrees on digraphs.',
     },
   },
 };

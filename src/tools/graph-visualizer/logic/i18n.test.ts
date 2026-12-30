@@ -19,7 +19,17 @@ describe('Graph Visualizer 雙語詞典與白話卡一致性', () => {
     const zhAlgos = Object.keys(GRAPH_GLOSSARY['zh-TW']).sort();
     const enAlgos = Object.keys(GRAPH_GLOSSARY.en).sort();
     expect(enAlgos).toEqual(zhAlgos);
-    expect(zhAlgos).toEqual(['bfs', 'dfs', 'dijkstra', 'kruskal', 'prim']);
+    expect(zhAlgos).toEqual([
+      'aoe-cpm',
+      'aov-topo',
+      'bfs',
+      'connectivity',
+      'dfs',
+      'dijkstra',
+      'kruskal',
+      'prim',
+      'sollin',
+    ]);
 
     for (const algo of zhAlgos) {
       const id = algo as keyof (typeof GRAPH_GLOSSARY)['zh-TW'];

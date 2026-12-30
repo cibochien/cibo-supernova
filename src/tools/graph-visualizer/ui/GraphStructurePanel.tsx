@@ -2,6 +2,7 @@ import { usePreferences } from '../../../shell/preferences';
 import { formatGraphSets } from '../logic/edgeNotation';
 import type { GraphDictionary } from '../logic/i18n';
 import type { GraphEdge, GraphNode, GraphStep } from '../logic/types';
+import { GraphAnalysisTables } from './GraphAnalysisTables';
 
 interface GraphStructurePanelProps {
   readonly open: boolean;
@@ -24,6 +25,12 @@ function getStructureTitle(step: GraphStep | null, dict: GraphDictionary): strin
       return dict.structureMinHeap;
     case 'union-find':
       return dict.structureUnionFind;
+    case 'in-degree':
+      return dict.structureInDegree;
+    case 'aoe-events':
+      return dict.structureAoeEvents;
+    case 'component-groups':
+      return dict.structureComponentGroups;
   }
 }
 
@@ -166,44 +173,54 @@ export function GraphStructurePanel({
           </div>
         </div>
 
-        {/* 距離表 dist[] 與前驅 prev[] */}
-        <div>
-          <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            {dict.distanceTableTitle}
-          </h3>
-          <div className="mt-1.5 overflow-hidden rounded-xl border border-slate-200">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100 text-slate-600">
-                <tr>
-                  <th className="px-2.5 py-1.5 font-semibold">{dict.colNode}</th>
-                  <th className="px-2.5 py-1.5 font-semibold">{dict.colDist}</th>
-                  <th className="px-2.5 py-1.5 font-semibold">{dict.colPrev}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {nodes.map((node) => {
-                  const dist = step?.distances[node.id];
-                  const prev = step?.predecessors[node.id];
-                  const isCurrent = step?.currentNodeId === node.id;
-                  return (
-                    <tr
-                      key={node.id}
-                      className={
-                        isCurrent ? 'bg-amber-50 font-semibold text-amber-900' : 'text-slate-700'
-                      }
-                    >
-                      <td className="px-2.5 py-1.5 font-bold">{node.label}</td>
-                      <td className="px-2.5 py-1.5 font-mono">
-                        {dist === undefined ? '-' : Number.isFinite(dist) ? dist : '∞'}
-                      </td>
-                      <td className="px-2.5 py-1.5 font-mono">{prev ?? '—'}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+        {/* 距離表 dist[]／前驅 prev[] 或 DAG/AOE/連通性專屬分析表 */}
+        {step?.dagMeta || step?.aoeMetrics || step?.connectivityMeta ? (
+          <GraphAnalysisTables
+            isEn={isEn}
+            nodes={nodes}
+            dagMeta={step.dagMeta}
+            aoeMetrics={step.aoeMetrics}
+            connectivityMeta={step.connectivityMeta}
+          />
+        ) : (
+          <div>
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              {dict.distanceTableTitle}
+            </h3>
+            <div className="mt-1.5 overflow-hidden rounded-xl border border-slate-200">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-100 text-slate-600">
+                  <tr>
+                    <th className="px-2.5 py-1.5 font-semibold">{dict.colNode}</th>
+                    <th className="px-2.5 py-1.5 font-semibold">{dict.colDist}</th>
+                    <th className="px-2.5 py-1.5 font-semibold">{dict.colPrev}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200">
+                  {nodes.map((node) => {
+                    const dist = step?.distances[node.id];
+                    const prev = step?.predecessors[node.id];
+                    const isCurrent = step?.currentNodeId === node.id;
+                    return (
+                      <tr
+                        key={node.id}
+                        className={
+                          isCurrent ? 'bg-amber-50 font-semibold text-amber-900' : 'text-slate-700'
+                        }
+                      >
+                        <td className="px-2.5 py-1.5 font-bold">{node.label}</td>
+                        <td className="px-2.5 py-1.5 font-mono">
+                          {dist === undefined ? '-' : Number.isFinite(dist) ? dist : '∞'}
+                        </td>
+                        <td className="px-2.5 py-1.5 font-mono">{prev ?? '—'}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </aside>
   );

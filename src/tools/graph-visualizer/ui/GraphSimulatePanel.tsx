@@ -8,6 +8,7 @@ interface GraphSimulatePanelProps {
   readonly dict: GraphDictionary;
   readonly presetId: GraphPresetId;
   readonly algorithm: GraphAlgorithmId;
+  readonly requiresStartNode: boolean;
   readonly effectiveStartId: string;
   readonly nodes: readonly { readonly id: string; readonly label: string }[];
   readonly directed: boolean;
@@ -31,6 +32,7 @@ export function GraphSimulatePanel({
   dict,
   presetId,
   algorithm,
+  requiresStartNode,
   effectiveStartId,
   nodes,
   directed,
@@ -74,28 +76,46 @@ export function GraphSimulatePanel({
               onChange={(e) => onAlgorithmChange(e.target.value as GraphAlgorithmId)}
               className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800"
             >
-              <option value="bfs">{dict.algoBfs}</option>
-              <option value="dfs">{dict.algoDfs}</option>
-              <option value="dijkstra">{dict.algoDijkstra}</option>
-              <option value="prim">{dict.algoPrim}</option>
-              <option value="kruskal">{dict.algoKruskal}</option>
+              <optgroup label={dict.algoGroupTraversal}>
+                <option value="bfs">{dict.algoBfs}</option>
+                <option value="dfs">{dict.algoDfs}</option>
+              </optgroup>
+              <optgroup label={dict.algoGroupShortestPath}>
+                <option value="dijkstra">{dict.algoDijkstra}</option>
+              </optgroup>
+              <optgroup label={dict.algoGroupMst}>
+                <option value="prim">{dict.algoPrim}</option>
+                <option value="kruskal">{dict.algoKruskal}</option>
+                <option value="sollin">{dict.algoSollin}</option>
+              </optgroup>
+              <optgroup label={dict.algoGroupDagAnalysis}>
+                <option value="aov-topo">{dict.algoAovTopo}</option>
+                <option value="aoe-cpm">{dict.algoAoeCpm}</option>
+                <option value="connectivity">{dict.algoConnectivity}</option>
+              </optgroup>
             </select>
           </label>
 
           <label className="flex items-center gap-1.5 font-medium text-slate-700">
             <span>{dict.startNodeLabel}</span>
-            <select
-              value={effectiveStartId}
-              onChange={(e) => onStartNodeChange(e.target.value)}
-              disabled={nodes.length === 0}
-              className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800"
-            >
-              {nodes.map((node) => (
-                <option key={node.id} value={node.id}>
-                  {node.label}
-                </option>
-              ))}
-            </select>
+            {requiresStartNode ? (
+              <select
+                value={effectiveStartId}
+                onChange={(e) => onStartNodeChange(e.target.value)}
+                disabled={nodes.length === 0}
+                className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800"
+              >
+                {nodes.map((node) => (
+                  <option key={node.id} value={node.id}>
+                    {node.label}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="rounded-lg border border-slate-200 bg-slate-100 px-2 py-1 text-xs text-slate-500">
+                {dict.startNodeGlobalHint}
+              </span>
+            )}
           </label>
 
           <label className="flex cursor-pointer items-center gap-1.5 select-none text-slate-700">
