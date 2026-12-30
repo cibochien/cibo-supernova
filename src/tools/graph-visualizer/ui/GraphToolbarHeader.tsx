@@ -1,0 +1,114 @@
+import { HoldToClearButton } from '../../../shell/HoldToClearButton';
+import type { GraphDictionary } from '../logic/i18n';
+import type { ControlTab } from './useGraphController';
+
+interface GraphToolbarHeaderProps {
+  readonly isEn: boolean;
+  readonly dict: GraphDictionary;
+  readonly activeTab: ControlTab;
+  readonly panelCollapsed: boolean;
+  readonly nodeCount: number;
+  readonly edgeCount: number;
+  readonly isPlaying: boolean;
+  readonly onSelectSimulateTab: () => void;
+  readonly onSelectEditTab: () => void;
+  readonly onToggleCollapse: () => void;
+  readonly onClearGraph: () => void;
+  readonly onPausePlayback: () => void;
+}
+
+export function GraphToolbarHeader({
+  isEn,
+  dict,
+  activeTab,
+  panelCollapsed,
+  nodeCount,
+  edgeCount,
+  isPlaying,
+  onSelectSimulateTab,
+  onSelectEditTab,
+  onToggleCollapse,
+  onClearGraph,
+  onPausePlayback,
+}: GraphToolbarHeaderProps) {
+  return (
+    <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-slate-100/90 px-4 py-2">
+      <div
+        data-sound-layer="tab"
+        className="relative inline-grid grid-cols-2 rounded-lg bg-zinc-200/80 p-0.5 dark:bg-zinc-800"
+      >
+        {!panelCollapsed ? (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0.5 left-0.5 top-0.5 w-[calc((100%-4px)/2)] rounded-md bg-white shadow-xs dark:bg-zinc-700"
+            style={{
+              transform: `translateX(${activeTab === 'simulate' ? 0 : 100}%)`,
+              transition: 'transform 300ms var(--ease-spring)',
+            }}
+          />
+        ) : null}
+        <button
+          type="button"
+          onClick={onSelectSimulateTab}
+          className={`relative z-10 rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
+            activeTab === 'simulate' && !panelCollapsed
+              ? 'text-zinc-950 dark:text-white'
+              : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white'
+          }`}
+        >
+          {dict.tabSimulate}
+        </button>
+        <button
+          type="button"
+          onClick={onSelectEditTab}
+          className={`relative z-10 rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
+            activeTab === 'edit' && !panelCollapsed
+              ? 'text-zinc-950 dark:text-white'
+              : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white'
+          }`}
+        >
+          {dict.tabEdit}
+        </button>
+      </div>
+
+      <button
+        type="button"
+        onClick={onToggleCollapse}
+        title={
+          panelCollapsed
+            ? isEn
+              ? 'Show control panel'
+              : '展開上方控制面板'
+            : isEn
+              ? 'Hide control panel for larger canvas'
+              : '隱藏上方控制面板（留更多空間給畫布）'
+        }
+        aria-label={panelCollapsed ? (isEn ? 'Show panel' : '展開面板') : isEn ? 'Hide panel' : '隱藏面板'}
+        className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+      >
+        {panelCollapsed ? '▾' : '▴'}
+      </button>
+
+      <div className="flex items-center gap-2 text-xs">
+        <HoldToClearButton
+          variant="pill"
+          onConfirm={onClearGraph}
+          isEn={isEn}
+          disabled={nodeCount === 0 && edgeCount === 0}
+        />
+        <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow-sm ring-1 ring-slate-300">
+          {isEn ? `Nodes ${nodeCount} · Edges ${edgeCount}` : `節點 ${nodeCount}・邊數 ${edgeCount}`}
+        </span>
+        {isPlaying ? (
+          <button
+            type="button"
+            onClick={onPausePlayback}
+            className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-rose-700"
+          >
+            {isEn ? '⏸ Playing · Pause' : '⏸ 動畫播放中・點此暫停'}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
