@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-31
+
+### Added
+- **圖論模組全面升級（Wave 1～3）**：新增 Sollin (Borůvka) MST、AOV 拓撲排序、AOE 關鍵路徑 (CPM)、連通分量／Tarjan SCC 演算法與按需 SVG 疊層；補齊課本級表示法（加權相鄰矩陣、相鄰串列、壓縮一維陣列）、Dijkstra／Prim／Kruskal 考試步驟表與 4 組 Horowitz Ch.6 經典預設圖。
+- **全新「程式教學」工具與 C 語言架構拆解**：內建 5 大資料結構互動練習、Web Worker 隔離即時執行（1500ms 防死循環）、C 語言三步驟架構卡片（`struct` → `malloc`/指標 → 遞迴/迴圈骨架）、Python 對照與一鍵複製「請教 AI 導師」提示詞。
+- **分類式 14 支實機教學動畫與專題腳本**：保留全部 8 支原有劇本並新增圖論、程式教學與應用模擬共 6 支劇本，搭配類多工分頁的工具分類切換列；新增 5000 節點樹與 400 節點圖邏輯層壓力測試及 `docs/DEMO_VIDEO_SCRIPT.md`。
+
+### Changed
+- **彗星 Supernova 產品圖示與全平台 PWA 同步**：設計全新彗星 Supernova App Icon 並同步至 macOS `.icns`、Windows `.ico`、Linux／iOS／Android 與 Chrome PWA（含 `apple-touch-icon`、maskable icon 與動態分頁標題／主題色）；明確定義 🐋 鯨魚 Logo 為「CBS nova 工作室」專屬標誌，與產品 App Icon 分工不混用。
+- **跨裝置排版與工具介面精簡**：強化電腦版與手機版差異化視覺間隔；樹狀圖檔案匯入縮短併入隨機產資同排；「程式教學」與「應用層面模擬」次要說明改為按需收合（零功能刪減）；實機演示節奏整體放慢至 `0.72x` 更適合教學觀看。
+
 ## [0.8.0] - 2026-12-16
 
 ### Added

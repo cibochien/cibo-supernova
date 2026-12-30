@@ -27,6 +27,7 @@ export function CodeTutorialTool() {
   const [result, setResult] = useState<CodeRunResult | null>(null);
   const [promptCopied, setPromptCopied] = useState<boolean>(false);
   const [showPromptPreview, setShowPromptPreview] = useState<boolean>(false);
+  const [showLessonDetail, setShowLessonDetail] = useState<boolean>(false);
   const runSeqRef = useRef<number>(0);
 
   const executeCode = useCallback(async (source: string) => {
@@ -170,25 +171,49 @@ export function CodeTutorialTool() {
         </div>
       </PaneToolbarSlot>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 lg:grid-cols-12 lg:gap-4 lg:overflow-hidden lg:p-4">
-        {/* 左欄：觀念說明 ＋ 程式碼編輯器 / 課本對照 */}
-        <section className="flex min-h-[360px] flex-col gap-2.5 lg:col-span-7 lg:min-h-0">
-          <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs shadow-xs dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200">
-                {isEn ? lesson.levelEn : lesson.levelZh}
-              </span>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                {isEn ? lesson.titleEn : lesson.titleZh}
-              </h2>
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-2.5 overflow-y-auto p-2.5 lg:grid-cols-12 lg:gap-3.5 lg:overflow-hidden lg:p-3.5">
+        {/* 左欄：精簡觀念列 ＋ 程式碼編輯器 / 課本對照 */}
+        <section className="flex min-h-[360px] flex-col gap-2 lg:col-span-7 lg:min-h-0">
+          <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <span className="shrink-0 rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200">
+                  {isEn ? lesson.levelEn : lesson.levelZh}
+                </span>
+                <h2 className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
+                  {isEn ? lesson.titleEn : lesson.titleZh}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowLessonDetail((prev) => !prev)}
+                aria-expanded={showLessonDetail}
+                className="shrink-0 rounded-md border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                {showLessonDetail
+                  ? isEn
+                    ? 'Hide Notes ▲'
+                    : '收合說明 ▲'
+                  : isEn
+                    ? 'Notes & Task ▼'
+                    : '觀念與練習題 ▼'}
+              </button>
             </div>
-            <p className="mt-1.5 leading-relaxed text-slate-600 dark:text-slate-300">
-              {isEn ? lesson.summaryEn : lesson.summaryZh}
-            </p>
-            <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-1.5 text-[11px] font-medium text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200">
-              💡 {isEn ? 'Try it: ' : '動手試試：'}
-              {isEn ? lesson.challengeEn : lesson.challengeZh}
-            </div>
+            {showLessonDetail ? (
+              <div className="mt-2 space-y-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
+                <p className="leading-relaxed text-slate-600 dark:text-slate-300">
+                  {isEn ? lesson.summaryEn : lesson.summaryZh}
+                </p>
+                <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-1.5 text-[11px] font-medium text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200">
+                  💡 {isEn ? 'Try it: ' : '動手試試：'}
+                  {isEn ? lesson.challengeEn : lesson.challengeZh}
+                </div>
+              </div>
+            ) : (
+              <p className="mt-1 truncate text-[11px] text-amber-800 dark:text-amber-300">
+                💡 {isEn ? lesson.challengeEn : lesson.challengeZh}
+              </p>
+            )}
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
@@ -312,35 +337,38 @@ export function CodeTutorialTool() {
             </div>
           </div>
 
-          {/* 零 API 消耗：一鍵複製「請教 AI 導師」卡片 */}
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs dark:border-indigo-500/30 dark:bg-indigo-950/35">
+          {/* 精簡單行收合列：預覽 AI 導師提示詞（零 API 消耗） */}
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs dark:border-indigo-500/30 dark:bg-indigo-950/35">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-bold text-indigo-900 dark:text-indigo-200">
-                {isEn ? '🤖 Ask an AI Tutor (Zero API Cost)' : '🤖 卡關了？複製提示詞去請教 AI 導師'}
+              <span className="truncate font-bold text-indigo-900 dark:text-indigo-200">
+                {isEn ? '🤖 AI Tutor Prompt (Zero API)' : '🤖 AI 導師提問提示詞（零 API 消耗）'}
               </span>
               <button
                 type="button"
                 onClick={() => setShowPromptPreview((prev) => !prev)}
-                className="text-[11px] font-semibold text-indigo-700 underline hover:text-indigo-900 dark:text-indigo-300"
+                aria-expanded={showPromptPreview}
+                className="shrink-0 text-[11px] font-semibold text-indigo-700 underline hover:text-indigo-900 dark:text-indigo-300"
               >
                 {showPromptPreview
                   ? isEn
-                    ? 'Hide Preview'
-                    : '收合預覽'
+                    ? 'Hide ▲'
+                    : '收合 ▲'
                   : isEn
-                    ? 'Preview Prompt'
-                    : '預覽提示詞'}
+                    ? 'Preview ▼'
+                    : '預覽 ▼'}
               </button>
             </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
-              {isEn
-                ? 'Automatically packs your current code & output/error into a beginner-friendly tutor prompt. Paste it into ChatGPT, Gemini, or Claude!'
-                : '自動打包你目前寫的程式碼與輸出／錯誤訊息，一鍵複製貼給 Gemini / ChatGPT / Claude，讓 AI 一步步帶你懂！'}
-            </p>
             {showPromptPreview ? (
-              <pre className="mt-2 max-h-36 overflow-y-auto rounded-lg border border-indigo-200/80 bg-white/90 p-2 font-mono text-[10px] leading-relaxed whitespace-pre-wrap text-slate-700 dark:border-indigo-500/20 dark:bg-slate-900/80 dark:text-slate-300">
-                {aiPromptText}
-              </pre>
+              <>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                  {isEn
+                    ? 'Packs your current code & output/error into a beginner-friendly tutor prompt for Gemini, ChatGPT, or Claude.'
+                    : '自動打包目前程式碼與輸出／錯誤訊息，一鍵複製貼給 Gemini / ChatGPT / Claude。'}
+                </p>
+                <pre className="mt-1.5 max-h-36 overflow-y-auto rounded-lg border border-indigo-200/80 bg-white/90 p-2 font-mono text-[10px] leading-relaxed whitespace-pre-wrap text-slate-700 dark:border-indigo-500/20 dark:bg-slate-900/80 dark:text-slate-300">
+                  {aiPromptText}
+                </pre>
+              </>
             ) : null}
           </div>
         </section>

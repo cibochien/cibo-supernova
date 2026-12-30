@@ -64,9 +64,9 @@ export function AutocompleteSimView({
   );
 
   return (
-    <div className="space-y-4 text-xs">
+    <div className="space-y-3 text-xs">
       {/* 生活化類 Google 搜尋框 */}
-      <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/80 p-3 dark:border-zinc-800 dark:bg-zinc-900/70">
+      <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/80 p-2.5 dark:border-zinc-800 dark:bg-zinc-900/70">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <button
@@ -171,25 +171,28 @@ export function AutocompleteSimView({
               ) : null}
             </div>
           ) : null}
-          <div className="mt-3 font-bold text-zinc-800 dark:text-zinc-100">
-            {isEn
-              ? `Candidates (${snapshot.candidates.length}, cap 20)`
-              : `候選詞結果（共 ${snapshot.candidates.length} 筆，上限 20）`}
+          <div className="mt-2.5 flex items-center justify-between text-[11px] font-bold text-zinc-800 dark:text-zinc-100">
+            <span>{isEn ? 'Matched Candidates' : '符合候選詞'}</span>
+            <span className="font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+              {snapshot.candidates.length} / 20
+            </span>
           </div>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {snapshot.candidates.length === 0 ? (
-              <span className="text-zinc-400">{isEn ? 'No match' : '無符合前綴'}</span>
-            ) : (
-              snapshot.candidates.map((w) => (
-                <span
+          {snapshot.candidates.length === 0 ? (
+            <div className="mt-1 text-zinc-400">{isEn ? 'No match' : '無符合前綴'}</div>
+          ) : (
+            <div className="mt-1 flex flex-wrap gap-1">
+              {snapshot.candidates.map((w) => (
+                <button
                   key={w}
-                  className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
+                  type="button"
+                  onClick={() => setPrefix(w)}
+                  className="rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-emerald-900 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
                 >
                   {w}
-                </span>
-              ))
-            )}
-          </div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <MetricsComparisonPanel

@@ -1,13 +1,13 @@
 # Cibo Supernova (`cbs-nova-tree`) — 跨模型開發交接摘要 (`HANDOFF.md`)
 
-> 最後更新：2026-12-30  
+> 最後更新：2026-12-31  
 > 適用對象：任何接手開發的 AI 模型（Gemini Neon / Carbon / Claude / Codex）與開發者。  
 > **開工必讀**：請先閱讀 `GEMINI.md`（唯讀保護）、`FRONTEND_NOTES.md`、`docs/OPS_SAFETY.md`、`docs/USER_PROMPTS_LOG.md`（使用者原汁原味提示詞與構想紀錄）；凡發版前必讀 `RELEASE_GUIDE.md`。
 
 ---
 
-## 0. 最新進度快照（2026-12-31｜分支 `feat/graph-module-upgrade`）
-- **目前分支狀態**：`feat/graph-module-upgrade`（所有 P0 / P1 / P2 規劃開發與專題腳本皆已完成，待使用者實機驗收後合併 `main` 並依 `RELEASE_GUIDE.md` 發版）
+## 0. 最新進度快照（2026-12-31｜`v0.9.0` 封板準備｜分支 `feat/graph-module-upgrade`）
+- **目前分支狀態**：`feat/graph-module-upgrade`（已升版同步 6 處至 `v0.9.0`、精簡程式教學與應用層面模擬介面且零功能刪減，待使用者核准後合併 `main` 並推送 `main` 與 `v0.9.0` Tag）
 - **最新總驗證基線（`npm run audit:deep` 全綠）**：
   - `npm run verify`：**43 個測試檔 / 194 項前端測試全數通過**，`tsc --noEmit` 0 errors，`eslint .` 0 errors（零架構 Drift）。
   - `npm run audit:deadcode`（`knip`）：**0 issues**。
