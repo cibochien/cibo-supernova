@@ -1,15 +1,21 @@
+import { useState } from 'react';
 import { usePreferences } from '../../../shell/preferences';
 import { formatGraphSets } from '../logic/edgeNotation';
 import type { GraphDictionary } from '../logic/i18n';
 import type { GraphEdge, GraphNode, GraphStep } from '../logic/types';
 import { GraphAnalysisTables } from './GraphAnalysisTables';
+import { GraphExamTables } from './GraphExamTables';
+import { GraphRepresentationPanel } from './GraphRepresentationPanel';
 
 interface GraphStructurePanelProps {
   readonly open: boolean;
   readonly onToggleOpen: () => void;
   readonly nodes: readonly Pick<GraphNode, 'id' | 'label'>[];
-  readonly edges?: readonly Pick<GraphEdge, 'from' | 'to' | 'weight'>[];
+  readonly edges?: readonly Pick<GraphEdge, 'id' | 'from' | 'to' | 'weight'>[];
   readonly directed?: boolean;
+  readonly weighted?: boolean;
+  readonly steps?: readonly GraphStep[];
+  readonly currentStepIndex?: number;
   readonly step: GraphStep | null;
   readonly dict: GraphDictionary;
 }
@@ -50,14 +56,22 @@ export function GraphStructurePanel({
   nodes,
   edges = [],
   directed = false,
+  weighted = true,
+  steps = [],
+  currentStepIndex = 0,
   step,
   dict,
 }: GraphStructurePanelProps) {
   const { locale } = usePreferences();
+  const [drawerTab, setDrawerTab] = useState<'state' | 'representation'>('state');
   const { vertexSetText, edgeSetText } = formatGraphSets(nodes, edges, directed);
   const isEn = locale === 'en';
   const structureTitle = getStructureTitle(step, dict);
   const stepMessage = formatStepMessage(step, dict);
+  const hasExamTable =
+    step?.algorithm === 'dijkstra' ||
+    step?.algorithm === 'prim' ||
+    step?.algorithm === 'kruskal';
 
   if (!open) {
     return (
@@ -81,11 +95,32 @@ export function GraphStructurePanel({
   }
 
   return (
-    <aside className="absolute inset-y-0 right-0 z-30 flex w-72 max-w-[85vw] shrink-0 flex-col border-l border-slate-200 bg-white shadow-xl lg:static lg:z-auto lg:shadow-none">
-      <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2.5">
-        <span className="text-xs font-bold text-slate-800">
-          {dict.structurePanelTitle}
-        </span>
+    <aside className="absolute inset-y-0 right-0 z-30 flex w-80 max-w-[88vw] shrink-0 flex-col border-l border-slate-200 bg-white shadow-xl lg:static lg:z-auto lg:shadow-none">
+      <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2">
+        <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 text-[11px] font-bold">
+          <button
+            type="button"
+            onClick={() => setDrawerTab('state')}
+            className={`rounded-md px-2 py-1 transition ${
+              drawerTab === 'state'
+                ? 'bg-white text-indigo-700 shadow-xs'
+                : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            {isEn ? 'Live State' : '即時狀態'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setDrawerTab('representation')}
+            className={`rounded-md px-2 py-1 transition ${
+              drawerTab === 'representation'
+                ? 'bg-white text-indigo-700 shadow-xs'
+                : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            {isEn ? 'Representations' : '課本表示法'}
+          </button>
+        </div>
         <button
           type="button"
           onClick={onToggleOpen}
@@ -97,6 +132,16 @@ export function GraphStructurePanel({
       </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto p-3 text-xs">
+        {drawerTab === 'representation' ? (
+          <GraphRepresentationPanel
+            isEn={isEn}
+            nodes={nodes}
+            edges={edges}
+            directed={directed}
+            weighted={weighted}
+          />
+        ) : (
+          <>
         {/* 課本標準記法：V 頂點集與 E 邊集（無向 (u, v) / 有向 <u, v>） */}
         <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-[11px] leading-relaxed text-slate-700">
           <div className="mb-1 font-sans text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -173,7 +218,7 @@ export function GraphStructurePanel({
           </div>
         </div>
 
-        {/* 距離表 dist[]／前驅 prev[] 或 DAG/AOE/連通性專屬分析表 */}
+        {/* 距離表 dist[]／考試步驟表／DAG・AOE・連通性專屬分析表 */}
         {step?.dagMeta || step?.aoeMetrics || step?.connectivityMeta ? (
           <GraphAnalysisTables
             isEn={isEn}
@@ -181,6 +226,16 @@ export function GraphStructurePanel({
             dagMeta={step.dagMeta}
             aoeMetrics={step.aoeMetrics}
             connectivityMeta={step.connectivityMeta}
+          />
+        ) : hasExamTable ? (
+          <GraphExamTables
+            isEn={isEn}
+            nodes={nodes}
+            edges={edges}
+            weighted={weighted}
+            steps={steps}
+            currentStepIndex={currentStepIndex}
+            step={step}
           />
         ) : (
           <div>
@@ -220,6 +275,8 @@ export function GraphStructurePanel({
               </table>
             </div>
           </div>
+        )}
+          </>
         )}
       </div>
     </aside>

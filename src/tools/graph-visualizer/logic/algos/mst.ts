@@ -136,6 +136,7 @@ export function runKruskal(graph: GraphModel, startNodeId: string): GraphStep[] 
   const visitedSet = new Set<string>();
   const visitedOrder: string[] = [];
   const treeEdgeIds: string[] = [];
+  const rejectedEdgeIds: string[] = [];
   let totalWeight = 0;
 
   const sortedEdges = [...graph.edges]
@@ -183,6 +184,7 @@ export function runKruskal(graph: GraphModel, startNodeId: string): GraphStep[] 
         visitedNodeIds: visitedOrder,
         activeEdgeId: edge.id,
         treeEdgeIds,
+        rejectedEdgeIds,
         distances,
         predecessors,
         structureItems: dsu.snapshot(nodeIds, labelMap),
@@ -194,11 +196,13 @@ export function runKruskal(graph: GraphModel, startNodeId: string): GraphStep[] 
         },
       });
     } else {
+      rejectedEdgeIds.push(edge.id);
       recorder.push({
         currentNodeId: null,
         visitedNodeIds: visitedOrder,
         activeEdgeId: edge.id,
         treeEdgeIds,
+        rejectedEdgeIds,
         distances,
         predecessors,
         structureItems: dsu.snapshot(nodeIds, labelMap),
@@ -216,6 +220,7 @@ export function runKruskal(graph: GraphModel, startNodeId: string): GraphStep[] 
     visitedNodeIds: visitedOrder,
     activeEdgeId: null,
     treeEdgeIds,
+    rejectedEdgeIds,
     distances,
     predecessors,
     structureItems: dsu.snapshot(nodeIds, labelMap),

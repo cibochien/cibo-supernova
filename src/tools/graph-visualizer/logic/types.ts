@@ -34,7 +34,11 @@ export type GraphPresetId =
   | 'undirected-connected'
   | 'directed-weighted'
   | 'disconnected'
-  | 'negative-weight';
+  | 'negative-weight'
+  | 'horowitz-mst'
+  | 'horowitz-dijkstra'
+  | 'horowitz-aov'
+  | 'horowitz-aoe';
 
 export type GraphStructureKind =
   | 'queue'

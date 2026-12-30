@@ -15,6 +15,8 @@ export function GraphEdgeLayer({
   treeEdgeSet,
   nodeRadius,
 }: GraphEdgeLayerProps) {
+  const rejectedEdgeSet = new Set(step?.rejectedEdgeIds ?? []);
+
   return (
     <>
       {graph.edges.map((edge) => {
@@ -24,9 +26,17 @@ export function GraphEdgeLayer({
 
         const isActive = step?.activeEdgeId === edge.id;
         const isTreeEdge = treeEdgeSet.has(edge.id);
+        const isRejected = rejectedEdgeSet.has(edge.id);
 
-        const strokeColor = isActive ? '#f59e0b' : isTreeEdge ? '#10b981' : '#94a3b8';
-        const strokeWidth = isActive ? 3.5 : isTreeEdge ? 3 : 2;
+        const strokeColor = isActive
+          ? '#f59e0b'
+          : isTreeEdge
+            ? '#10b981'
+            : isRejected
+              ? '#e11d48'
+              : '#94a3b8';
+        const strokeWidth = isActive ? 3.5 : isTreeEdge ? 3 : isRejected ? 2.25 : 2;
+        const strokeDasharray = isRejected && !isActive && !isTreeEdge ? '6 4' : undefined;
         const markerEnd = graph.directed
           ? isActive
             ? 'url(#graph-arrow-active)'
@@ -112,6 +122,7 @@ export function GraphEdgeLayer({
               y2={endY}
               stroke={strokeColor}
               strokeWidth={strokeWidth}
+              strokeDasharray={strokeDasharray}
               markerEnd={markerEnd}
               style={{
                 transitionProperty: 'stroke, stroke-width',

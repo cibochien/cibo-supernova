@@ -33,10 +33,16 @@ export interface GraphDictionary {
   readonly structureAoeEvents: string;
   readonly structureComponentGroups: string;
   readonly mstTotalWeightLabel: string;
+  readonly presetGroupBasic: string;
+  readonly presetGroupHorowitz: string;
   readonly presetUndirected: string;
   readonly presetDirectedWeighted: string;
   readonly presetDisconnected: string;
   readonly presetNegativeWeight: string;
+  readonly presetHorowitzMst: string;
+  readonly presetHorowitzDijkstra: string;
+  readonly presetHorowitzAov: string;
+  readonly presetHorowitzAoe: string;
   readonly errEmptyGraph: string;
   readonly errStartNodeNotFound: string;
   readonly errNegativeWeight: string;
@@ -123,10 +129,16 @@ export const GRAPH_DICTIONARIES: Readonly<Record<Locale, GraphDictionary>> = {
     structureAoeEvents: 'AOE 事件時間 (ee / le)',
     structureComponentGroups: '連通元件／森林分組',
     mstTotalWeightLabel: '目前 MST 總權重',
+    presetGroupBasic: '基礎練習圖',
+    presetGroupHorowitz: 'Horowitz Ch.6 課本經典範例',
     presetUndirected: '無向加權連通圖',
     presetDirectedWeighted: '有向加權最短路徑圖',
     presetDisconnected: '不連通圖（含孤立群組）',
     presetNegativeWeight: '含負權重邊測試圖',
+    presetHorowitzMst: 'Horowitz MST（7 點經典圖，總重 99）',
+    presetHorowitzDijkstra: 'Horowitz Dijkstra（6 點有向加權圖）',
+    presetHorowitzAov: 'Horowitz AOV 拓撲排序（6 點課程 DAG）',
+    presetHorowitzAoe: 'Horowitz AOE 關鍵路徑（9 點最短工期 18）',
     errEmptyGraph: '圖中沒有任何節點，無法執行演算法。',
     errStartNodeNotFound: '找不到指定的起始節點。',
     errNegativeWeight: '此演算法不支援負權重邊，請改為非負權重或切換其他演算法。',
@@ -211,10 +223,16 @@ export const GRAPH_DICTIONARIES: Readonly<Record<Locale, GraphDictionary>> = {
     structureAoeEvents: 'AOE Event Times (ee / le)',
     structureComponentGroups: 'Components / Forest Groups',
     mstTotalWeightLabel: 'MST Total Weight',
+    presetGroupBasic: 'Basic Practice Graphs',
+    presetGroupHorowitz: 'Horowitz Ch.6 Textbook Classics',
     presetUndirected: 'Undirected Weighted Graph',
     presetDirectedWeighted: 'Directed Weighted Graph',
     presetDisconnected: 'Disconnected Graph',
     presetNegativeWeight: 'Negative Weight Test Graph',
+    presetHorowitzMst: 'Horowitz MST (7-Node Classic, Weight 99)',
+    presetHorowitzDijkstra: 'Horowitz Dijkstra (6-Node Directed)',
+    presetHorowitzAov: 'Horowitz AOV Topological Sort (6-Node DAG)',
+    presetHorowitzAoe: 'Horowitz AOE Critical Path (9-Node, Min 18)',
     errEmptyGraph: 'The graph has no nodes to run the algorithm on.',
     errStartNodeNotFound: 'The selected start node does not exist.',
     errNegativeWeight: 'This algorithm does not support negative edge weights. Use non-negative weights or another algorithm.',

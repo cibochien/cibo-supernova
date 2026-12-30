@@ -231,6 +231,9 @@ export function GraphVisualizerTool() {
             nodes={ctrl.topology.nodes}
             edges={ctrl.topology.edges}
             directed={ctrl.topology.directed}
+            weighted={ctrl.topology.weighted}
+            steps={ctrl.steps}
+            currentStepIndex={ctrl.clampedStepIndex}
             step={ctrl.currentStep}
             dict={ctrl.dict}
           />

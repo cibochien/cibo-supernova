@@ -62,10 +62,18 @@ export function GraphSimulatePanel({
               onChange={(e) => onPresetChange(e.target.value as GraphPresetId)}
               className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800"
             >
-              <option value="undirected-connected">{dict.presetUndirected}</option>
-              <option value="directed-weighted">{dict.presetDirectedWeighted}</option>
-              <option value="disconnected">{dict.presetDisconnected}</option>
-              <option value="negative-weight">{dict.presetNegativeWeight}</option>
+              <optgroup label={dict.presetGroupBasic}>
+                <option value="undirected-connected">{dict.presetUndirected}</option>
+                <option value="directed-weighted">{dict.presetDirectedWeighted}</option>
+                <option value="disconnected">{dict.presetDisconnected}</option>
+                <option value="negative-weight">{dict.presetNegativeWeight}</option>
+              </optgroup>
+              <optgroup label={dict.presetGroupHorowitz}>
+                <option value="horowitz-mst">{dict.presetHorowitzMst}</option>
+                <option value="horowitz-dijkstra">{dict.presetHorowitzDijkstra}</option>
+                <option value="horowitz-aov">{dict.presetHorowitzAov}</option>
+                <option value="horowitz-aoe">{dict.presetHorowitzAoe}</option>
+              </optgroup>
             </select>
           </label>
 
