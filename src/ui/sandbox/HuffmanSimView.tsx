@@ -40,7 +40,7 @@ export function HuffmanSimView({
   return (
     <div className="space-y-3 text-xs">
       {/* 一句話直覺結論卡 */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2 dark:border-emerald-800/60 dark:bg-emerald-950/35">
+      <div className="cbs-skin-accent-banner flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2 dark:border-emerald-800/60 dark:bg-emerald-950/35">
         <div className="text-sm font-bold text-emerald-900 dark:text-emerald-100">
           {snapshot.utf8Bits === 0
             ? isEn
@@ -51,7 +51,7 @@ export function HuffmanSimView({
               : `✨ 省下 ${utf8SavedPct}% 空間（從 ${snapshot.utf8Bits} bits 縮成 ${snapshot.huffmanDataBits} bits，100% 原文還原）`}
         </div>
       </div>
-      <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/80 p-3 dark:border-zinc-800 dark:bg-zinc-900/70">
+      <div className="cbs-skin-card space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/80 p-3 dark:border-zinc-800 dark:bg-zinc-900/70">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-semibold text-zinc-700 dark:text-zinc-200">
             {isEn ? 'Input Text (Unicode & Emoji Safe):' : '壓縮測試文字（支援中文／Emoji／單一重複字元）：'}
@@ -70,7 +70,7 @@ export function HuffmanSimView({
             <button
               type="button"
               onClick={() => setBenchResult(benchmarkHuffman(20000))}
-              className="rounded-lg bg-zinc-900 px-3 py-1 font-mono text-[11px] font-bold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950"
+              className="cbs-skin-btn-primary btn-craft-linear rounded-lg border border-zinc-900 bg-zinc-900 px-3 py-1 font-mono text-[11px] font-bold text-white hover:bg-zinc-800 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950"
             >
               {isEn ? '20K CHAR BENCH' : '2萬字壓測'}
             </button>
@@ -136,7 +136,7 @@ export function HuffmanSimView({
       <HuffmanTreeSvg visual={snapshot.treeVisual} isEn={isEn} />
 
       {/* 可收合編碼細節（位元串預覽 + 二進位碼表 + Min-Heap 合併步驟，預設收合保持版面精簡） */}
-      <details className="rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+      <details className="cbs-skin-card rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
         <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-[11px] font-bold text-zinc-700 select-none hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-900">
           <span>
             {isEn

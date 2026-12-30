@@ -4,6 +4,7 @@ import './index.css';
 import './styles/modal-surface.css';
 import './styles/mobile-optimize.css';
 import './styles/panel-transitions.css';
+import './styles/tool-skins.css';
 import { App } from './App';
 
 const rootElement = document.getElementById('root');

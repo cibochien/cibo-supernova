@@ -102,9 +102,9 @@ export function CodeTutorialTool() {
   };
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-slate-50 dark:bg-slate-950">
+    <div className="cbs-skin-page flex h-full flex-col overflow-hidden bg-slate-50 dark:bg-slate-950">
       <PaneToolbarSlot>
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 bg-white px-3.5 py-2 text-xs sm:px-4 sm:py-2.5 lg:px-5 lg:py-3 dark:border-slate-800 dark:bg-slate-900">
+        <div className="cbs-skin-toolbar flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 bg-white px-3.5 py-2 text-xs sm:px-4 sm:py-2.5 lg:px-5 lg:py-3 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-center gap-2 lg:gap-3">
             <span className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
               {isEn ? 'Code Tutorial' : '程式教學'}
@@ -114,7 +114,7 @@ export function CodeTutorialTool() {
               value={lessonId}
               onChange={(e) => handleSelectLesson(e.target.value as TutorialLessonId)}
               aria-label={isEn ? 'Select lesson' : '選擇教學單元'}
-              className="max-w-[260px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              className="cbs-skin-btn max-w-[260px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             >
               {CODE_TUTORIAL_LESSONS.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -127,7 +127,7 @@ export function CodeTutorialTool() {
               type="button"
               data-demo-id="tutorial-run-btn"
               onClick={() => void executeCode(code)}
-              className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-500"
+              className="cbs-skin-btn-primary btn-craft-linear rounded-lg border border-indigo-600 bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-500"
             >
               {running ? (isEn ? 'Running...' : '執行中…') : isEn ? '▶ Run (⌘↵)' : '▶ 執行 (⌘↵)'}
             </button>
@@ -148,7 +148,7 @@ export function CodeTutorialTool() {
                 setCode(lesson.starterJs);
                 void executeCode(lesson.starterJs);
               }}
-              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="cbs-skin-btn btn-craft-linear rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               {isEn ? 'Reset' : '重設範本'}
             </button>
@@ -158,7 +158,7 @@ export function CodeTutorialTool() {
             type="button"
             data-demo-id="tutorial-copy-prompt-btn"
             onClick={() => void handleCopyAiPrompt()}
-            className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-950/50 dark:text-indigo-200"
+            className="cbs-skin-btn btn-craft-linear rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-950/50 dark:text-indigo-200"
           >
             {promptCopied
               ? isEn
@@ -174,7 +174,7 @@ export function CodeTutorialTool() {
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-2.5 overflow-y-auto p-2.5 lg:grid-cols-12 lg:gap-3.5 lg:overflow-hidden lg:p-3.5">
         {/* 左欄：精簡觀念列 ＋ 程式碼編輯器 / 課本對照 */}
         <section className="flex min-h-[360px] flex-col gap-2 lg:col-span-7 lg:min-h-0">
-          <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="cbs-skin-card rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <span className="shrink-0 rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200">
@@ -216,7 +216,7 @@ export function CodeTutorialTool() {
             )}
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="cbs-skin-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between border-b border-slate-200 px-3 py-1.5 text-[11px] font-bold dark:border-slate-800">
               <div className="flex items-center gap-1">
                 {(
@@ -233,8 +233,8 @@ export function CodeTutorialTool() {
                     onClick={() => setEditorTab(tab)}
                     className={`rounded-md px-2 py-1 transition ${
                       editorTab === tab
-                        ? 'bg-indigo-600 text-white'
-                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                        ? 'cbs-skin-btn-primary bg-indigo-600 text-white'
+                        : 'cbs-skin-btn text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
                     }`}
                   >
                     {label}
@@ -278,7 +278,7 @@ export function CodeTutorialTool() {
 
         {/* 右欄：即時執行結果 ＋ AI 導師提問卡片 */}
         <section className="flex min-h-[280px] flex-col gap-2.5 lg:col-span-5 lg:min-h-0">
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+          <div className="cbs-skin-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2 text-xs font-bold dark:border-slate-800">
               <span className="text-slate-800 dark:text-slate-100">
                 {isEn ? 'Live Output Console' : '即時編譯／執行結果'}
@@ -338,7 +338,7 @@ export function CodeTutorialTool() {
           </div>
 
           {/* 精簡單行收合列：預覽 AI 導師提示詞（零 API 消耗） */}
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs dark:border-indigo-500/30 dark:bg-indigo-950/35">
+          <div className="cbs-skin-accent-banner rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs dark:border-indigo-500/30 dark:bg-indigo-950/35">
             <div className="flex items-center justify-between gap-2">
               <span className="truncate font-bold text-indigo-900 dark:text-indigo-200">
                 {isEn ? '🤖 AI Tutor Prompt (Zero API)' : '🤖 AI 導師提問提示詞（零 API 消耗）'}

@@ -20,7 +20,7 @@ export function MetricsComparisonPanel({
   rows,
 }: MetricsComparisonPanelProps) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
+    <div className="cbs-skin-card overflow-x-auto rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
       <table className="w-full border-collapse text-left font-mono text-[11px]">
         <thead>
           <tr className="border-b border-zinc-200 text-zinc-500 dark:border-zinc-800">

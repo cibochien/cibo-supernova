@@ -453,6 +453,7 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
       'src/styles/modal-surface.css',
       'src/styles/mobile-optimize.css',
       'src/styles/panel-transitions.css',
+      'src/styles/tool-skins.css',
     ],
   },
   {
