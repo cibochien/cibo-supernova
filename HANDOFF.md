@@ -1,12 +1,51 @@
 # Cibo Supernova (`cbs-nova-tree`) — 跨模型開發交接摘要 (`HANDOFF.md`)
 
-> 最後更新：2026-12-16  
-> 適用對象：任何接手開發的 AI 模型（Claude / Gemini / Codex）與開發者。  
-> **開工必讀**：請先閱讀 `GEMINI.md`、`FRONTEND_NOTES.md`、`UI_DESIGN_REFERENCES.md`；系統操作安全見 `docs/OPS_SAFETY.md`；凡發版前必讀 `RELEASE_GUIDE.md`。
+> 最後更新：2026-12-30  
+> 適用對象：任何接手開發的 AI 模型（Gemini Neon / Carbon / Claude / Codex）與開發者。  
+> **開工必讀**：請先閱讀 `GEMINI.md`（唯讀保護）、`FRONTEND_NOTES.md`、`docs/OPS_SAFETY.md`、`docs/USER_PROMPTS_LOG.md`（使用者原汁原味提示詞與構想紀錄）；凡發版前必讀 `RELEASE_GUIDE.md`。
 
 ---
 
-## 1. 目前專案狀態與驗證基線
+## 0. 最新進度快照（2026-12-30｜分支 `feat/graph-module-upgrade`）
+- **目前分支與最新 Commit**：`feat/graph-module-upgrade`（ahead of `main` 6 commits：`abde8c1` → `dbc2fe3` → `6726855` → `286f6fd` → `098dab2` → `f557902`）
+- **最新總驗證基線（`npm run audit:deep` 全綠）**：
+  - `npm run verify`：**42 個測試檔 / 189 項前端測試全數通過**，`tsc --noEmit` 0 errors，`eslint .` 0 errors（零架構 Drift）。
+  - `npm run audit:deadcode`（`knip`）：**0 issues**。
+  - `npm run build`：生產建置通過（`CodeTutorialTool` 21.15 kB / 8.34 kB gzip，`GraphVisualizerTool` 121.17 kB / 34.64 kB gzip）。
+  - `npm run verify:rust`：`cargo clippy --all-targets -- -D warnings` 0 warnings，**5 項 Rust 單元測試全數通過**。
+- **本輪已完成項目**：
+  1. **圖論模組升級 Wave 1（Phase 0 拆檔 + 缺口演算法）**：拆解 `algorithms.ts` 與 `GraphVisualizerTool.tsx`；實作 Sollin (Borůvka) MST、AOV 拓撲排序、AOE 關鍵路徑 (CPM)、連通性與分支度（無向 CC + 迭代 Tarjan SCC）；4 類分組選擇器；按需獨立 SVG 疊層 `GraphAnalysisOverlay.tsx`。
+  2. **圖論模組升級 Wave 2（課本級表示法 + 考試步驟表 + Horowitz Presets）**：加權相鄰矩陣（對角 `0`、無邊 `∞`、列行總合）、加權相鄰串列、壓縮一維陣列（`n + 2e + 1` / `n + e + 1`）；Dijkstra 逐回合距離表、Prim 候選／選取邊表、Kruskal 藍加／紅拒表＋畫布紅色虛線；4 組 Horowitz Ch.6 經典預設圖。
+  3. **圖論模組升級 Wave 3（手機版 RWD + UI 精簡美化）**：移除重複標題、模擬頁記法生圖預設收合、手機 2 欄 RWD、手機版側邊欄改浮動迷你膠囊＋展開遮罩、`G=(V,E)` 折疊列、畫布 `touch-none`。
+  4. **實機演示 Bug 修復 + 智慧懶啟動**：修掉 `tree-tab-input` → `tree-tab-build` 錯字（根治劇本 4 跳步與劇本 1 未重整畫布）、`handleApplyText` 清除殘留 `mutationResult`、劇本 1 插入間隔放寬至 `2600ms`、劇本 5 自由樹實作真實 `drag-connect` 拖曳拉線；非 Lite 模式閒置背景預載核心工具 Chunk。
+  5. **全新「程式教學」頁面（`src/tools/code-tutorial/`）**：註冊於 `registry.ts` 之 `應用層面模擬` 正前方，內建 5 個新手資料結構範本（二元樹走訪、BST、Stack/Queue、鏈結串列、圖 BFS）、Web Worker 隔離即時執行（1500ms 逾時防死循環）、C/Python 課本語法對照、一鍵複製「請教 AI 導師」提示詞（零 API 消耗）。
+  6. **原汁原味提示詞紀錄檔**：建立 `docs/USER_PROMPTS_LOG.md`，一字不改記錄使用者每一輪原始構想與回饋（供專題繳交檔案用）。
+
+### 下一輪待辦清單（來自 2026-12-30 使用者親自實測回饋）
+> 完整原文見 `docs/USER_PROMPTS_LOG.md`。以下按優先級分組，供新聊天室／切換模型後直接接續：
+1. **實機演示動畫與視覺品質修復（P0）**：
+   - **動畫節奏再放慢一點**：整體實機演示（`LiveAutoDemoOverlay` / `liveDemoEngine`）節奏偏快，需適度放慢讓觀眾與新手看得更清楚。
+   - **液態玻璃節點貼圖跑掉驗證與修復**：部分版本／視圖下 Apple 液態玻璃節點貼圖／折射層位置會跑掉，需在實機／瀏覽器實測重現後定位修復（不可盲改）。
+   - **全站壓力測試**：對大節點數、多視窗切換、連續動畫播放進行壓力測試，遇複雜 Bug 主動提醒使用 `/pstack:poteto-mode`。
+2. **PWA / Chrome 安裝版與手機 App Icon（P0）**：
+   - 補齊手機版 App Icon（`apple-touch-icon`、Android / PWA `manifest.json` icons）並優化 Chrome 安裝版（PWA）體驗與**瀏覽器標籤（title / badge / 版本標籤）未更新**問題。
+3. **電腦版 vs 手機版差異化排版優化（P1）**：
+   - **不要為了 RWD 犧牲電腦版排版**：「手機特化就好，電腦有電腦比較好的排法」，各控制區塊需保留適當視覺間隔。
+   - **樹狀圖 `InputPanel`**：把「檔案匯入」縮短並放到與「隨機產生測資」同一排，減少垂直佔用。
+4. **「程式教學」深化 C 語言核心架構（P1）**：
+   - 維持目前輕量好上手的新手互動體驗（JS 即時跑結果），同時加強 **C 語言主要架構（`struct` / 指標配置 / 遞迴骨架）的重點教學說明**，讓新手也能看懂資工課本核心寫法。
+5. **分類式教學動畫系統 & 專題錄影腳本（P2 收尾）**：
+   - **不刪除既有 8 支劇本**，改做類似「多工頁面切換」的**工具分類按鈕**（樹狀圖｜圖論｜自由樹｜程式教學｜應用），替**圖論模擬器**與其他新工具各自補齊 2～3 支無 Bug 的介紹動畫。
+   - **撰寫專題錄影腳本**（放入 `docs/`），納入作者原創設計巧思方便錄影講解：
+     - 例如：**2 分割視窗**兩個窗格都保留各自工具列（操作導向，不用切來切去更有效率）；**4 分割視窗**偏向同時檢視多視圖（檢視大於操作），採單一主控台集中控制的概念。
+
+### [已驗證死胡同 / Dead Ends]
+- Standard Sandbox 內執行 `git add` / `git commit` 會因 `.git/index.lock` 權限失敗 → 僅針對 `git` 寫入指令使用 `BypassSandbox: true`，其餘 `npm run verify` / `audit:deep` / `dev` 皆可在標準沙盒完成。
+- 每次新增 `src/tools/<new-tool>/` 必須同步於 `src/logic/dev-inspector/architectureRegistry.ts` 登記，否則 `driftAndReport.test.ts` 會正確攔截為 `UNTRACKED` drift。
+
+---
+
+## 1. 歷史專案狀態與驗證基線（v0.7.2 存檔）
 - **版本**：`v0.7.2` + 雙軌防污染守門升級（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Knip + Tauri）
 - **驗證指令**：
   - 日常前端閘門：`npm run verify`（`verify:hygiene && verify:ratchet && tsc --noEmit && eslint . && vitest run`）
