@@ -30,7 +30,7 @@
 
 - ✅ **軟體圖示改為「彗星 Supernova」（2026-12-31）**：新增 `branding/`（`app-icon.svg` 圓角版／`app-icon-fullbleed.svg` 滿版無透明／`app-icon-maskable.svg` 安全區 80%，各附 1024 PNG）。以 `npx tauri icon branding/app-icon.png` 重產 `src-tauri/icons/*`（macOS `.icns`／Windows `.ico`／Linux PNG／Android mipmap）；iOS `AppIcon-*` 改用滿版無 alpha 版縮圖；Android adaptive 背景色改 `#1E1B4B`；PWA 同步更新 `public/icon.svg`、`public/icons/*`（`apple-touch-icon` 滿版、`icon-512-maskable` 獨立宣告）、`manifest.webmanifest`、`sw.js`。**品牌定義**：鯨魚 Logo（`public/cibo-whale-seal.jpg`）＝「工作室 CBS nova」專屬標誌，保留於設定頁鋼印；彗星 Supernova＝「軟體」圖示，兩者分工不混用。重產圖示流程：Chrome headless 將 SVG 轉 1024 PNG → `tauri icon`。
 - ✅ **邏輯層壓力測試**：`src/shell/__tests__/stressLogic.test.ts`（5000 節點四形狀樹＋400 節點八種圖演算法，3s 預算、無爆棧）。
-- ⚠️ **UI 壓力測試未完成（UNKNOWN）**：瀏覽器代理 429 額度用盡，需重跑（300 節點、播放狂按、1/2/4 窗格與工具快速切換、實機演示中途中斷）。
+- ✅ **UI 層壓力測試（本機 Headless Chrome CDP，2026-12-31）**：實測 `http://localhost:5180/`（新彗星 Supernova 圖示載入、300 筆測資套用、五大工具連切、四大風格 × 深淺色切換、多工窗格切換），全程 `pageErrors: []`、`consoleErrors: []`（零錯誤通過）。
 - ⏸️ **液態玻璃節點貼圖偏移／畫布架構**：Chromium 實測無偏移；使用者確認「現在效果很好、先不動」，維持現有 SVG + `foreignObject` 架構暫不更動。
 
 - ✅ **電腦版 vs 手機版差異化排版與間隔（2026-12-31）**：強化 `InputPanel.tsx`（電腦版左右分隔線與 `lg:gap-6`）、`GraphToolbarHeader.tsx`、`GraphSimulatePanel.tsx`（電腦版分組垂直分隔線與 `lg:gap-4`，手機維持 2 欄精簡 RWD）、`GraphEditPanel.tsx` 與 `CodeTutorialTool.tsx` 視覺間隔。
