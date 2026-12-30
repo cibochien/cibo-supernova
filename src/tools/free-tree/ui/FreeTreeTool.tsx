@@ -744,6 +744,7 @@ export function FreeTreeTool() {
 
       <div
         ref={containerRef}
+        data-demo-id="free-tree-canvas"
         onContextMenu={(event) => event.preventDefault()}
         onPointerDown={handleCanvasPointerDown}
         onPointerMove={handleCanvasPointerMove}
@@ -841,7 +842,7 @@ export function FreeTreeTool() {
               })}
 
               {/* 節點層 */}
-              {nodes.map((node) => {
+              {nodes.map((node, nodeIdx) => {
                 const isRoot = node.parentId === null;
                 const isHovered = hoveredNodeId === node.id;
                 const isDragging = draggingNodeId === node.id;
@@ -858,6 +859,7 @@ export function FreeTreeTool() {
                 return (
                   <g
                     key={node.id}
+                    data-demo-free-node={nodeIdx === 0 ? 'first' : nodeIdx === nodes.length - 1 ? 'last' : undefined}
                     transform={`translate(${node.x}, ${node.y})`}
                     onMouseEnter={() => setHoveredNodeId(node.id)}
                     onMouseLeave={() => {
@@ -1019,12 +1021,13 @@ export function FreeTreeTool() {
                           </g>
 
                           <g
+                            data-demo-id="free-tree-connect-handle"
                             transform={`translate(${-NODE_RADIUS - 6}, ${NODE_RADIUS + 6})`}
                             onPointerDown={(e) => {
                               e.stopPropagation();
                               const pt = toWorldPoint(e.clientX, e.clientY);
                               setConnectDraft({ sourceId: node.id, x: pt.x, y: pt.y });
-                              containerRef.current?.setPointerCapture(e.pointerId);
+                              try { containerRef.current?.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
                             }}
                             className="cursor-crosshair"
                           >

@@ -120,4 +120,20 @@ describe('liveDemoEngine', () => {
       stepIds.indexOf('observe-floating-pill'),
     );
   });
+
+  it('guards against dead tree-tab-input selector and verifies demo 4 & demo 5 drag-connect steps', () => {
+    for (const scenario of LIVE_DEMO_SCENARIOS) {
+      for (const step of scenario.steps) {
+        expect(step.selector).not.toContain('tree-tab-input');
+      }
+    }
+    const demo4 = getLiveDemoScenario('build-binary-tree');
+    expect(demo4?.steps[0]?.selector).toBe('[data-demo-id="tree-tab-build"]');
+
+    const demo5 = getLiveDemoScenario('free-tree-demo');
+    const dragStep = demo5?.steps.find((s) => s.action === 'drag-connect');
+    expect(dragStep).toBeDefined();
+    expect(dragStep?.handleSelector).toBe('[data-demo-id="free-tree-connect-handle"]');
+    expect(dragStep?.targetSelector).toBe('[data-demo-free-node="last"]');
+  });
 });
