@@ -276,7 +276,7 @@ export function GraphCanvas({
       onPointerMove={handleContainerPointerMove}
       onPointerUp={handleContainerPointerUp}
       onPointerCancel={handleContainerPointerUp}
-      className={`relative flex-1 overflow-hidden bg-slate-50 select-none ${
+      className={`relative flex-1 touch-none overflow-hidden bg-slate-50 select-none ${
         editMode === 'add-node'
           ? isPanning
             ? 'cursor-grabbing'

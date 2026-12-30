@@ -75,27 +75,47 @@ export function GraphStructurePanel({
 
   if (!open) {
     return (
-      <aside className="flex w-10 shrink-0 flex-col items-center border-l border-slate-200 bg-white py-3">
+      <>
+        {/* 手機版：浮動迷你膠囊，把 100% 畫布寬度留給觸控操作 */}
         <button
           type="button"
           onClick={onToggleOpen}
           title={isEn ? 'Expand data structure drawer' : '展開資料結構側邊欄'}
-          className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-2 text-xs font-bold text-indigo-600 hover:bg-indigo-50"
+          className="fixed bottom-4 right-3 z-20 flex items-center gap-1.5 rounded-full border border-indigo-200 bg-white/95 px-3 py-2 text-xs font-bold text-indigo-700 shadow-lg backdrop-blur lg:hidden dark:border-indigo-500/40 dark:bg-slate-900/95 dark:text-indigo-200"
         >
-          ◀
+          <span>◀</span>
+          <span>{isEn ? 'State / Tables' : '狀態與課本表'}</span>
         </button>
-        <span
-          className="mt-3 text-[11px] font-bold tracking-widest text-slate-400"
-          style={{ writingMode: 'vertical-rl' }}
-        >
-          {isEn ? 'DATA' : '資料結構'}
-        </span>
-      </aside>
+
+        {/* 桌面版：優雅右側收合細條 */}
+        <aside className="hidden w-10 shrink-0 flex-col items-center border-l border-slate-200 bg-white py-3 lg:flex dark:border-slate-800 dark:bg-slate-900">
+          <button
+            type="button"
+            onClick={onToggleOpen}
+            title={isEn ? 'Expand data structure drawer' : '展開資料結構側邊欄'}
+            className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-2 text-xs font-bold text-indigo-600 hover:bg-indigo-50 dark:border-slate-700 dark:bg-slate-800 dark:text-indigo-300"
+          >
+            ◀
+          </button>
+          <span
+            className="mt-3 text-[11px] font-bold tracking-widest text-slate-400"
+            style={{ writingMode: 'vertical-rl' }}
+          >
+            {isEn ? 'DATA' : '資料結構'}
+          </span>
+        </aside>
+      </>
     );
   }
 
   return (
-    <aside className="absolute inset-y-0 right-0 z-30 flex w-80 max-w-[88vw] shrink-0 flex-col border-l border-slate-200 bg-white shadow-xl lg:static lg:z-auto lg:shadow-none">
+    <>
+      <div
+        aria-hidden="true"
+        onClick={onToggleOpen}
+        className="fixed inset-0 z-20 bg-slate-950/30 backdrop-blur-[1px] lg:hidden"
+      />
+      <aside className="absolute inset-y-0 right-0 z-30 flex w-80 max-w-[90vw] shrink-0 flex-col border-l border-slate-200 bg-white shadow-xl lg:static lg:z-auto lg:shadow-none dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2">
         <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 text-[11px] font-bold">
           <button
@@ -142,20 +162,20 @@ export function GraphStructurePanel({
           />
         ) : (
           <>
-        {/* 課本標準記法：V 頂點集與 E 邊集（無向 (u, v) / 有向 <u, v>） */}
-        <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-[11px] leading-relaxed text-slate-700">
-          <div className="mb-1 font-sans text-[10px] font-bold uppercase tracking-wider text-slate-500">
+        {/* 課本標準記法：預設折疊為精簡列，點擊展開檢視完整 V 與 E 集合 */}
+        <details className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 font-mono text-[11px] leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-200">
+          <summary className="cursor-pointer select-none font-sans text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {directed
-              ? locale === 'en'
-                ? 'Directed Graph · G = (V, E)'
-                : '有向圖記法 · G = (V, E)'
-              : locale === 'en'
-                ? 'Undirected Graph · G = (V, E)'
-                : '無向圖記法 · G = (V, E)'}
-          </div>
-          <div className="break-all">{vertexSetText}</div>
+              ? isEn
+                ? `Directed · G = (V, E) · |V|=${nodes.length}, |E|=${edges.length}`
+                : `有向圖 G=(V,E) · |V|=${nodes.length}, |E|=${edges.length}`
+              : isEn
+                ? `Undirected · G = (V, E) · |V|=${nodes.length}, |E|=${edges.length}`
+                : `無向圖 G=(V,E) · |V|=${nodes.length}, |E|=${edges.length}`}
+          </summary>
+          <div className="mt-1.5 break-all">{vertexSetText}</div>
           <div className="mt-0.5 break-all">{edgeSetText}</div>
-        </div>
+        </details>
         {/* 目前步驟說明與 MST 總權重 */}
         {stepMessage && (
           <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2.5 text-xs font-medium text-indigo-900">
@@ -280,5 +300,6 @@ export function GraphStructurePanel({
         )}
       </div>
     </aside>
+    </>
   );
 }

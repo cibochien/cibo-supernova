@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { GraphGlossaryEntry } from '../logic/glossary';
 import type { GraphDictionary } from '../logic/i18n';
 import type { GraphAlgorithmId, GraphPresetId } from '../logic/types';
@@ -50,17 +51,20 @@ export function GraphSimulatePanel({
   onNotationChange,
   onNotationSubmit,
 }: GraphSimulatePanelProps) {
+  const [showNotation, setShowNotation] = useState(false);
+
   return (
-    <div className="border-b border-slate-200 bg-white px-5 py-3">
-      <h2 className="mb-2 text-base font-bold text-slate-900">{dict.toolName}</h2>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <label className="flex items-center gap-1.5 font-medium text-slate-700">
-            <span>{dict.presetLabel}</span>
+    <div className="border-b border-slate-200 bg-white px-3 py-2 text-xs sm:px-4 sm:py-2.5 dark:border-slate-800 dark:bg-slate-900">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="col-span-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
+          <label className="flex min-w-0 flex-col gap-0.5 font-medium text-slate-700 sm:flex-row sm:items-center sm:gap-1.5 dark:text-slate-300">
+            <span className="text-[10px] text-slate-500 sm:text-xs sm:text-slate-700 dark:text-slate-400">
+              {dict.presetLabel}
+            </span>
             <select
               value={presetId}
               onChange={(e) => onPresetChange(e.target.value as GraphPresetId)}
-              className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800"
+              className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 sm:w-auto dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             >
               <optgroup label={dict.presetGroupBasic}>
                 <option value="undirected-connected">{dict.presetUndirected}</option>
@@ -77,12 +81,14 @@ export function GraphSimulatePanel({
             </select>
           </label>
 
-          <label className="flex items-center gap-1.5 font-medium text-slate-700">
-            <span>{dict.algorithmLabel}</span>
+          <label className="flex min-w-0 flex-col gap-0.5 font-medium text-slate-700 sm:flex-row sm:items-center sm:gap-1.5 dark:text-slate-300">
+            <span className="text-[10px] text-slate-500 sm:text-xs sm:text-slate-700 dark:text-slate-400">
+              {dict.algorithmLabel}
+            </span>
             <select
               value={algorithm}
               onChange={(e) => onAlgorithmChange(e.target.value as GraphAlgorithmId)}
-              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800"
+              className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800 sm:w-auto dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             >
               <optgroup label={dict.algoGroupTraversal}>
                 <option value="bfs">{dict.algoBfs}</option>
@@ -104,87 +110,110 @@ export function GraphSimulatePanel({
             </select>
           </label>
 
-          <label className="flex items-center gap-1.5 font-medium text-slate-700">
-            <span>{dict.startNodeLabel}</span>
-            {requiresStartNode ? (
-              <select
-                value={effectiveStartId}
-                onChange={(e) => onStartNodeChange(e.target.value)}
-                disabled={nodes.length === 0}
-                className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800"
-              >
-                {nodes.map((node) => (
-                  <option key={node.id} value={node.id}>
-                    {node.label}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <span className="rounded-lg border border-slate-200 bg-slate-100 px-2 py-1 text-xs text-slate-500">
-                {dict.startNodeGlobalHint}
-              </span>
-            )}
-          </label>
+          <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-1">
+            <label className="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
+              <span>{dict.startNodeLabel}</span>
+              {requiresStartNode ? (
+                <select
+                  value={effectiveStartId}
+                  onChange={(e) => onStartNodeChange(e.target.value)}
+                  disabled={nodes.length === 0}
+                  className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                >
+                  {nodes.map((node) => (
+                    <option key={node.id} value={node.id}>
+                      {node.label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="rounded-lg border border-slate-200 bg-slate-100 px-2 py-1 text-[11px] text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+                  {dict.startNodeGlobalHint}
+                </span>
+              )}
+            </label>
 
-          <label className="flex cursor-pointer items-center gap-1.5 select-none text-slate-700">
-            <input
-              type="checkbox"
-              checked={directed}
-              onChange={(e) => onDirectedChange(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
-            />
-            <span>{dict.directedLabel}</span>
-          </label>
+            <label className="flex cursor-pointer items-center gap-1 select-none text-slate-700 dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={directed}
+                onChange={(e) => onDirectedChange(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
+              />
+              <span>{dict.directedLabel}</span>
+            </label>
 
-          <label className="flex cursor-pointer items-center gap-1.5 select-none text-slate-700">
-            <input
-              type="checkbox"
-              checked={weighted}
-              onChange={(e) => onWeightedChange(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
-            />
-            <span>{dict.weightedLabel}</span>
-          </label>
+            <label className="flex cursor-pointer items-center gap-1 select-none text-slate-700 dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={weighted}
+                onChange={(e) => onWeightedChange(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
+              />
+              <span>{dict.weightedLabel}</span>
+            </label>
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onToggleGlossary}
-          className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
-        >
-          {showGlossary
-            ? isEn
-              ? 'Hide Concept Card ▲'
-              : '收合名詞白話卡 ▲'
-            : isEn
-              ? '📖 Concept & Complexity ▼'
-              : '📖 演算法名詞與複雜度 ▼'}
-        </button>
+        <div className="col-span-2 flex flex-wrap items-center gap-1.5 sm:col-span-1">
+          <button
+            type="button"
+            onClick={() => setShowNotation((prev) => !prev)}
+            className="rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            {showNotation
+              ? isEn
+                ? 'Notation ▲'
+                : '記法生圖 ▲'
+              : isEn
+                ? '✎ Notation'
+                : '✎ 記法生圖'}
+          </button>
+          <button
+            type="button"
+            onClick={onToggleGlossary}
+            className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-950/50 dark:text-indigo-200"
+          >
+            {showGlossary
+              ? isEn
+                ? 'Concept ▲'
+                : '名詞卡 ▲'
+              : isEn
+                ? '📖 Concept ▼'
+                : '📖 名詞與複雜度 ▼'}
+          </button>
+        </div>
       </div>
 
       {showGlossary && (
-        <div className="mt-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-slate-700">
-          <div className="flex flex-wrap items-center gap-2 font-semibold text-indigo-900">
+        <div className="mt-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-slate-700 dark:border-indigo-500/30 dark:bg-indigo-950/40 dark:text-slate-200">
+          <div className="flex flex-wrap items-center gap-2 font-semibold text-indigo-900 dark:text-indigo-200">
             <span>{glossaryEntry.title}</span>
-            <span className="rounded bg-white px-2 py-0.5 text-[11px] text-indigo-700 ring-1 ring-indigo-200">
+            <span className="rounded bg-white px-2 py-0.5 text-[11px] text-indigo-700 ring-1 ring-indigo-200 dark:bg-slate-900 dark:text-indigo-300 dark:ring-indigo-500/30">
               {glossaryEntry.structure}
             </span>
-            <span className="rounded bg-white px-2 py-0.5 font-mono text-[11px] text-slate-600 ring-1 ring-slate-200">
+            <span className="rounded bg-white px-2 py-0.5 font-mono text-[11px] text-slate-600 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700">
               {glossaryEntry.complexity}
             </span>
           </div>
-          <p className="mt-1 leading-relaxed text-slate-700">{glossaryEntry.summary}</p>
+          <p className="mt-1 leading-relaxed">{glossaryEntry.summary}</p>
         </div>
       )}
 
-      {statusMessage ? <p className="mt-2 text-xs font-medium text-indigo-700">{statusMessage}</p> : null}
+      {statusMessage ? (
+        <p className="mt-1.5 text-xs font-medium text-indigo-700 dark:text-indigo-300">
+          {statusMessage}
+        </p>
+      ) : null}
 
-      <GraphNotationForm
-        isEn={isEn}
-        value={notationInput}
-        onChange={onNotationChange}
-        onSubmit={onNotationSubmit}
-      />
+      {showNotation ? (
+        <GraphNotationForm
+          isEn={isEn}
+          value={notationInput}
+          onChange={onNotationChange}
+          onSubmit={onNotationSubmit}
+        />
+      ) : null}
     </div>
   );
 }
