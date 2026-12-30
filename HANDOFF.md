@@ -28,6 +28,11 @@
   - ✅ **手機 App Icon + Chrome PWA 優化 + 瀏覽器標籤同步**：自 `src-tauri/icons/icon.png` 產出 `public/icons/apple-touch-icon.png` (180)、`icon-192.png`、`icon-512.png`，更新 `index.html`、`public/manifest.webmanifest`（`display_override` + 192/512 maskable icons）與 `public/sw.js`（預快取補齊 PNG icons，維持 `cibo-supernova-v0.8.0` 版號同步），並於 `useToolboxShellController.ts` 動態更新 `document.title`（含目前工具名與版號）及 `<meta id="cbs-theme-color">` 隨深淺色變色。
   - ✅ **樹狀圖 `InputPanel` 檔案匯入併入隨機產資同排**：`InputPanel.tsx` 將「檔案匯入」縮短為 `📂 匯入` 按鈕並與「隨機產生測資」併排，減少垂直佔用。
 
+- ✅ **軟體圖示改為「彗星 Supernova」（2026-12-31）**：新增 `branding/`（`app-icon.svg` 圓角版／`app-icon-fullbleed.svg` 滿版無透明／`app-icon-maskable.svg` 安全區 80%，各附 1024 PNG）。以 `npx tauri icon branding/app-icon.png` 重產 `src-tauri/icons/*`（macOS `.icns`／Windows `.ico`／Linux PNG／Android mipmap）；iOS `AppIcon-*` 改用滿版無 alpha 版縮圖；Android adaptive 背景色改 `#1E1B4B`；PWA 同步更新 `public/icon.svg`、`public/icons/*`（`apple-touch-icon` 滿版、`icon-512-maskable` 獨立宣告）、`manifest.webmanifest`、`sw.js`。**品牌定義**：鯨魚 Logo（`public/cibo-whale-seal.jpg`）＝「工作室 CBS nova」專屬標誌，保留於設定頁鋼印；彗星 Supernova＝「軟體」圖示，兩者分工不混用。重產圖示流程：Chrome headless 將 SVG 轉 1024 PNG → `tauri icon`。
+- ✅ **邏輯層壓力測試**：`src/shell/__tests__/stressLogic.test.ts`（5000 節點四形狀樹＋400 節點八種圖演算法，3s 預算、無爆棧）。
+- ⚠️ **UI 壓力測試未完成（UNKNOWN）**：瀏覽器代理 429 額度用盡，需重跑（300 節點、播放狂按、1/2/4 窗格與工具快速切換、實機演示中途中斷）。
+- ⚠️ **液態玻璃貼圖偏移**：Chromium 實測無法重現；使用者回報「手機版貼圖會跑到畫布左上」，高度疑似 WebKit／行動瀏覽器對 SVG `<foreignObject>` 內 `backdrop-filter` 定位錯誤（元素落到 SVG 原點 (0,0)）。建議以純 SVG 圖元（`<circle>`／`<rect>` + gradient）取代 `foreignObject` 玻璃層，保持 `AppleGlassNodeOrb` 對外 props 不變；待使用者拍板再動。
+
 #### 剩餘待辦（供換模型後接手）：
 1. **液態玻璃節點貼圖修復與全站壓力測試（P0）**：
    - **液態玻璃節點貼圖跑掉驗證與修復**：部分版本／視圖下 Apple 液態玻璃節點貼圖／折射層位置會跑掉，需開本機預覽於瀏覽器實測重現後定位修復（不可盲改）。
