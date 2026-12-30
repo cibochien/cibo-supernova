@@ -1,5 +1,13 @@
 const CACHE_NAME = 'cibo-supernova-v0.8.0';
-const PRECACHE_URLS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const PRECACHE_URLS = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon.svg',
+  './icons/apple-touch-icon.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

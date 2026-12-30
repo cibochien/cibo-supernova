@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
+import { APP_VERSION } from '../downloads';
 import type { ExportPaneEntry } from '../ExportStudioModal';
 import type { ManualMainTab } from '../HelpManualModal';
 import { TOOL_NAME_EN, type Locale } from '../i18n';
@@ -104,6 +105,7 @@ export function handleGlobalGlassLight(event: ReactPointerEvent<HTMLDivElement>)
 }
 
 interface UseToolboxShellControllerArgs {
+  readonly theme: 'light' | 'dark';
   readonly locale: Locale;
   readonly uiSkin: UiSkin;
   readonly showOnboardingOnStartup: boolean;
@@ -113,6 +115,7 @@ interface UseToolboxShellControllerArgs {
 }
 
 export function useToolboxShellController({
+  theme,
   locale,
   uiSkin,
   showOnboardingOnStartup,
@@ -248,6 +251,24 @@ export function useToolboxShellController({
       window.removeEventListener('cbs:open-manual-guides', onOpenManualGuides);
     };
   }, [layout, modals]);
+
+  const activeTool = layout.getToolByPane(layout.effectiveActivePane);
+  const activeToolName = activeTool
+    ? locale === 'en'
+      ? (TOOL_NAME_EN[activeTool.id]?.name ?? activeTool.name)
+      : activeTool.name
+    : null;
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.title = activeToolName
+      ? `${activeToolName} · Cibo Supernova v${APP_VERSION}`
+      : `Cibo Supernova v${APP_VERSION}`;
+    const themeMeta = document.getElementById('cbs-theme-color');
+    if (themeMeta instanceof HTMLMetaElement) {
+      themeMeta.content = theme === 'dark' ? '#09090b' : '#f8fafc';
+    }
+  }, [activeToolName, theme]);
 
   const exportPanes: ExportPaneEntry[] = layout.visiblePaneIds.map((paneId, idx) => {
     const tool = layout.getToolByPane(paneId);

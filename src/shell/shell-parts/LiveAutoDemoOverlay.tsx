@@ -230,7 +230,7 @@ export function LiveAutoDemoOverlay() {
           return;
         }
         if (!pausedRef.current) {
-          remaining -= 50 * speedRef.current;
+          remaining -= 36 * speedRef.current;
         }
         if (remaining <= 0) {
           resolve(true);
@@ -329,9 +329,9 @@ export function LiveAutoDemoOverlay() {
           },
         }));
 
-        // 分級節奏：開關/分頁/收合採快節奏（260ms 飛行 + 80ms 按下），核心視覺操作維持適中觀察時間
+        // 分級節奏：開關/分頁/收合採輕快節奏（340ms 飛行 + 110ms 按下），核心視覺操作保留充足觀察時間
         const isFastStep = step.pace === 'fast';
-        if (!(await sleep(isFastStep ? 260 : 460))) return;
+        if (!(await sleep(isFastStep ? 340 : 620))) return;
 
         if (step.action === 'click' || step.action === 'ensure-checked') {
           const alreadyChecked =
@@ -342,7 +342,7 @@ export function LiveAutoDemoOverlay() {
               ? { ...prev, cursor: { ...prev.cursor, pressing: true, rippleSeq } }
               : null,
           );
-          if (!(await sleep(isFastStep ? 80 : 140))) return;
+          if (!(await sleep(isFastStep ? 110 : 180))) return;
           if (!alreadyChecked && targetEl instanceof HTMLElement) {
             isSyntheticActionRef.current = true;
             try {
@@ -461,7 +461,7 @@ export function LiveAutoDemoOverlay() {
               handleEl.closest('[data-demo-id="free-tree-canvas"]') ??
               handleEl.closest('div') ??
               document.body;
-            const dragMs = 760;
+            const dragMs = 1050;
             let elapsed = 0;
             let lastTs = performance.now();
             await new Promise<void>((resolve) => {

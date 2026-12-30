@@ -112,6 +112,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
     openSettingsAt,
     triggerGuideReplayToast,
   } = useToolboxShellController({
+    theme,
     locale,
     uiSkin,
     showOnboardingOnStartup,
