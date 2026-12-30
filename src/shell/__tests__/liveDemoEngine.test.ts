@@ -11,8 +11,8 @@ import {
 } from '../shell-parts/liveDemoEngine';
 
 describe('liveDemoEngine', () => {
-  it('defines all 8 required scenarios with bilingual narration and valid steps', () => {
-    expect(LIVE_DEMO_SCENARIOS).toHaveLength(8);
+  it('defines all 14 required scenarios across all 5 tools with bilingual narration and valid steps', () => {
+    expect(LIVE_DEMO_SCENARIOS).toHaveLength(14);
     for (const id of [
       'tree-add-edit',
       'heap-max-min',
@@ -22,6 +22,12 @@ describe('liveDemoEngine', () => {
       'linked-list-view',
       'lcrs-convert',
       'copy-paste-sync',
+      'graph-dijkstra-horowitz',
+      'graph-mst-edit',
+      'code-tutorial-js-run',
+      'code-tutorial-c-arch',
+      'app-sim-huffman-trie',
+      'app-sim-import-canvas',
     ] as const) {
       const scenario = getLiveDemoScenario(id);
       expect(scenario).toBeDefined();
@@ -119,5 +125,21 @@ describe('liveDemoEngine', () => {
     expect(stepIds.indexOf('collapse-for-floating-pill')).toBeLessThan(
       stepIds.indexOf('observe-floating-pill'),
     );
+  });
+
+  it('guards against dead tree-tab-input selector and verifies demo 4 & demo 5 drag-connect steps', () => {
+    for (const scenario of LIVE_DEMO_SCENARIOS) {
+      for (const step of scenario.steps) {
+        expect(step.selector).not.toContain('tree-tab-input');
+      }
+    }
+    const demo4 = getLiveDemoScenario('build-binary-tree');
+    expect(demo4?.steps[0]?.selector).toBe('[data-demo-id="tree-tab-build"]');
+
+    const demo5 = getLiveDemoScenario('free-tree-demo');
+    const dragStep = demo5?.steps.find((s) => s.action === 'drag-connect');
+    expect(dragStep).toBeDefined();
+    expect(dragStep?.handleSelector).toBe('[data-demo-id="free-tree-connect-handle"]');
+    expect(dragStep?.targetSelector).toBe('[data-demo-free-node="last"]');
   });
 });

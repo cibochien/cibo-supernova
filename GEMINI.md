@@ -67,7 +67,7 @@
 - **零本機指紋與零個資**：嚴禁在任何原始碼、測試、註解、文件或 Git 歷史寫入真實姓名、私密信箱、電話、內網 IP 或**本機使用者絕對路徑**（一律用相對路徑、`$HOME` 或 `/Users/<user>/...`）；Git 提交固定使用公開代號與 GitHub `noreply` 信箱。
 - **機密隔離與 Local-First**：金鑰一律由環境變數或 Keychain 注入；`.env`、`.env.*`（保留 `!.env.example`）、`*.pem`、`*.key` 寫入 `.gitignore`；敏感結構 `fmt::Debug` 輸出 `"[REDACTED]"`；自研軟體預設零第三方遙測、本地服務嚴格綁定 `127.0.0.1`。
 - **系統操作與安全護欄**：詳見 [docs/OPS_SAFETY.md](docs/OPS_SAFETY.md)。
-- **品牌署名與專屬 Icon**：UI 標題標註 `by cibo`、macOS `Info.plist` 寫入 `Copyright © <year> cibo`，打包 `.app` / `.dmg` 前必備統一風格 Retina `AppIcon.icns`。
+- **品牌署名、工作室鯨魚 Logo 與專屬 Icon**：UI 標題／開發浮水印標註 `by cibo`、macOS `Info.plist` 寫入 `Copyright © <year> cibo`；🐋 **鯨魚 Logo**（`cibo-whale-seal.jpg`）固定定義為 **「工作室 CBS nova」專屬標誌**，可與開發者浮水印／鋼印併列；各軟體打包 `.app` / `.dmg` / PWA 前必備產品主題專屬 Retina `AppIcon.icns` 與全平台圖示（本專案為彗星 Supernova），不與工作室鯨魚 Logo 混用。
 
 ---
 

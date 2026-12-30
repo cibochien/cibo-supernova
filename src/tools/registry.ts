@@ -1,5 +1,6 @@
 import type { ToolDefinition } from '../shell/types';
 import { appSimulatorTool } from './app-simulator';
+import { codeTutorialTool } from './code-tutorial';
 import { freeTreeTool } from './free-tree';
 import { graphVisualizerTool } from './graph-visualizer';
 import { treeVisualizerTool } from './tree-visualizer';
@@ -11,5 +12,6 @@ export const toolRegistry: readonly ToolDefinition[] = [
   treeVisualizerTool,
   graphVisualizerTool,
   freeTreeTool,
+  codeTutorialTool,
   appSimulatorTool,
 ];

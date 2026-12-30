@@ -8,9 +8,25 @@ export interface ReleaseLogEntry {
 }
 
 /**
- * 精簡版全歷程更新日誌（v0.1.0 ～ v0.8.0），供設定中心直接查閱。
+ * 精簡版全歷程更新日誌（v0.1.0 ～ v0.9.0），供設定中心直接查閱。
  */
 export const RELEASE_NOTES: readonly ReleaseLogEntry[] = [
+  {
+    version: '0.9.0',
+    date: '2026-12-31',
+    titleZh: '圖論課本級升級 × 程式教學 C 架構 × 彗星 Supernova 全平台圖示',
+    titleEn: 'Textbook Graph Suite · Code Tutorial & C Architecture · Comet Supernova Icon',
+    highlightsZh: [
+      '圖論模組升級：新增 Sollin MST、AOV 拓撲、AOE 關鍵路徑 (CPM)、連通性/Tarjan SCC、課本三表示法、考試步驟表與 Horowitz Ch.6 經典預設圖，並強化手機 RWD 與電腦版視覺間隔。',
+      '全新「程式教學」工具：支援 Web Worker 隔離即時執行 JS、5 大單元 C 語言三步驟架構卡片與骨架、Python 對照與零 API 消耗「請教 AI 導師」提示詞；同步精簡程式教學與應用模擬版面（零功能刪減）。',
+      '全新彗星 Supernova 軟體圖示同步至全平台安裝包與 Chrome/iOS PWA（含動態分頁標題），並擴充為 14 支分類式實機教學動畫與 0.72x 舒緩節奏。',
+    ],
+    highlightsEn: [
+      'Graph module upgrade: Sollin MST, AOV Topo, AOE CPM, CC/Tarjan SCC, textbook matrix/list/packed representations, exam step tables, Horowitz Ch.6 presets, and refined desktop/mobile spacing.',
+      'New Code Tutorial tool with Web Worker JS sandbox, 3-step C architecture cards & skeletons, Python reference, and zero-API AI tutor prompt, alongside cleaner collapsible layouts for Code Tutorial and App Simulator.',
+      'New Comet Supernova App Icon synced across all desktop/mobile installers and PWA (with dynamic tab titles), plus 14 categorized live auto-demo scripts at a calmer 0.72x pace.',
+    ],
+  },
   {
     version: '0.8.0',
     date: '2026-12-16',

@@ -35,7 +35,7 @@ export function HuffmanTreeSvg({ visual, isEn }: HuffmanTreeSvgProps) {
   }
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
+    <div className="cbs-skin-card rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
       <div className="mb-1.5 flex items-center justify-between text-[11px]">
         <span className="font-bold text-zinc-800 dark:text-zinc-100">
           {isEn ? 'Huffman Strict Binary Tree (Left = 0, Right = 1)' : '霍夫曼嚴格二元樹（左邊 0、右邊 1）'}

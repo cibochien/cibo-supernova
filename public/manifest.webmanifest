@@ -1,18 +1,41 @@
 {
-  "name": "Cibo Supernova 演算法視覺化工具箱",
+  "id": "./",
+  "name": "Cibo Supernova 資料結構與演算法視覺化工具箱",
   "short_name": "Cibo Supernova",
-  "description": "樹狀圖與圖論演算法互動教學工具箱（BFS/DFS/Dijkstra/MST、佇列、堆疊、堆積、並查集與鏈結串列視覺化）",
+  "description": "樹狀圖、圖論、自由一般樹、程式教學與應用層面模擬視覺化工具箱（BST/Heap/LCRS/BFS/DFS/Dijkstra/MST/CPM）",
+  "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "categories": ["education", "developer", "utilities"],
   "background_color": "#f8fafc",
-  "theme_color": "#4f46e5",
+  "theme_color": "#f8fafc",
   "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
     {
       "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

@@ -23,7 +23,7 @@ export function BinaryTreeBridgeBanner({ bridge, isEn }: BinaryTreeBridgeBannerP
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div className="border-b border-zinc-200/80 bg-zinc-50/90 px-5 py-2 dark:border-zinc-800 dark:bg-zinc-900/70">
+    <div className="cbs-skin-toolbar border-b border-zinc-200/80 bg-zinc-50/90 px-5 py-2 dark:border-zinc-800 dark:bg-zinc-900/70">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span

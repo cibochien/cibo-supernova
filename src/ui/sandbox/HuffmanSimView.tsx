@@ -38,9 +38,9 @@ export function HuffmanSimView({
   const utf8SavedPct = Math.round(snapshot.utf8SavingsRatio * 1000) / 10;
 
   return (
-    <div className="space-y-4 text-xs">
+    <div className="space-y-3 text-xs">
       {/* 一句話直覺結論卡 */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3.5 py-2.5 dark:border-emerald-800/60 dark:bg-emerald-950/35">
+      <div className="cbs-skin-accent-banner flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 py-2 dark:border-emerald-800/60 dark:bg-emerald-950/35">
         <div className="text-sm font-bold text-emerald-900 dark:text-emerald-100">
           {snapshot.utf8Bits === 0
             ? isEn
@@ -51,7 +51,7 @@ export function HuffmanSimView({
               : `✨ 省下 ${utf8SavedPct}% 空間（從 ${snapshot.utf8Bits} bits 縮成 ${snapshot.huffmanDataBits} bits，100% 原文還原）`}
         </div>
       </div>
-      <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/80 p-3 dark:border-zinc-800 dark:bg-zinc-900/70">
+      <div className="cbs-skin-card space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/80 p-3 dark:border-zinc-800 dark:bg-zinc-900/70">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-semibold text-zinc-700 dark:text-zinc-200">
             {isEn ? 'Input Text (Unicode & Emoji Safe):' : '壓縮測試文字（支援中文／Emoji／單一重複字元）：'}
@@ -70,7 +70,7 @@ export function HuffmanSimView({
             <button
               type="button"
               onClick={() => setBenchResult(benchmarkHuffman(20000))}
-              className="rounded-lg bg-zinc-900 px-3 py-1 font-mono text-[11px] font-bold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950"
+              className="cbs-skin-btn-primary btn-craft-linear rounded-lg border border-zinc-900 bg-zinc-900 px-3 py-1 font-mono text-[11px] font-bold text-white hover:bg-zinc-800 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950"
             >
               {isEn ? '20K CHAR BENCH' : '2萬字壓測'}
             </button>
@@ -135,62 +135,73 @@ export function HuffmanSimView({
 
       <HuffmanTreeSvg visual={snapshot.treeVisual} isEn={isEn} />
 
-      {/* 即時位元串預覽 */}
-      <div className="rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
-        <div className="mb-1 flex items-center justify-between text-[11px]">
-          <span className="font-bold text-zinc-800 dark:text-zinc-100">
-            {isEn ? 'Encoded Bitstream Preview' : '即時編碼位元串預覽'}
+      {/* 可收合編碼細節（位元串預覽 + 二進位碼表 + Min-Heap 合併步驟，預設收合保持版面精簡） */}
+      <details className="cbs-skin-card rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-[11px] font-bold text-zinc-700 select-none hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-900">
+          <span>
+            {isEn
+              ? `Bitstream, Codebook (${snapshot.codeTable.length}) & Merge Steps (${snapshot.mergeSteps.length})`
+              : `編碼細節：位元串（${snapshot.huffmanDataBits} bits）・碼表（${snapshot.codeTable.length}）・合併步驟（${snapshot.mergeSteps.length}）`}
           </span>
-          <span className="font-mono text-[10px] text-zinc-500">
-            {snapshot.huffmanDataBits} bits
-          </span>
-        </div>
-        <p className="break-all font-mono text-[10px] leading-relaxed text-zinc-600 dark:text-zinc-300">
-          {snapshot.encodedBits.length === 0
-            ? '—'
-            : snapshot.encodedBits.length > BIT_PREVIEW_LIMIT
-              ? `${snapshot.encodedBits.slice(0, BIT_PREVIEW_LIMIT)}… (+${snapshot.encodedBits.length - BIT_PREVIEW_LIMIT} bits)`
-              : snapshot.encodedBits}
-        </p>
-      </div>
-
-      {/* 碼表與 Min-Heap 合併步驟 */}
-      <div className="grid gap-3 md:grid-cols-2">
-        <div className="max-h-44 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
-          <div className="mb-1.5 font-bold text-zinc-800 dark:text-zinc-100">
-            {isEn ? 'Binary Codebook' : 'Huffman 二進位碼表'}
-          </div>
-          <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
-            {snapshot.codeTable.map((row) => (
-              <span
-                key={row.char}
-                className="rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 dark:border-zinc-800 dark:bg-zinc-900"
-              >
-                <strong className="text-indigo-700 dark:text-indigo-300">
-                  {row.char === ' ' ? '␣' : row.char === '\n' ? '\\n' : row.char}
-                </strong>
-                ({row.freq}): {row.code}
+          <span className="font-normal text-zinc-400">{isEn ? 'Expand ▼' : '展開檢視 ▼'}</span>
+        </summary>
+        <div className="space-y-3 border-t border-zinc-200/80 p-3 dark:border-zinc-800">
+          <div>
+            <div className="mb-1 flex items-center justify-between text-[11px]">
+              <span className="font-bold text-zinc-800 dark:text-zinc-100">
+                {isEn ? 'Encoded Bitstream Preview' : '即時編碼位元串預覽'}
               </span>
-            ))}
+              <span className="font-mono text-[10px] text-zinc-500">
+                {snapshot.huffmanDataBits} bits
+              </span>
+            </div>
+            <p className="break-all font-mono text-[10px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+              {snapshot.encodedBits.length === 0
+                ? '—'
+                : snapshot.encodedBits.length > BIT_PREVIEW_LIMIT
+                  ? `${snapshot.encodedBits.slice(0, BIT_PREVIEW_LIMIT)}… (+${snapshot.encodedBits.length - BIT_PREVIEW_LIMIT} bits)`
+                  : snapshot.encodedBits}
+            </p>
           </div>
-        </div>
 
-        <div className="max-h-44 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
-          <div className="mb-1.5 font-bold text-zinc-800 dark:text-zinc-100">
-            {isEn ? 'Min-Heap Merge Steps' : 'Min-Heap 合併建樹步驟'}
+          <div className="grid gap-3 md:grid-cols-2">
+            <div className="max-h-40 overflow-y-auto rounded-lg border border-zinc-200 bg-zinc-50/60 p-2.5 dark:border-zinc-800 dark:bg-zinc-900/50">
+              <div className="mb-1.5 font-bold text-zinc-800 dark:text-zinc-100">
+                {isEn ? 'Binary Codebook' : 'Huffman 二進位碼表'}
+              </div>
+              <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
+                {snapshot.codeTable.map((row) => (
+                  <span
+                    key={row.char}
+                    className="rounded border border-zinc-200 bg-white px-1.5 py-0.5 dark:border-zinc-800 dark:bg-zinc-950"
+                  >
+                    <strong className="text-indigo-700 dark:text-indigo-300">
+                      {row.char === ' ' ? '␣' : row.char === '\n' ? '\\n' : row.char}
+                    </strong>
+                    ({row.freq}): {row.code}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="max-h-40 overflow-y-auto rounded-lg border border-zinc-200 bg-zinc-50/60 p-2.5 dark:border-zinc-800 dark:bg-zinc-900/50">
+              <div className="mb-1.5 font-bold text-zinc-800 dark:text-zinc-100">
+                {isEn ? 'Min-Heap Merge Steps' : 'Min-Heap 合併建樹步驟'}
+              </div>
+              <ol className="space-y-1 font-mono text-[10px] text-zinc-600 dark:text-zinc-400">
+                {snapshot.mergeSteps.slice(0, 12).map((s) => (
+                  <li key={s.step}>
+                    #{s.step}: {s.leftLabel} + {s.rightLabel} → freq {s.mergedFreq}
+                  </li>
+                ))}
+                {snapshot.mergeSteps.length === 0 ? (
+                  <li>{isEn ? 'No merges needed (≤ 1 unique char)' : '單一或空字元無需合併'}</li>
+                ) : null}
+              </ol>
+            </div>
           </div>
-          <ol className="space-y-1 font-mono text-[10px] text-zinc-600 dark:text-zinc-400">
-            {snapshot.mergeSteps.slice(0, 12).map((s) => (
-              <li key={s.step}>
-                #{s.step}: {s.leftLabel} + {s.rightLabel} → freq {s.mergedFreq}
-              </li>
-            ))}
-            {snapshot.mergeSteps.length === 0 ? (
-              <li>{isEn ? 'No merges needed (≤ 1 unique char)' : '單一或空字元無需合併'}</li>
-            ) : null}
-          </ol>
         </div>
-      </div>
+      </details>
 
       <SandboxAcademicDrawer isEn={isEn}>
         <div className="grid gap-2 md:grid-cols-2">

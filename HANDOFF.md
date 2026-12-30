@@ -1,12 +1,54 @@
 # Cibo Supernova (`cbs-nova-tree`) — 跨模型開發交接摘要 (`HANDOFF.md`)
 
-> 最後更新：2026-12-16  
-> 適用對象：任何接手開發的 AI 模型（Claude / Gemini / Codex）與開發者。  
-> **開工必讀**：請先閱讀 `GEMINI.md`、`FRONTEND_NOTES.md`、`UI_DESIGN_REFERENCES.md`；系統操作安全見 `docs/OPS_SAFETY.md`；凡發版前必讀 `RELEASE_GUIDE.md`。
+> 最後更新：2026-12-31  
+> 適用對象：任何接手開發的 AI 模型（Gemini Neon / Carbon / Claude / Codex）與開發者。  
+> **開工必讀**：請先閱讀 `GEMINI.md`（唯讀保護）、`FRONTEND_NOTES.md`、`docs/OPS_SAFETY.md`、`docs/USER_PROMPTS_LOG.md`（使用者原汁原味提示詞與構想紀錄）；凡發版前必讀 `RELEASE_GUIDE.md`。
 
 ---
 
-## 1. 目前專案狀態與驗證基線
+## 0. 最新進度快照（2026-12-31｜`v0.9.0` 封板準備｜分支 `feat/graph-module-upgrade`）
+- **目前分支狀態**：`feat/graph-module-upgrade`（已升版同步 6 處至 `v0.9.0`、精簡程式教學與應用層面模擬介面且零功能刪減，待使用者核准後合併 `main` 並推送 `main` 與 `v0.9.0` Tag）
+- **最新總驗證基線（`npm run audit:deep` 全綠）**：
+  - `npm run verify`：**43 個測試檔 / 194 項前端測試全數通過**，`tsc --noEmit` 0 errors，`eslint .` 0 errors（零架構 Drift）。
+  - `npm run audit:deadcode`（`knip`）：**0 issues**。
+  - `npm run build`：生產建置通過（`CodeTutorialTool` 31.31 kB / 11.99 kB gzip，`GraphVisualizerTool` 121.83 kB / 34.82 kB gzip，`HelpManualModal` 74.43 kB / 24.54 kB gzip）。
+  - `npm run verify:rust`：`cargo clippy --all-targets -- -D warnings` 0 warnings，**5 項 Rust 單元測試全數通過**。
+- **本輪已完成項目**：
+  1. **圖論模組升級 Wave 1（Phase 0 拆檔 + 缺口演算法）**：拆解 `algorithms.ts` 與 `GraphVisualizerTool.tsx`；實作 Sollin (Borůvka) MST、AOV 拓撲排序、AOE 關鍵路徑 (CPM)、連通性與分支度（無向 CC + 迭代 Tarjan SCC）；4 類分組選擇器；按需獨立 SVG 疊層 `GraphAnalysisOverlay.tsx`。
+  2. **圖論模組升級 Wave 2（課本級表示法 + 考試步驟表 + Horowitz Presets）**：加權相鄰矩陣（對角 `0`、無邊 `∞`、列行總合）、加權相鄰串列、壓縮一維陣列（`n + 2e + 1` / `n + e + 1`）；Dijkstra 逐回合距離表、Prim 候選／選取邊表、Kruskal 藍加／紅拒表＋畫布紅色虛線；4 組 Horowitz Ch.6 經典預設圖。
+  3. **圖論模組升級 Wave 3（手機版 RWD + UI 精簡美化）**：移除重複標題、模擬頁記法生圖預設收合、手機 2 欄 RWD、手機版側邊欄改浮動迷你膠囊＋展開遮罩、`G=(V,E)` 折疊列、畫布 `touch-none`。
+  4. **實機演示 Bug 修復 + 智慧懶啟動**：修掉 `tree-tab-input` → `tree-tab-build` 錯字（根治劇本 4 跳步與劇本 1 未重整畫布）、`handleApplyText` 清除殘留 `mutationResult`、劇本 1 插入間隔放寬至 `2600ms`、劇本 5 自由樹實作真實 `drag-connect` 拖曳拉線；非 Lite 模式閒置背景預載核心工具 Chunk。
+  5. **全新「程式教學」頁面（`src/tools/code-tutorial/`）**：註冊於 `registry.ts` 之 `應用層面模擬` 正前方，內建 5 個新手資料結構範本（二元樹走訪、BST、Stack/Queue、鏈結串列、圖 BFS）、Web Worker 隔離即時執行（1500ms 逾時防死循環）、C/Python 課本語法對照、一鍵複製「請教 AI 導師」提示詞（零 API 消耗）。
+  6. **原汁原味提示詞紀錄檔**：建立 `docs/USER_PROMPTS_LOG.md`，一字不改記錄使用者每一輪原始構想與回饋（供專題繳交檔案用）。
+
+### 下一輪待辦清單（來自 2026-12-30 使用者親自實測回饋）
+> 完整原文見 `docs/USER_PROMPTS_LOG.md`。以下按優先級分組，供新聊天室／切換模型後直接接續：
+- **已完成（本輪 7% 衝刺收尾，待 commit 或由下一輪一併提交）**：
+  - ✅ **實機演示節奏放慢**：`LiveAutoDemoOverlay.tsx` 整體推進速率降為 `0.72x`（約 `1.39x` 舒緩時間），飛行／按壓／拖曳拉線皆同步放慢，零增行。
+  - ✅ **手機 App Icon + Chrome PWA 優化 + 瀏覽器標籤同步**：自 `src-tauri/icons/icon.png` 產出 `public/icons/apple-touch-icon.png` (180)、`icon-192.png`、`icon-512.png`，更新 `index.html`、`public/manifest.webmanifest`（`display_override` + 192/512 maskable icons）與 `public/sw.js`（預快取補齊 PNG icons，維持 `cibo-supernova-v0.8.0` 版號同步），並於 `useToolboxShellController.ts` 動態更新 `document.title`（含目前工具名與版號）及 `<meta id="cbs-theme-color">` 隨深淺色變色。
+  - ✅ **樹狀圖 `InputPanel` 檔案匯入併入隨機產資同排**：`InputPanel.tsx` 將「檔案匯入」縮短為 `📂 匯入` 按鈕並與「隨機產生測資」併排，減少垂直佔用。
+
+- ✅ **軟體圖示改為「彗星 Supernova」（2026-12-31）**：新增 `branding/`（`app-icon.svg` 圓角版／`app-icon-fullbleed.svg` 滿版無透明／`app-icon-maskable.svg` 安全區 80%，各附 1024 PNG）。以 `npx tauri icon branding/app-icon.png` 重產 `src-tauri/icons/*`（macOS `.icns`／Windows `.ico`／Linux PNG／Android mipmap）；iOS `AppIcon-*` 改用滿版無 alpha 版縮圖；Android adaptive 背景色改 `#1E1B4B`；PWA 同步更新 `public/icon.svg`、`public/icons/*`（`apple-touch-icon` 滿版、`icon-512-maskable` 獨立宣告）、`manifest.webmanifest`、`sw.js`。**品牌定義**：鯨魚 Logo（`public/cibo-whale-seal.jpg`）＝「工作室 CBS nova」專屬標誌，保留於設定頁鋼印；彗星 Supernova＝「軟體」圖示，兩者分工不混用。重產圖示流程：Chrome headless 將 SVG 轉 1024 PNG → `tauri icon`。
+- ✅ **邏輯層壓力測試**：`src/shell/__tests__/stressLogic.test.ts`（5000 節點四形狀樹＋400 節點八種圖演算法，3s 預算、無爆棧）。
+- ✅ **UI 層壓力測試（本機 Headless Chrome CDP，2026-12-31）**：實測 `http://localhost:5180/`（新彗星 Supernova 圖示載入、300 筆測資套用、五大工具連切、四大風格 × 深淺色切換、多工窗格切換），全程 `pageErrors: []`、`consoleErrors: []`（零錯誤通過）。
+- ⏸️ **液態玻璃節點貼圖偏移／畫布架構**：Chromium 實測無偏移；使用者確認「現在效果很好、先不動」，維持現有 SVG + `foreignObject` 架構暫不更動。
+
+- ✅ **電腦版 vs 手機版差異化排版與間隔（2026-12-31）**：強化 `InputPanel.tsx`（電腦版左右分隔線與 `lg:gap-6`）、`GraphToolbarHeader.tsx`、`GraphSimulatePanel.tsx`（電腦版分組垂直分隔線與 `lg:gap-4`，手機維持 2 欄精簡 RWD）、`GraphEditPanel.tsx` 與 `CodeTutorialTool.tsx` 視覺間隔。
+- ✅ **「程式教學」強化 C 語言主要架構說明（2026-12-31）**：新增 `src/tools/code-tutorial/logic/cArchitectureGuides.ts` 與 `src/tools/code-tutorial/ui/CArchitectureCard.tsx`，5 大單元皆附三步驟 C 架構卡片（`struct` 定義 → `malloc`/指標配置 → 遞迴/迴圈骨架）與完整註解骨架。
+- ✅ **分類式教學動畫系統＋6 支新工具劇本（2026-12-31）**：保留原有 8 支劇本，新增 `liveDemoNewScenarios.ts`（圖論×2、程式教學×2、應用模擬×2，共 14 支）與 `LiveDemoCatalogPanel.tsx`（類多工分頁的工具分類切換按鈕），並擴充 `setReactControlledInputValue` / `LiveAutoDemoOverlay.tsx` 支援 `<select>` 互動。
+- ✅ **專題錄影腳本（2026-12-31）**：新增 `docs/DEMO_VIDEO_SCRIPT.md`，涵蓋 5 分鐘分段口播、作者原創設計巧思（含 2 分割各留工具列操作導向 vs 4 分割單一主控台檢視導向）與口試 Q&A 速查表。
+
+#### 發版前剩餘確認（人工驗收項目）：
+1. **本機／實機目測驗收**：確認 `http://localhost:5180/` 新排版、14 支分類實機演示、C 語言主要架構分頁，以及彗星 Supernova 新圖示在手機主畫面／PWA 的顯示效果；視需要補跑 UI 層壓測（300 節點、播放狂按、窗格連切）。
+2. **合併與發版**：確認無誤後，依 `RELEASE_GUIDE.md` 將 `feat/graph-module-upgrade` 合併回 `main`、同步版號與 Release Log 並推送。
+
+### [已驗證死胡同 / Dead Ends]
+- Standard Sandbox 內執行 `git add` / `git commit` 會因 `.git/index.lock` 權限失敗 → 僅針對 `git` 寫入指令使用 `BypassSandbox: true`，其餘 `npm run verify` / `audit:deep` / `dev` 皆可在標準沙盒完成。
+- 每次新增 `src/tools/<new-tool>/` 必須同步於 `src/logic/dev-inspector/architectureRegistry.ts` 登記，否則 `driftAndReport.test.ts` 會正確攔截為 `UNTRACKED` drift。
+
+---
+
+## 1. 歷史專案狀態與驗證基線（v0.7.2 存檔）
 - **版本**：`v0.7.2` + 雙軌防污染守門升級（Vite + React 18 + TypeScript + Tailwind CSS + Vitest + Knip + Tauri）
 - **驗證指令**：
   - 日常前端閘門：`npm run verify`（`verify:hygiene && verify:ratchet && tsc --noEmit && eslint . && vitest run`）

@@ -502,6 +502,8 @@ export function TreeVisualizerTool() {
     setAppliedText(text);
     setAllowLargeRender(false);
     setCustomFlatValues(null);
+    setMutationResult(null);
+    setActiveMode('traversal');
     setBloomSeq((s) => s + 1);
     resetPlayback();
     setStatusMessage(isEn ? 'Tree updated.' : '已更新樹狀圖。');

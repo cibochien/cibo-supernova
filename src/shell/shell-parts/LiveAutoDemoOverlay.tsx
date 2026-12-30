@@ -48,7 +48,7 @@ function getElementCenterBox(el: Element, pad = 6): { box: SpotlightBox; cx: num
 function collapseTreeTopPanels(isSyntheticRef: { current: boolean }): void {
   if (typeof document === 'undefined') return;
   const checks: ReadonlyArray<{ readonly panelSelector: string; readonly tabSelector: string }> = [
-    { panelSelector: '#tree-input-textarea', tabSelector: '[data-demo-id="tree-tab-input"]' },
+    { panelSelector: '#tree-input-textarea', tabSelector: '[data-demo-id="tree-tab-build"]' },
     {
       panelSelector: '[data-demo-id="traversal-nlr-toggle"]',
       tabSelector: '[data-demo-id="tree-tab-animate"]',
@@ -118,7 +118,7 @@ async function silentSeedDemoTree(
 ): Promise<boolean> {
   if (typeof document === 'undefined') return true;
   if (!document.querySelector('#tree-input-textarea')) {
-    const inputTab = document.querySelector('[data-demo-id="tree-tab-input"]');
+    const inputTab = document.querySelector('[data-demo-id="tree-tab-build"]');
     if (inputTab instanceof HTMLElement) {
       isSyntheticRef.current = true;
       try {
@@ -230,7 +230,7 @@ export function LiveAutoDemoOverlay() {
           return;
         }
         if (!pausedRef.current) {
-          remaining -= 50 * speedRef.current;
+          remaining -= 36 * speedRef.current;
         }
         if (remaining <= 0) {
           resolve(true);
@@ -329,9 +329,9 @@ export function LiveAutoDemoOverlay() {
           },
         }));
 
-        // 分級節奏：開關/分頁/收合採快節奏（260ms 飛行 + 80ms 按下），核心視覺操作維持適中觀察時間
+        // 分級節奏：開關/分頁/收合採輕快節奏（340ms 飛行 + 110ms 按下），核心視覺操作保留充足觀察時間
         const isFastStep = step.pace === 'fast';
-        if (!(await sleep(isFastStep ? 260 : 460))) return;
+        if (!(await sleep(isFastStep ? 340 : 620))) return;
 
         if (step.action === 'click' || step.action === 'ensure-checked') {
           const alreadyChecked =
@@ -342,7 +342,7 @@ export function LiveAutoDemoOverlay() {
               ? { ...prev, cursor: { ...prev.cursor, pressing: true, rippleSeq } }
               : null,
           );
-          if (!(await sleep(isFastStep ? 80 : 140))) return;
+          if (!(await sleep(isFastStep ? 110 : 180))) return;
           if (!alreadyChecked && targetEl instanceof HTMLElement) {
             isSyntheticActionRef.current = true;
             try {
@@ -356,7 +356,9 @@ export function LiveAutoDemoOverlay() {
           );
         } else if (
           step.action === 'type' &&
-          (targetEl instanceof HTMLInputElement || targetEl instanceof HTMLTextAreaElement)
+          (targetEl instanceof HTMLInputElement ||
+            targetEl instanceof HTMLTextAreaElement ||
+            targetEl instanceof HTMLSelectElement)
         ) {
           rippleSeq += 1;
           setDemo((prev) =>
@@ -426,6 +428,106 @@ export function LiveAutoDemoOverlay() {
               ? { ...prev, cursor: { ...prev.cursor, pressing: false, holdProgress: 0 } }
               : null,
           );
+        } else if (step.action === 'drag-connect' && step.targetSelector) {
+          const destEl = document.querySelector(step.targetSelector);
+          if (destEl) {
+            const dest = getElementCenterBox(destEl);
+            isSyntheticActionRef.current = true;
+            try {
+              targetEl.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: cx, clientY: cy }));
+              targetEl.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false, clientX: cx, clientY: cy }));
+            } finally {
+              isSyntheticActionRef.current = false;
+            }
+            if (!(await sleep(180))) return;
+            const handleEl = step.handleSelector
+              ? (document.querySelector(step.handleSelector) ?? targetEl)
+              : targetEl;
+            const startPt = getElementCenterBox(handleEl);
+            rippleSeq += 1;
+            isSyntheticActionRef.current = true;
+            try {
+              handleEl.dispatchEvent(
+                new PointerEvent('pointerdown', {
+                  bubbles: true,
+                  button: 0,
+                  pointerId: 1,
+                  clientX: startPt.cx,
+                  clientY: startPt.cy,
+                }),
+              );
+            } finally {
+              isSyntheticActionRef.current = false;
+            }
+            const dragHost =
+              handleEl.closest('[data-demo-id="free-tree-canvas"]') ??
+              handleEl.closest('div') ??
+              document.body;
+            const dragMs = 1050;
+            let elapsed = 0;
+            let lastTs = performance.now();
+            await new Promise<void>((resolve) => {
+              const tick = (now: number) => {
+                if (abortRef.current.cancelled) {
+                  resolve();
+                  return;
+                }
+                const dt = now - lastTs;
+                lastTs = now;
+                if (!pausedRef.current) elapsed += dt * speedRef.current;
+                const t = Math.min(1, elapsed / dragMs);
+                const nx = startPt.cx + (dest.cx - startPt.cx) * t;
+                const ny = startPt.cy + (dest.cy - startPt.cy) * t;
+                setDemo((prev) =>
+                  prev
+                    ? { ...prev, cursor: { ...prev.cursor, x: nx, y: ny, pressing: true, rippleSeq } }
+                    : null,
+                );
+                isSyntheticActionRef.current = true;
+                try {
+                  dragHost.dispatchEvent(
+                    new PointerEvent('pointermove', {
+                      bubbles: true,
+                      button: 0,
+                      buttons: 1,
+                      pointerId: 1,
+                      clientX: nx,
+                      clientY: ny,
+                    }),
+                  );
+                } finally {
+                  isSyntheticActionRef.current = false;
+                }
+                if (t < 1) {
+                  const rafId = window.requestAnimationFrame(tick);
+                  abortRef.current.rafs.push(rafId);
+                } else {
+                  resolve();
+                }
+              };
+              const rafId = window.requestAnimationFrame(tick);
+              abortRef.current.rafs.push(rafId);
+            });
+            if (!abortRef.current.cancelled) {
+              isSyntheticActionRef.current = true;
+              try {
+                dragHost.dispatchEvent(
+                  new PointerEvent('pointerup', {
+                    bubbles: true,
+                    button: 0,
+                    pointerId: 1,
+                    clientX: dest.cx,
+                    clientY: dest.cy,
+                  }),
+                );
+              } finally {
+                isSyntheticActionRef.current = false;
+              }
+            }
+            setDemo((prev) =>
+              prev ? { ...prev, cursor: { ...prev.cursor, pressing: false } } : null,
+            );
+          }
         } else {
           // observe step: gently park cursor near bottom-right of spotlight
           setDemo((prev) =>

@@ -56,6 +56,28 @@ export function useWorkspaceLayout(tools: readonly ToolDefinition[]) {
     };
   }, []);
 
+  // 智慧懶啟動預熱：非 Lite 模式下於首屏閒置期背景預載其餘工具 Chunk，達成首屏秒開＋切頁零等待
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (document.documentElement.dataset.perfMode === 'lite') return;
+    const runPreload = () => {
+      for (const tool of tools) {
+        tool.preload?.();
+      }
+    };
+    const ric = (window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    }).requestIdleCallback;
+    const cic = (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
+    if (typeof ric === 'function') {
+      const idleId = ric(runPreload, { timeout: 2200 });
+      return () => cic?.(idleId);
+    }
+    const timerId = window.setTimeout(runPreload, 1600);
+    return () => window.clearTimeout(timerId);
+  }, [tools]);
+
   const startLayoutHoverCycle = () => {
     if (layoutCycleTimerRef.current !== null) return;
     let next = ((layoutCount % 4) + 1) as WorkspaceLayoutCount;

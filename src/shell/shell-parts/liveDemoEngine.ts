@@ -1,3 +1,5 @@
+import { EXTRA_LIVE_DEMO_SCENARIOS } from './liveDemoNewScenarios';
+
 export type LiveDemoScenarioId =
   | 'tree-add-edit'
   | 'heap-max-min'
@@ -6,7 +8,13 @@ export type LiveDemoScenarioId =
   | 'free-tree-demo'
   | 'linked-list-view'
   | 'lcrs-convert'
-  | 'copy-paste-sync';
+  | 'copy-paste-sync'
+  | 'graph-dijkstra-horowitz'
+  | 'graph-mst-edit'
+  | 'code-tutorial-js-run'
+  | 'code-tutorial-c-arch'
+  | 'app-sim-huffman-trie'
+  | 'app-sim-import-canvas';
 export type LiveDemoSpeed = 1 | 0.5 | 0.25;
 
 export const LIVE_DEMO_SPEEDS: readonly LiveDemoSpeed[] = [1, 0.5, 0.25];
@@ -28,7 +36,13 @@ export function dispatchStartLiveDemo(scenarioId: LiveDemoScenarioId): void {
   }
 }
 
-export type LiveDemoActionKind = 'click' | 'type' | 'long-press' | 'ensure-checked' | 'observe';
+export type LiveDemoActionKind =
+  | 'click'
+  | 'type'
+  | 'long-press'
+  | 'ensure-checked'
+  | 'drag-connect'
+  | 'observe';
 export type LiveDemoStepPace = 'fast' | 'normal';
 
 export interface LiveDemoStep {
@@ -40,6 +54,9 @@ export interface LiveDemoStep {
   readonly optional?: boolean;
   /** 若此選擇器已存在於 DOM，代表目標面板已展開，跳過點擊避免 toggle 反關 */
   readonly ensureOpenPanelSelector?: string;
+  /** drag-connect 專用：拖曳終點目標選擇器與起始把手選擇器 */
+  readonly targetSelector?: string;
+  readonly handleSelector?: string;
   readonly value?: string;
   readonly holdMs?: number;
   readonly delayAfterMs: number;
@@ -63,7 +80,7 @@ export interface LiveDemoScenario {
   readonly steps: readonly LiveDemoStep[];
 }
 
-export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
+const CORE_LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
   {
     id: 'tree-add-edit',
     labelZh: '劇本 1｜BST 樹狀圖新增、搜尋與改值',
@@ -112,7 +129,7 @@ export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
         id: 'insert-first',
         selector: '[data-demo-id="mutate-insert-btn"]',
         action: 'click',
-        delayAfterMs: 1900,
+        delayAfterMs: 2600,
         doingZh: '點擊「+ 插入節點」掛載 42',
         doingEn: 'Clicking "+ Insert" to mount node 42',
         purposeZh: '觀察新節點沿比較路徑自動掛載至正確子樹位置',
@@ -133,7 +150,7 @@ export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
         id: 'insert-second',
         selector: '[data-demo-id="mutate-insert-btn"]',
         action: 'click',
-        delayAfterMs: 1900,
+        delayAfterMs: 2600,
         doingZh: '點擊「+ 插入節點」掛載 18',
         doingEn: 'Clicking "+ Insert" to mount node 18',
         purposeZh: '較小數值會往左子樹延伸，維持整體有序性',
@@ -214,6 +231,7 @@ export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
     badgeEn: '~17s',
     toolId: 'tree-visualizer',
     ensureStandardTreeView: true,
+    silentSeedTree: '30, 15, 45, 10, 20, 40, 50',
     steps: [
       {
         id: 'open-mutate-heap',
@@ -300,6 +318,7 @@ export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
     badgeEn: '~15s',
     toolId: 'tree-visualizer',
     ensureStandardTreeView: true,
+    silentSeedTree: '10, 5, 15, 3, 7, 12, 20',
     steps: [
       {
         id: 'open-animate-tab',
@@ -392,7 +411,7 @@ export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
     steps: [
       {
         id: 'build-open-input',
-        selector: '[data-demo-id="tree-tab-input"]',
+        selector: '[data-demo-id="tree-tab-build"]',
         action: 'click',
         pace: 'fast',
         ensureOpenPanelSelector: '#tree-input-textarea',
@@ -454,14 +473,16 @@ export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
         purposeEn: 'Creates multiple independent trees (forest) and updates live tree count',
       },
       {
-        id: 'free-tree-observe-canvas',
-        selector: 'svg[aria-label="Free General Tree Canvas"]',
-        action: 'observe',
-        delayAfterMs: 2600,
-        doingZh: '認識拉線畫布（拖曳 🔗 圓點拉線接點・空白處雙擊新增節點）',
-        doingEn: 'Exploring drag-to-connect canvas (drag 🔗 to link · double-click to add)',
-        purposeZh: '自由拖曳節點位置、不限分枝數，雙擊空白處即可快速長出新節點',
-        purposeEn: 'Drag nodes freely, link unlimited children, or double-click blank space to add',
+        id: 'free-tree-drag-connect',
+        selector: '[data-demo-free-node="first"]',
+        handleSelector: '[data-demo-id="free-tree-connect-handle"]',
+        targetSelector: '[data-demo-free-node="last"]',
+        action: 'drag-connect',
+        delayAfterMs: 1800,
+        doingZh: '從節點拖曳 ↗ 拉線圓點連接至剛建立的新樹節點',
+        doingEn: 'Dragging the ↗ handle to connect to the newly created node',
+        purposeZh: '拖曳圓點放開至目標節點即可自由建立父子連線（自動防成環）',
+        purposeEn: 'Drag and drop onto any target node to link parent-child edges safely',
       },
       {
         id: 'free-tree-auto-layout',
@@ -657,6 +678,11 @@ export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
   },
 ];
 
+export const LIVE_DEMO_SCENARIOS: readonly LiveDemoScenario[] = [
+  ...CORE_LIVE_DEMO_SCENARIOS,
+  ...EXTRA_LIVE_DEMO_SCENARIOS,
+];
+
 export function getLiveDemoScenario(id: LiveDemoScenarioId): LiveDemoScenario | undefined {
   return LIVE_DEMO_SCENARIOS.find((s) => s.id === id);
 }
@@ -666,19 +692,21 @@ export function isLitePerfMode(): boolean {
 }
 
 /**
- * 透過原生 HTMLInputElement.prototype.value setter 驅動 React 受控 <input>，
+ * 透過原生 prototype value setter 驅動 React 受控 <input>/<textarea>/<select>，
  * 確保觸發真實的 onChange 狀態更新。
  */
 export function setReactControlledInputValue(
-  input: HTMLInputElement | HTMLTextAreaElement,
+  input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
   value: string,
 ): void {
   const proto =
-    typeof HTMLTextAreaElement !== 'undefined' && input instanceof HTMLTextAreaElement
-      ? HTMLTextAreaElement.prototype
-      : typeof HTMLInputElement !== 'undefined'
-        ? HTMLInputElement.prototype
-        : undefined;
+    typeof HTMLSelectElement !== 'undefined' && input instanceof HTMLSelectElement
+      ? HTMLSelectElement.prototype
+      : typeof HTMLTextAreaElement !== 'undefined' && input instanceof HTMLTextAreaElement
+        ? HTMLTextAreaElement.prototype
+        : typeof HTMLInputElement !== 'undefined'
+          ? HTMLInputElement.prototype
+          : undefined;
   const descriptor = proto ? Object.getOwnPropertyDescriptor(proto, 'value') : undefined;
   if (descriptor?.set) {
     descriptor.set.call(input, value);
