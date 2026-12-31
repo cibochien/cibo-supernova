@@ -9,6 +9,7 @@ interface PerfSnapshot {
   readonly pressure: 'LOW' | 'MED' | 'HIGH';
   readonly heapText: string;
   readonly netText: string;
+  readonly dragEasing: boolean;
 }
 
 interface NetworkInfoLike {
@@ -53,7 +54,7 @@ function readHeapText(): string {
  * 顯示瀏覽器實測可得之 FPS、幀時間／壓力、JS CPU 估算、GPU 合成負載估算、記憶體與網速。
  */
 export function PerfMonitorHud() {
-  const { showPerfHud, setShowPerfHud, locale } = usePreferences();
+  const { showPerfHud, setShowPerfHud, effectivePerfTier, locale } = usePreferences();
   const isEn = locale === 'en';
   const [pos, setPos] = useState<{ readonly x: number; readonly y: number }>({ x: 16, y: 76 });
   const dragRef = useRef<{
@@ -70,6 +71,7 @@ export function PerfMonitorHud() {
     pressure: 'LOW',
     heapText: 'N/A',
     netText: 'ONLINE',
+    dragEasing: false,
   });
 
   useEffect(() => {
@@ -87,8 +89,8 @@ export function PerfMonitorHud() {
       if (dt > 24) longFrames += 1;
 
       const elapsed = now - windowStart;
-      if (elapsed >= 600) {
-        const fps = Math.min(120, Math.max(1, Math.round((frames * 1000) / elapsed)));
+      if (elapsed >= 350) {
+        const fps = Math.min(240, Math.max(1, Math.round((frames * 1000) / elapsed)));
         const frameMs = Number((elapsed / Math.max(1, frames)).toFixed(1));
         const jitterRatio = longFrames / Math.max(1, frames);
         const cpuLoadPct = Math.min(99, Math.max(4, Math.round(jitterRatio * 65 + Math.max(0, frameMs - 14) * 2.2)));
@@ -99,6 +101,7 @@ export function PerfMonitorHud() {
         );
         const pressure: PerfSnapshot['pressure'] =
           fps < 35 || frameMs > 28 ? 'HIGH' : fps < 52 || frameMs > 20 ? 'MED' : 'LOW';
+        const dragEasing = document.documentElement.dataset.canvasInteracting === 'true';
 
         setSnap({
           fps,
@@ -108,6 +111,7 @@ export function PerfMonitorHud() {
           pressure,
           heapText: readHeapText(),
           netText: readNetworkText(),
+          dragEasing,
         });
         frames = 0;
         longFrames = 0;
@@ -153,6 +157,26 @@ export function PerfMonitorHud() {
         ? 'bg-amber-500/20 text-amber-300 border-amber-400/40'
         : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40';
 
+  const tierTag =
+    effectivePerfTier === 'lite'
+      ? isEn
+        ? 'LOW'
+        : '低'
+      : effectivePerfTier === 'balanced'
+        ? isEn
+          ? 'BAL'
+          : '平衡'
+        : effectivePerfTier === 'high'
+          ? isEn
+            ? 'HIGH'
+            : '高'
+          : isEn
+            ? 'ULTRA'
+            : '超高';
+
+  const fpsColor =
+    snap.fps >= 55 ? 'text-emerald-300' : snap.fps >= 42 ? 'text-amber-300' : 'text-rose-400';
+
   return (
     <div
       role="status"
@@ -162,12 +186,18 @@ export function PerfMonitorHud() {
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       style={{ transform: `translate3d(${pos.x}px, ${pos.y}px, 0)` }}
-      className="fixed left-0 top-0 z-[92] w-[228px] cursor-grab touch-none select-none rounded-2xl border border-slate-700/80 bg-slate-950/88 p-2.5 font-mono text-[10.5px] text-slate-100 shadow-2xl backdrop-blur-md active:cursor-grabbing"
+      className="fixed left-0 top-0 z-[92] w-[236px] cursor-grab touch-none select-none rounded-2xl border border-slate-700/80 bg-slate-950/88 p-2.5 font-mono text-[10.5px] text-slate-100 shadow-2xl backdrop-blur-md active:cursor-grabbing"
     >
       <div className="mb-1.5 flex items-center justify-between border-b border-slate-800 pb-1">
         <span className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-wide text-sky-300">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
           <span>{isEn ? 'DEV TELEMETRY' : '即時效能監測'}</span>
+          <span className="rounded bg-sky-500/20 px-1 py-0 text-[9px] text-sky-200">{tierTag}</span>
+          {snap.dragEasing ? (
+            <span className="rounded bg-amber-500/25 px-1 py-0 text-[8.5px] text-amber-200">
+              EASE
+            </span>
+          ) : null}
         </span>
         <button
           type="button"
@@ -182,7 +212,7 @@ export function PerfMonitorHud() {
       <div className="grid grid-cols-2 gap-x-2 gap-y-1">
         <div className="flex items-center justify-between">
           <span className="text-slate-400">FPS</span>
-          <span className="font-bold text-emerald-300">{snap.fps}</span>
+          <span className={`font-bold ${fpsColor}`}>{snap.fps}</span>
         </div>
         <div className="flex items-center justify-between">
           <span className="text-slate-400">{isEn ? 'Load' : '壓力'}</span>

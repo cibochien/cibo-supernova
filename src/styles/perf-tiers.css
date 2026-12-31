@@ -1,0 +1,125 @@
+/*
+ * 五檔效能系統（lite / balanced / high / ultra）與 A+B+C 三大 GPU 優化
+ * 獨立成檔（不修改凍結之 src/index.css，零強制覆寫宣告）
+ */
+
+/* ==========================================================================
+   優化 B（低檔、平衡檔與高檔）：品牌字樣預設靜態通透七彩色散，滑鼠懸停才流轉
+   → 徹底消除待機時每秒 60 次頂部列重繪
+   ========================================================================== */
+:root[data-perf-mode='lite'][data-skin='apple'] .cbs-brand-wordmark,
+:root[data-perf-mode='balanced'][data-skin='apple'] .cbs-brand-wordmark,
+:root[data-perf-mode='high'][data-skin='apple'] .cbs-brand-wordmark {
+  animation: none;
+}
+
+:root[data-perf-mode='lite'][data-skin='apple'] .cbs-brand-wordmark:hover,
+:root[data-perf-mode='balanced'][data-skin='apple'] .cbs-brand-wordmark:hover,
+:root[data-perf-mode='high'][data-skin='apple'] .cbs-brand-wordmark:hover {
+  animation: cbs-apple-prism-shift 6.5s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   平衡檔（balanced，目標穩跑 70+ FPS，保留 ≥ 75% 最高檔質感）— 導入 A + B
+   - 大面板保留柔和中度液態玻璃 blur(10px)
+   - 優化 A：大量圓形小節點取消逐顆 backdrop-filter，改用純 CSS 多層透光高光＋菲涅爾亮環
+   ========================================================================== */
+:root[data-perf-mode='balanced'] .liquid-glass {
+  backdrop-filter: blur(11px) saturate(1.3);
+  -webkit-backdrop-filter: blur(11px) saturate(1.3);
+}
+
+:root[data-perf-mode='balanced'] .liquid-glass-soft {
+  backdrop-filter: blur(8px) saturate(1.2);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
+}
+
+:root[data-perf-mode='balanced'][data-skin='apple'] .apple-glass-node {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  filter: none;
+  background: radial-gradient(
+    circle at 32% 26%,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(241, 245, 255, 0.78) 46%,
+    rgba(219, 234, 254, 0.62) 100%
+  );
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.96),
+    inset 0 -1.5px 3px rgba(99, 102, 241, 0.16),
+    0 3px 10px -3px rgba(15, 23, 42, 0.22);
+}
+
+:root[data-perf-mode='balanced'][data-skin='apple'].dark .apple-glass-node {
+  background: radial-gradient(
+    circle at 32% 26%,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(71, 85, 105, 0.64) 48%,
+    rgba(15, 23, 42, 0.84) 100%
+  );
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.34),
+    inset 0 -1.5px 3px rgba(56, 189, 248, 0.2),
+    0 4px 12px -3px rgba(0, 0, 0, 0.58);
+}
+
+:root[data-perf-mode='balanced'] .cbs-brand-wordmark {
+  filter: drop-shadow(0 0.5px 0 rgba(255, 255, 255, 0.8));
+}
+
+/* ==========================================================================
+   高檔（high，目標 45～60 FPS 穩定不掉幀、不犧牲質感）— 導入 B + C
+   - 靜止時 100% 完整真液態玻璃＋鑽石切邊質感
+   - 優化 C：拖曳或縮放畫布時以 150ms 平滑過渡降級節點模糊，鬆手自動還原
+   ========================================================================== */
+:root[data-perf-mode='high'][data-skin='apple'] .apple-glass-node {
+  transition:
+    backdrop-filter 150ms ease,
+    -webkit-backdrop-filter 150ms ease,
+    box-shadow 150ms ease;
+}
+
+:root[data-perf-mode='high'][data-canvas-interacting='true'][data-skin='apple'] .apple-glass-node {
+  backdrop-filter: blur(4px) saturate(1.15);
+  -webkit-backdrop-filter: blur(4px) saturate(1.15);
+}
+
+:root[data-perf-mode='high'][data-canvas-interacting='true'] .liquid-glass,
+:root[data-perf-mode='high'][data-canvas-interacting='true'] .liquid-glass-soft {
+  backdrop-filter: blur(8px) saturate(1.15);
+  -webkit-backdrop-filter: blur(8px) saturate(1.15);
+}
+
+/* ==========================================================================
+   高檔與超高檔共同享有：Apple 鑽石切邊微液態玻璃（沿用原 full 質感）
+   ========================================================================== */
+:root[data-skin='apple'][data-perf-mode='high'] .cbs-diamond-surface,
+:root[data-skin='apple'][data-perf-mode='ultra'] .cbs-diamond-surface {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 12px 32px -10px rgba(15, 23, 42, 0.24);
+}
+
+:root[data-skin='apple'].dark[data-perf-mode='high'] .cbs-diamond-surface,
+:root[data-skin='apple'].dark[data-perf-mode='ultra'] .cbs-diamond-surface {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 14px 36px -10px rgba(0, 0, 0, 0.68);
+}
+
+/* ==========================================================================
+   低檔（lite，目標穩定 80+ FPS）：全面關閉高耗能濾鏡與光暈
+   ========================================================================== */
+:root[data-perf-mode='lite'] .liquid-glass,
+:root[data-perf-mode='lite'] .liquid-glass-soft,
+:root[data-perf-mode='lite'] .cbs-version-badge,
+:root[data-perf-mode='lite'] .cbs-themed-select-menu {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:root[data-perf-mode='lite'] .apple-glass-node {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  filter: none;
+}

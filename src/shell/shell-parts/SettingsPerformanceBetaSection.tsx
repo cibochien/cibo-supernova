@@ -5,29 +5,55 @@ const PERF_OPTIONS: ReadonlyArray<{
   readonly id: PerfMode;
   readonly zh: string;
   readonly en: string;
+  readonly tagZh: string;
+  readonly tagEn: string;
   readonly hintZh: string;
   readonly hintEn: string;
 }> = [
   {
     id: 'auto',
-    zh: '自動偵測',
+    zh: '自動',
     en: 'Auto',
-    hintZh: '依系統「減少動態／減少透明度」設定自動切換標準玻璃或輕量模式。',
-    hintEn: 'Follows OS reduced-motion and reduced-transparency preferences automatically.',
+    tagZh: '智慧',
+    tagEn: 'Smart',
+    hintZh: '依裝置核心數、記憶體與系統無障礙設定自動指派「低 / 平衡 / 高」檔位。',
+    hintEn: 'Automatically selects Low, Balanced, or High based on device hardware and OS preferences.',
   },
   {
     id: 'lite',
-    zh: '節省效能（相容）',
-    en: 'Lite (Compat)',
-    hintZh: '關閉毛玻璃濾鏡與昂貴陰影，改用高不透明度底色與輕量邊線高光，適合舊機與省電。',
-    hintEn: 'Disables backdrop-filter and heavy shadows with higher opacity for smooth performance on older devices.',
+    zh: '低',
+    en: 'Low',
+    tagZh: '80+ FPS',
+    tagEn: '80+ FPS',
+    hintZh: '極速流暢優先：關閉全站毛玻璃模糊、重陰影與閒置動畫，適合老機與極致高幀率。',
+    hintEn: 'Max framerate: disables blur filters and idle animations for 80+ FPS smoothness.',
   },
   {
-    id: 'full',
-    zh: '高階完整效果',
-    en: 'Full Glass',
-    hintZh: '強制啟用完整液態玻璃立體高光與可選的菲涅爾折射效果。',
-    hintEn: 'Forces full Liquid Glass specular layers and optional Fresnel edge refraction.',
+    id: 'balanced',
+    zh: '平衡',
+    en: 'Balanced',
+    tagZh: '70+ FPS',
+    tagEn: '70+ FPS',
+    hintZh: '推薦日常檔：大面板保留柔霧液態玻璃，節點改採純高光玻璃＋菲涅爾亮環，品牌色散懸停流動（保留 ≥75% 質感且穩跑高幀）。',
+    hintEn: 'Recommended: keeps panel blur while using specular highlight glass on nodes & hover-only prism shimmer.',
+  },
+  {
+    id: 'high',
+    zh: '高',
+    en: 'High',
+    tagZh: '45–60+',
+    tagEn: '45–60+',
+    hintZh: '高質感不妥協：保留完整真液態玻璃節點，品牌色散懸停流動，拖曳／縮放畫布時平滑過渡減壓、鬆手即還原。',
+    hintEn: 'Full Liquid Glass nodes with hover-only shimmer and smooth temporary blur easing during pan/zoom.',
+  },
+  {
+    id: 'ultra',
+    zh: '超高',
+    en: 'Ultra',
+    tagZh: '滿血',
+    tagEn: 'Max',
+    hintZh: '100% 滿血原味特效：全時段最高額真折射液態玻璃、品牌七彩色散全時流轉、不降級，專供高階電腦展示。',
+    hintEn: 'Uncompromised 100% full optical glass and continuous rainbow prism shimmer for high-end desktops.',
   },
 ];
 
@@ -62,15 +88,19 @@ export function SettingsPerformanceBetaSection() {
   const tierLabel =
     effectivePerfTier === 'lite'
       ? isEn
-        ? 'Lite (No Blur)'
-        : '輕量模式（無模糊濾鏡）'
-      : effectivePerfTier === 'full'
+        ? 'Active: Low'
+        : '目前：低（極速）'
+      : effectivePerfTier === 'balanced'
         ? isEn
-          ? 'Full Liquid Glass'
-          : '完整液態玻璃'
-        : isEn
-          ? 'Standard Liquid Glass'
-          : '標準液態玻璃';
+          ? 'Active: Balanced'
+          : '目前：平衡'
+        : effectivePerfTier === 'high'
+          ? isEn
+            ? 'Active: High'
+            : '目前：高'
+          : isEn
+            ? 'Active: Ultra'
+            : '目前：超高（滿血）';
 
   const anyBetaEnabled = BETA_FEATURE_LIST.some((item) => betaFlags[item.id]);
 
@@ -80,12 +110,12 @@ export function SettingsPerformanceBetaSection() {
         <div className="flex items-center justify-between gap-2">
           <div>
             <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
-              {isEn ? 'Performance & Compatibility' : '效能與相容性模式'}
+              {isEn ? 'Performance Tiers (5 Levels)' : '效能與畫質檔位（5 段可調）'}
             </h3>
             <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
               {isEn
-                ? 'Tune Liquid Glass rendering cost for older GPUs or battery saving.'
-                : '依裝置效能調整液態玻璃渲染成本，兼顧舊機流暢度與文字清晰度。'}
+                ? 'Choose between max FPS and full Liquid Glass fidelity.'
+                : '自由平衡流暢幀率與液態玻璃光學質感。'}
             </p>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
@@ -98,7 +128,7 @@ export function SettingsPerformanceBetaSection() {
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={isEn ? 'Performance mode' : '效能模式'}>
+        <div className="mt-3 grid grid-cols-5 gap-1.5" role="radiogroup" aria-label={isEn ? 'Performance mode' : '效能模式'}>
           {PERF_OPTIONS.map((opt) => {
             const active = perfMode === opt.id;
             return (
@@ -108,13 +138,16 @@ export function SettingsPerformanceBetaSection() {
                 role="radio"
                 aria-checked={active}
                 onClick={() => setPerfMode(opt.id)}
-                className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                className={`rounded-lg border px-1.5 py-2 text-center transition-colors ${
                   active
                     ? 'border-sky-500 bg-sky-500/15 text-sky-900 dark:border-sky-400 dark:bg-sky-400/15 dark:text-sky-100'
                     : 'border-zinc-200/80 bg-white/70 text-zinc-700 hover:border-zinc-300 dark:border-zinc-700/80 dark:bg-zinc-800/70 dark:text-zinc-300'
                 }`}
               >
                 <div className="text-[11px] font-bold">{isEn ? opt.en : opt.zh}</div>
+                <div className="mt-0.5 font-mono text-[9px] opacity-70">
+                  {isEn ? opt.tagEn : opt.tagZh}
+                </div>
               </button>
             );
           })}
@@ -124,20 +157,14 @@ export function SettingsPerformanceBetaSection() {
           {PERF_OPTIONS.find((opt) => opt.id === perfMode)?.[isEn ? 'hintEn' : 'hintZh']}
         </p>
 
-        {perfMode === 'full' && isLowDevice ? (
+        {(perfMode === 'high' || perfMode === 'ultra') && isLowDevice ? (
           <div
             role="alert"
             className="mt-2.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-[11px] font-medium leading-relaxed text-rose-800 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200"
           >
             {isEn
-              ? 'Warning: Your device performance is assessed as low. Full Glass mode (including Apple diamond-bevel capsules) may cause frame drops. Auto or Lite mode is recommended.'
-              : '請注意：系統評估目前電腦效能偏低，開啟「高階完整效果」（含蘋果主題鑽石切邊微液態玻璃）可能導致畫面卡頓，建議改回「自動偵測」或「節省效能」模式。'}
-          </div>
-        ) : perfMode === 'full' ? (
-          <div className="mt-2.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-[11px] leading-relaxed text-sky-800 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-200">
-            {isEn
-              ? 'Full Glass active: Apple theme enables diamond-bevel micro liquid glass on major capsules and the right-side view switcher.'
-              : '已啟用高階完整效果：在 Apple 主題下，頂欄膠囊、懸浮播放鍵與右側結構視圖切換列將自動呈現鑽石切邊微液態玻璃質感。'}
+              ? 'Warning: Device assessed as low performance. High/Ultra Glass may cause frame drops; Balanced or Low is recommended.'
+              : '請注意：系統評估目前裝置效能偏低，開啟「高 / 超高」檔位可能掉幀，建議改用「平衡」或「低」檔位。'}
           </div>
         ) : null}
       </section>

@@ -21,14 +21,16 @@ export const RELEASE_NOTES: readonly ReleaseLogEntry[] = [
       '實機自動操作演示全面升級：所有離開路徑皆跳出「✨ 跳回繼續學習」；自由樹拉線改由 ↗ 拉線按鈕出發；下拉選單自動展開項目一覽介紹；聚光燈焦點框隨元素寬度動態拉長／縮短。',
       '一般樹轉二元樹（LCRS）上方工具列改為可折疊收合且預設收合；自由一般樹預設自動置中；建立樹「匯入」旁新增「匯出」快捷鈕（保留頂部原按鈕）。',
       '同步更新說明書「所有功能」頁面，新增「程式教學」分類並補齊 v0.9.0～v0.9.1 全部新工具與功能操作卡片。',
-      '手機網頁與 Android APK 專屬優化（桌機零影響）：頂欄分上下兩列消除中英黑白與工具列互卡、全站 5 大畫布支援單指 rAF 平移與雙指捏合縮放，並為手機降低重型模糊與懸停動畫負載。',
+      '手機網頁與 Android APK 專屬優化（桌機零影響）：頂欄分上下兩列、根治手機右側排版溢位、全站 5 畫布支援單指 rAF 平移與雙指捏合縮放，並補齊 Android APK 彗星圖示。',
+      '五檔效能系統（預設平衡檔：自動／低／平衡／高／超高）與四大風格質感升級：自訂彩色分類下拉選單、蘋果七彩色散字樣與淡莫蘭迪藍版號、開發者可拖移即時 FPS 監測 HUD 與「匯出與下載」整合彈窗。',
     ],
     highlightsEn: [
       'Fixed overlapping hover & long-press gear/star rings across Tree, LCRS, Free Tree, and Graph canvases when holding nodes.',
       'Upgraded Live Auto Demos: added "Back to Learning" pill on every exit path, started Free Tree drag-linking directly from the ↗ handle, added dropdown option overview popups, and dynamically resized spotlight frames.',
       'Made the LCRS top toolbar collapsible and collapsed by default, auto-centered Free General Tree on load, and added an Export button next to Import (preserving the top bar button).',
       'Updated the All Features manual catalog with a new Code Lab category and cards covering all v0.9.0–v0.9.1 algorithms, C architecture guides, 14 live demos, and Comet Supernova branding.',
-      'Mobile Web & Android APK exclusive upgrades (desktop untouched): split top bar into two rows to prevent overlaps, added rAF single-finger pan & two-finger pinch-zoom across all 5 canvases, and lightened mobile blur/hover GPU load.',
+      'Mobile Web & Android APK exclusive upgrades (desktop untouched): two-row header, zero right-edge overflow, rAF single-finger pan & two-finger pinch-zoom across all 5 canvases, plus full Comet Supernova icons in Android APK.',
+      '5-tier performance system (Balanced by default: Auto/Low/Balanced/High/Ultra), draggable Dev Telemetry HUD, themed dropdowns with color-coded groups, Apple prism wordmark & Morandi blue version badge, and redesigned Export & Download modal.',
     ],
   },
   {

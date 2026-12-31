@@ -54,15 +54,19 @@ export function StartupGuideModal({
   const modeSummary =
     effectivePerfTier === 'lite'
       ? isEn
-        ? 'Lite'
-        : '節省效能'
-      : effectivePerfTier === 'full'
+        ? 'Low (80+ FPS)'
+        : '低（極速）'
+      : effectivePerfTier === 'balanced'
         ? isEn
-          ? 'Full Glass'
-          : '高階玻璃'
-        : isEn
-          ? 'Standard'
-          : '標準玻璃';
+          ? 'Balanced'
+          : '平衡'
+        : effectivePerfTier === 'high'
+          ? isEn
+            ? 'High'
+            : '高'
+          : isEn
+            ? 'Ultra'
+            : '超高';
 
   return (
     <div
@@ -209,13 +213,20 @@ export function StartupGuideModal({
 
         <StartupStyleShowcase />
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-300/70 bg-slate-100/70 px-3.5 py-2 text-[11px] dark:border-zinc-800 dark:bg-zinc-900/50">
-          <div className="flex flex-wrap items-center gap-1.5 text-slate-700 dark:text-zinc-300">
-            <span className="font-semibold">{perfSummary}</span>
-            <span className="text-slate-400 dark:text-zinc-500">·</span>
-            <span>
-              {isEn ? `Current: ${modeSummary}` : `目前效果：${modeSummary}`}
-            </span>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-300/70 bg-slate-100/70 px-3.5 py-2.5 text-[11px] dark:border-zinc-800 dark:bg-zinc-900/50">
+          <div className="space-y-0.5 text-slate-700 dark:text-zinc-300">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-semibold">{perfSummary}</span>
+              <span className="text-slate-400 dark:text-zinc-500">·</span>
+              <span className="font-semibold text-indigo-700 dark:text-indigo-300">
+                {isEn ? `Active Tier: ${modeSummary}` : `目前檔位：${modeSummary}`}
+              </span>
+            </div>
+            <p className="text-[10.5px] text-slate-500 dark:text-zinc-400">
+              {isEn
+                ? '5 performance tiers available (Auto / Low / Balanced / High / Ultra) — switch anytime if you want higher FPS or full Liquid Glass.'
+                : '內建 5 段效能檔位（自動／低／平衡／高／超高）：若想要更高幀率或滿血液態玻璃質感，隨時可到設定調整。'}
+            </p>
           </div>
           {onOpenPerfSettings ? (
             <button
@@ -224,9 +235,9 @@ export function StartupGuideModal({
                 onClose();
                 onOpenPerfSettings();
               }}
-              className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+              className="shrink-0 font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
             >
-              {isEn ? 'Change in Settings →' : '前往設定更改 →'}
+              {isEn ? 'Tune Performance →' : '調整效能檔位 →'}
             </button>
           ) : null}
         </div>

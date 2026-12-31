@@ -1,5 +1,5 @@
-export type PerfMode = 'auto' | 'lite' | 'full';
-export type ResolvedPerfTier = 'lite' | 'standard' | 'full';
+export type PerfMode = 'auto' | 'lite' | 'balanced' | 'high' | 'ultra';
+export type ResolvedPerfTier = 'lite' | 'balanced' | 'high' | 'ultra';
 export type DevicePerfTier = 'low' | 'medium' | 'high';
 
 export interface DevicePerfEnv {
@@ -75,7 +75,7 @@ export type BetaFlagsState = Readonly<Record<BetaFeatureId, boolean>>;
 const PERF_MODE_STORAGE_KEY = 'cibo-perf-mode';
 const BETA_FLAGS_STORAGE_KEY = 'cibo-beta-flags';
 
-export const DEFAULT_PERF_MODE: PerfMode = 'auto';
+export const DEFAULT_PERF_MODE: PerfMode = 'balanced';
 
 export function getDefaultBetaFlags(): BetaFlagsState {
   return {
@@ -97,9 +97,18 @@ export function readStoredPerfMode(
   if (!storage) return DEFAULT_PERF_MODE;
   try {
     const raw = storage.getItem(PERF_MODE_STORAGE_KEY);
-    if (raw === 'auto' || raw === 'lite' || raw === 'full') {
+    if (
+      raw === 'auto' ||
+      raw === 'lite' ||
+      raw === 'balanced' ||
+      raw === 'high' ||
+      raw === 'ultra'
+    ) {
       return raw;
     }
+    // 舊版 localStorage 值向後相容遷移
+    if (raw === 'full') return 'ultra';
+    if (raw === 'standard') return 'balanced';
   } catch {
     // 隱私模式或禁用儲存時安全回退
   }
@@ -158,13 +167,18 @@ export function resolveEffectivePerfTier(
   mode: PerfMode,
   prefersReducedMotion: boolean,
   prefersReducedTransparency: boolean,
+  deviceTier: DevicePerfTier = 'medium',
 ): ResolvedPerfTier {
   if (mode === 'lite') return 'lite';
-  if (mode === 'full') return 'full';
+  if (mode === 'balanced') return 'balanced';
+  if (mode === 'high') return 'high';
+  if (mode === 'ultra') return 'ultra';
   if (prefersReducedMotion || prefersReducedTransparency) {
     return 'lite';
   }
-  return 'standard';
+  if (deviceTier === 'low') return 'lite';
+  if (deviceTier === 'high') return 'high';
+  return 'balanced';
 }
 
 export interface BackdropSupportEnv {

@@ -457,6 +457,7 @@ export const ARCHITECTURE_REGISTRY: ArchitectureRegistry = [
       'src/styles/mobile-optimize.css',
       'src/styles/panel-transitions.css',
       'src/styles/tool-skins.css',
+      'src/styles/perf-tiers.css',
     ],
   },
   {

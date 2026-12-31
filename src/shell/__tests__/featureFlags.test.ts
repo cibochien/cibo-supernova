@@ -41,14 +41,24 @@ describe('featureFlags & perfMode persistence', () => {
     writeStoredPerfMode('lite', storage);
     expect(readStoredPerfMode(storage)).toBe('lite');
 
-    writeStoredPerfMode('full', storage);
-    expect(readStoredPerfMode(storage)).toBe('full');
+    writeStoredPerfMode('balanced', storage);
+    expect(readStoredPerfMode(storage)).toBe('balanced');
+
+    writeStoredPerfMode('high', storage);
+    expect(readStoredPerfMode(storage)).toBe('high');
+
+    writeStoredPerfMode('ultra', storage);
+    expect(readStoredPerfMode(storage)).toBe('ultra');
+
+    // Legacy stored values migrate cleanly
+    const legacyFull = createMemoryStorage({ 'cibo-perf-mode': 'full' });
+    expect(readStoredPerfMode(legacyFull)).toBe('ultra');
 
     const corrupt = createMemoryStorage({ 'cibo-perf-mode': 'ultra-invalid' });
-    expect(readStoredPerfMode(corrupt)).toBe('auto');
+    expect(readStoredPerfMode(corrupt)).toBe(DEFAULT_PERF_MODE);
 
     const throwing = createThrowingStorage();
-    expect(readStoredPerfMode(throwing)).toBe('auto');
+    expect(readStoredPerfMode(throwing)).toBe(DEFAULT_PERF_MODE);
     expect(() => writeStoredPerfMode('lite', throwing)).not.toThrow();
   });
 
@@ -80,10 +90,14 @@ describe('featureFlags & perfMode persistence', () => {
 
   it('resolves effective performance tier with OS reduced-motion and reduced-transparency fallback', () => {
     expect(resolveEffectivePerfTier('lite', false, false)).toBe('lite');
-    expect(resolveEffectivePerfTier('full', true, true)).toBe('full');
-    expect(resolveEffectivePerfTier('auto', false, false)).toBe('standard');
-    expect(resolveEffectivePerfTier('auto', true, false)).toBe('lite');
-    expect(resolveEffectivePerfTier('auto', false, true)).toBe('lite');
+    expect(resolveEffectivePerfTier('balanced', true, true)).toBe('balanced');
+    expect(resolveEffectivePerfTier('high', true, true)).toBe('high');
+    expect(resolveEffectivePerfTier('ultra', true, true)).toBe('ultra');
+    expect(resolveEffectivePerfTier('auto', false, false, 'low')).toBe('lite');
+    expect(resolveEffectivePerfTier('auto', false, false, 'medium')).toBe('balanced');
+    expect(resolveEffectivePerfTier('auto', false, false, 'high')).toBe('high');
+    expect(resolveEffectivePerfTier('auto', true, false, 'high')).toBe('lite');
+    expect(resolveEffectivePerfTier('auto', false, true, 'high')).toBe('lite');
   });
 
   it('blocks SVG backdrop-filter refraction on Safari/WKWebView and allows Chromium when supported', () => {

@@ -6,13 +6,14 @@
 
 ---
 
-## 0. 最新進度快照（2026-12-31｜`v0.9.1` 封板準備｜分支 `feat/v0.9.1-polish`）
-- **目前分支狀態**：`feat/v0.9.1-polish`（已完成 `v0.9.1` 全部 4 項優化、同步 6 處版號與日誌至 `v0.9.1`、通過 `npm run audit:deep` 全綠與脫敏掃描，待使用者目測確認並說「准推」後再提交、合併 `main` 並推送 `main` 與 `v0.9.1` Tag）
+## 0. 最新進度快照（2026-12-31｜`v0.9.1` 已封板發佈｜分支 `main`）
+- **目前分支狀態**：`main`（已合併 `feat/v0.9.1-polish` 並推送 `main` 與 `v0.9.1` Tag，同步產生健康快照）
 - **最新總驗證基線（`npm run audit:deep` 全綠）**：
   - `npm run verify`：**43 個測試檔 / 194 項前端測試全數通過**，`tsc --noEmit` 0 errors，`eslint .` 0 errors（零架構 Drift、`src/index.css` 凍結、零 `!important` 新增）。
-  - `npm run audit:deadcode`（`knip`）：**0 issues**。
-  - `npm run build`：生產建置通過（`index` 主包 354.22 kB / 108.86 kB gzip，`CodeTutorialTool` 32.98 kB，`GraphVisualizerTool` 121.82 kB，`HelpManualModal` 83.45 kB）。
+  - `npm run audit:deadcode`（`knip`）：**0 issues**（零孤兒檔／零死碼）。
+  - `npm run build`：生產建置通過（`index` 主包 ~380 kB / 117 kB gzip）。
   - `npm run verify:rust`：`cargo clippy --all-targets -- -D warnings` 0 warnings，**5 項 Rust 單元測試全數通過**。
+  - **雙視口實機掃描（Headless Chrome CDP）**：手機 `390×844` **0 溢位**、電腦 `1440×900` **0 溢位**、`pageErrors: []`、`consoleErrors: []`。
 - **本輪已完成項目**：
   1. **圖論模組升級 Wave 1（Phase 0 拆檔 + 缺口演算法）**：拆解 `algorithms.ts` 與 `GraphVisualizerTool.tsx`；實作 Sollin (Borůvka) MST、AOV 拓撲排序、AOE 關鍵路徑 (CPM)、連通性與分支度（無向 CC + 迭代 Tarjan SCC）；4 類分組選擇器；按需獨立 SVG 疊層 `GraphAnalysisOverlay.tsx`。
   2. **圖論模組升級 Wave 2（課本級表示法 + 考試步驟表 + Horowitz Presets）**：加權相鄰矩陣（對角 `0`、無邊 `∞`、列行總合）、加權相鄰串列、壓縮一維陣列（`n + 2e + 1` / `n + e + 1`）；Dijkstra 逐回合距離表、Prim 候選／選取邊表、Kruskal 藍加／紅拒表＋畫布紅色虛線；4 組 Horowitz Ch.6 經典預設圖。
