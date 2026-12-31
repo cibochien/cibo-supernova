@@ -8,9 +8,29 @@ export interface ReleaseLogEntry {
 }
 
 /**
- * 精簡版全歷程更新日誌（v0.1.0 ～ v0.9.0），供設定中心直接查閱。
+ * 精簡版全歷程更新日誌（v0.1.0 ～ v0.9.1），供設定中心直接查閱。
  */
 export const RELEASE_NOTES: readonly ReleaseLogEntry[] = [
+  {
+    version: '0.9.1',
+    date: '2026-12-31',
+    titleZh: '長按齒輪重疊修復 × 演示繼續學習引導 × LCRS 折疊控制列 × 全功能目錄更新',
+    titleEn: 'Long-Press Ring Fix · Demo Resume Pill · Collapsible LCRS Bar · Updated Feature Catalog',
+    highlightsZh: [
+      '修復樹狀圖、LCRS、自由樹與圖論畫布長按節點時，Swiss 工業齒輪（及 Geist 星環）與懸停外環同時重疊旋轉的顯示異常。',
+      '實機自動操作演示全面升級：所有離開路徑皆跳出「✨ 跳回繼續學習」；自由樹拉線改由 ↗ 拉線按鈕出發；下拉選單自動展開項目一覽介紹；聚光燈焦點框隨元素寬度動態拉長／縮短。',
+      '一般樹轉二元樹（LCRS）上方工具列改為可折疊收合且預設收合；自由一般樹預設自動置中；建立樹「匯入」旁新增「匯出」快捷鈕（保留頂部原按鈕）。',
+      '同步更新說明書「所有功能」頁面，新增「程式教學」分類並補齊 v0.9.0～v0.9.1 全部新工具與功能操作卡片。',
+      '手機網頁與 Android APK 專屬優化（桌機零影響）：頂欄分上下兩列消除中英黑白與工具列互卡、全站 5 大畫布支援單指 rAF 平移與雙指捏合縮放，並為手機降低重型模糊與懸停動畫負載。',
+    ],
+    highlightsEn: [
+      'Fixed overlapping hover & long-press gear/star rings across Tree, LCRS, Free Tree, and Graph canvases when holding nodes.',
+      'Upgraded Live Auto Demos: added "Back to Learning" pill on every exit path, started Free Tree drag-linking directly from the ↗ handle, added dropdown option overview popups, and dynamically resized spotlight frames.',
+      'Made the LCRS top toolbar collapsible and collapsed by default, auto-centered Free General Tree on load, and added an Export button next to Import (preserving the top bar button).',
+      'Updated the All Features manual catalog with a new Code Lab category and cards covering all v0.9.0–v0.9.1 algorithms, C architecture guides, 14 live demos, and Comet Supernova branding.',
+      'Mobile Web & Android APK exclusive upgrades (desktop untouched): split top bar into two rows to prevent overlaps, added rAF single-finger pan & two-finger pinch-zoom across all 5 canvases, and lightened mobile blur/hover GPU load.',
+    ],
+  },
   {
     version: '0.9.0',
     date: '2026-12-31',

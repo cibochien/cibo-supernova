@@ -162,6 +162,32 @@ export function FeatureOpDiagram({ kind }: FeatureOpDiagramProps) {
         </>
       ) : null}
 
+      {kind === 'code-lab' ? (
+        <>
+          <rect x="10" y="10" width="92" height="48" rx="7" fill="#0f172a" stroke="#334155" strokeWidth="1.2" />
+          <circle cx="19" cy="18" r="2.2" fill="#f43f5e" />
+          <circle cx="26" cy="18" r="2.2" fill="#f59e0b" />
+          <circle cx="33" cy="18" r="2.2" fill="#10b981" />
+          <text x="17" y="34" fontSize="8" fontWeight="700" fontFamily="monospace" fill="#38bdf8">struct Node</text>
+          <text x="17" y="47" fontSize="7.5" fontWeight="600" fontFamily="monospace" fill="#a5b4fc">malloc() ▶</text>
+          <rect x="74" y="39" width="22" height="12" rx="4" fill="#10b981" />
+          <text x="85" y="47.5" textAnchor="middle" fontSize="7" fontWeight="800" fill="#fff">RUN</text>
+        </>
+      ) : null}
+
+      {kind === 'live-demo' ? (
+        <>
+          <rect x="12" y="12" width="88" height="44" rx="7" fill="#eef2ff" stroke="#6366f1" strokeWidth="1.3" />
+          <rect x="18" y="18" width="22" height="8" rx="3" fill="#4f46e5" />
+          <rect x="44" y="18" width="22" height="8" rx="3" fill="#c7d2fe" />
+          <rect x="70" y="18" width="22" height="8" rx="3" fill="#c7d2fe" />
+          <circle cx="48" cy="40" r="8" fill="rgba(99,102,241,0.22)" stroke="#4f46e5" strokeWidth="1.5" />
+          <circle cx="48" cy="40" r="3" fill="#4f46e5" />
+          <rect x="64" y="35" width="28" height="11" rx="5.5" fill="#10b981" />
+          <text x="78" y="42.5" textAnchor="middle" fontSize="6.5" fontWeight="800" fill="#fff">✨ 14</text>
+        </>
+      ) : null}
+
       {kind === 'shortcuts' ? (
         <>
           <rect x="14" y="16" width="36" height="20" rx="5" fill="#1e293b" />

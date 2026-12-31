@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePreferences } from '../../../shell/preferences';
+import { ThemedSelect } from '../../../shell/ThemedSelect';
 import { PaneToolbarSlot } from '../../../shell/workspacePane';
 import { C_ARCHITECTURE_GUIDES } from '../logic/cArchitectureGuides';
 import { runJsInSandbox, type CodeRunResult } from '../logic/codeRunner';
@@ -15,7 +16,8 @@ import { CArchitectureCard } from './CArchitectureCard';
 type EditorTab = 'js' | 'c' | 'py';
 
 export function CodeTutorialTool() {
-  const { locale } = usePreferences();
+  const { locale, uiSkin } = usePreferences();
+  const isClassicSkin = uiSkin === 'default';
   const isEn = locale === 'en';
   const [lessonId, setLessonId] = useState<TutorialLessonId>('binary-tree-basics');
   const lesson = useMemo(() => getCodeTutorialLesson(lessonId), [lessonId]);
@@ -109,19 +111,23 @@ export function CodeTutorialTool() {
             <span className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
               {isEn ? 'Code Tutorial' : '程式教學'}
             </span>
-            <select
-              data-demo-id="tutorial-lesson-select"
+            <ThemedSelect
+              demoId="tutorial-lesson-select"
+              ariaLabel={isEn ? 'Select lesson' : '選擇教學單元'}
               value={lessonId}
-              onChange={(e) => handleSelectLesson(e.target.value as TutorialLessonId)}
-              aria-label={isEn ? 'Select lesson' : '選擇教學單元'}
-              className="cbs-skin-btn max-w-[260px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            >
-              {CODE_TUTORIAL_LESSONS.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {isEn ? item.titleEn : item.titleZh}
-                </option>
-              ))}
-            </select>
+              onChange={(v) => handleSelectLesson(v as TutorialLessonId)}
+              className="max-w-[260px]"
+              groups={[
+                {
+                  label: isEn ? 'Data Structure Units' : '資料結構教學單元',
+                  accent: 'indigo',
+                  options: CODE_TUTORIAL_LESSONS.map((item) => ({
+                    value: item.id,
+                    label: isEn ? item.titleEn : item.titleZh,
+                  })),
+                },
+              ]}
+            />
 
             <button
               type="button"
@@ -158,15 +164,23 @@ export function CodeTutorialTool() {
             type="button"
             data-demo-id="tutorial-copy-prompt-btn"
             onClick={() => void handleCopyAiPrompt()}
-            className="cbs-skin-btn btn-craft-linear rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-950/50 dark:text-indigo-200"
+            className="cbs-skin-btn btn-craft-linear inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-950/50 dark:text-indigo-200"
           >
-            {promptCopied
-              ? isEn
-                ? '✓ AI Tutor Prompt Copied!'
-                : '✓ 已複製 AI 導師提示詞！'
-              : isEn
-                ? '🤖 Copy AI Tutor Prompt'
-                : '🤖 複製「請教 AI 導師」提示詞'}
+            {promptCopied ? (
+              <span>{isEn ? '✓ AI Tutor Prompt Copied!' : '✓ 已複製 AI 導師提示詞！'}</span>
+            ) : (
+              <>
+                {isClassicSkin ? (
+                  <span aria-hidden="true">🤖</span>
+                ) : (
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="2.5" y="4.5" width="11" height="8.5" rx="2" />
+                    <path d="M8 2v2.5M6 8.5h.01M10 8.5h.01M6 11h4" />
+                  </svg>
+                )}
+                <span>{isEn ? 'Copy AI Tutor Prompt' : '複製「請教 AI 導師」提示詞'}</span>
+              </>
+            )}
           </button>
         </div>
       </PaneToolbarSlot>
@@ -235,9 +249,9 @@ export function CodeTutorialTool() {
                 />
                 {(
                   [
-                    ['js', isEn ? '✏️ JS Live' : '✏️ 互動練習 (JS)'],
-                    ['c', isEn ? '📘 C Arch' : '📘 C 語言架構'],
-                    ['py', isEn ? '🐍 Python' : '🐍 Python 對照'],
+                    ['js', isClassicSkin ? (isEn ? '✏️ JS Live' : '✏️ 互動練習 (JS)') : isEn ? 'JS Live' : '互動練習 (JS)'],
+                    ['c', isClassicSkin ? (isEn ? '📘 C Arch' : '📘 C 語言架構') : isEn ? 'C Arch' : 'C 語言架構'],
+                    ['py', isClassicSkin ? (isEn ? '🐍 Python' : '🐍 Python 對照') : isEn ? 'Python' : 'Python 對照'],
                   ] as const
                 ).map(([tab, label]) => (
                   <button

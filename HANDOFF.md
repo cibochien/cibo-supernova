@@ -6,12 +6,12 @@
 
 ---
 
-## 0. 最新進度快照（2026-12-31｜`v0.9.0` 封板準備｜分支 `feat/graph-module-upgrade`）
-- **目前分支狀態**：`feat/graph-module-upgrade`（已升版同步 6 處至 `v0.9.0`、精簡程式教學與應用層面模擬介面且零功能刪減，待使用者核准後合併 `main` 並推送 `main` 與 `v0.9.0` Tag）
+## 0. 最新進度快照（2026-12-31｜`v0.9.1` 封板準備｜分支 `feat/v0.9.1-polish`）
+- **目前分支狀態**：`feat/v0.9.1-polish`（已完成 `v0.9.1` 全部 4 項優化、同步 6 處版號與日誌至 `v0.9.1`、通過 `npm run audit:deep` 全綠與脫敏掃描，待使用者目測確認並說「准推」後再提交、合併 `main` 並推送 `main` 與 `v0.9.1` Tag）
 - **最新總驗證基線（`npm run audit:deep` 全綠）**：
-  - `npm run verify`：**43 個測試檔 / 194 項前端測試全數通過**，`tsc --noEmit` 0 errors，`eslint .` 0 errors（零架構 Drift）。
+  - `npm run verify`：**43 個測試檔 / 194 項前端測試全數通過**，`tsc --noEmit` 0 errors，`eslint .` 0 errors（零架構 Drift、`src/index.css` 凍結、零 `!important` 新增）。
   - `npm run audit:deadcode`（`knip`）：**0 issues**。
-  - `npm run build`：生產建置通過（`CodeTutorialTool` 31.31 kB / 11.99 kB gzip，`GraphVisualizerTool` 121.83 kB / 34.82 kB gzip，`HelpManualModal` 74.43 kB / 24.54 kB gzip）。
+  - `npm run build`：生產建置通過（`index` 主包 354.22 kB / 108.86 kB gzip，`CodeTutorialTool` 32.98 kB，`GraphVisualizerTool` 121.82 kB，`HelpManualModal` 83.45 kB）。
   - `npm run verify:rust`：`cargo clippy --all-targets -- -D warnings` 0 warnings，**5 項 Rust 單元測試全數通過**。
 - **本輪已完成項目**：
   1. **圖論模組升級 Wave 1（Phase 0 拆檔 + 缺口演算法）**：拆解 `algorithms.ts` 與 `GraphVisualizerTool.tsx`；實作 Sollin (Borůvka) MST、AOV 拓撲排序、AOE 關鍵路徑 (CPM)、連通性與分支度（無向 CC + 迭代 Tarjan SCC）；4 類分組選擇器；按需獨立 SVG 疊層 `GraphAnalysisOverlay.tsx`。
@@ -38,9 +38,14 @@
 - ✅ **分類式教學動畫系統＋6 支新工具劇本（2026-12-31）**：保留原有 8 支劇本，新增 `liveDemoNewScenarios.ts`（圖論×2、程式教學×2、應用模擬×2，共 14 支）與 `LiveDemoCatalogPanel.tsx`（類多工分頁的工具分類切換按鈕），並擴充 `setReactControlledInputValue` / `LiveAutoDemoOverlay.tsx` 支援 `<select>` 互動。
 - ✅ **專題錄影腳本（2026-12-31）**：新增 `docs/DEMO_VIDEO_SCRIPT.md`，涵蓋 5 分鐘分段口播、作者原創設計巧思（含 2 分割各留工具列操作導向 vs 4 分割單一主控台檢視導向）與口試 Q&A 速查表。
 
-#### 發版前剩餘確認（人工驗收項目）：
-1. **本機／實機目測驗收**：確認 `http://localhost:5180/` 新排版、14 支分類實機演示、C 語言主要架構分頁，以及彗星 Supernova 新圖示在手機主畫面／PWA 的顯示效果；視需要補跑 UI 層壓測（300 節點、播放狂按、窗格連切）。
-2. **合併與發版**：確認無誤後，依 `RELEASE_GUIDE.md` 將 `feat/graph-module-upgrade` 合併回 `main`、同步版號與 Release Log 並推送。
+#### 發版紀錄（`v0.9.0` 已封板發佈）
+- ✅ **2026-12-31**：`feat/graph-module-upgrade` 已合併至 `main`（`932db6b`），並完成 `v0.9.0` 標籤推送與健康快照對齊。
+
+### v0.9.1 已完成清單（分支 `feat/v0.9.1-polish`，待使用者目測後「准推」）
+1. ✅ **修復樹狀圖節點長按齒輪貼圖重疊**：將 `TreeCanvas.tsx`、`LcrsView.tsx`、`FreeTreeTool.tsx`、`GraphNodeLayer.tsx` 的長按蓄力外環（`NodeLongPressRing`）與懸停外環（`SwissHoverGearRing`／`GeistHoverDodecagonRing`／`AppleLiquidRipple`）改為互斥渲染，根治長按時正反齒輪／星環同時重疊。
+2. ✅ **實機演示中斷／退出補回「繼續學習」按鈕**：`LiveAutoDemoOverlay.tsx` 抽出 `exitDemoWithReturn`，在按下「退出動畫 (ESC)」、按 `ESC` 或點擊畫面離開時皆收合上方工具面板並跳出「✨ 跳回繼續學習」按鈕。
+3. ✅ **多工視窗「一般樹轉二元樹」上方 Bar 可收合且預設收合**：`LcrsView.tsx` 頂部控制列改為單行精簡折疊列且預設收合（`isBarExpanded = false`），保留階段名稱與快速播放／單步控制（相容 `lcrs-convert` 實機演示），展開即顯示完整功能（零功能刪減）。
+4. ✅ **更新「所有功能」頁面**：更新 `AllFeaturesPanel.tsx`、`featureCatalogData.ts`、`featureCatalogExtra.ts` 與 `FeatureOpDiagram.tsx`，新增「程式教學」分類與 5 張新卡，補齊 `v0.9.0`～`v0.9.1` 全部新工具與功能說明。
 
 ### [已驗證死胡同 / Dead Ends]
 - Standard Sandbox 內執行 `git add` / `git commit` 會因 `.git/index.lock` 權限失敗 → 僅針對 `git` 寫入指令使用 `BypassSandbox: true`，其餘 `npm run verify` / `audit:deep` / `dev` 皆可在標準沙盒完成。

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCanvasTouchGestures } from './useCanvasTouchGestures';
 
 export interface CanvasViewport {
   readonly x: number;
@@ -30,6 +31,14 @@ export function useCanvasViewport(options: UseCanvasViewportOptions = {}) {
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [viewport, setViewport] = useState<CanvasViewport>(initial);
+
+  useCanvasTouchGestures({
+    containerRef,
+    viewport,
+    setViewport,
+    minScale,
+    maxScale,
+  });
 
   useEffect(() => {
     const container = containerRef.current;

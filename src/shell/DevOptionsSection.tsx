@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { usePreferences } from './preferences';
 import {
   readDevUnlockedSession,
   verifyDevPasscode,
@@ -84,6 +85,7 @@ export function DevOptionsSection({
   onOpenArchInspector,
 }: DevOptionsSectionProps) {
   const [devExpanded, setDevExpanded] = useState(false);
+  const { showPerfHud, setShowPerfHud } = usePreferences();
   const [phase, setPhase] = useState<LockPhase>(() =>
     readDevUnlockedSession() ? 'unlocked' : 'locked',
   );
@@ -248,6 +250,21 @@ export function DevOptionsSection({
                   'border-violet-600 bg-violet-600 text-white hover:bg-violet-500 dark:border-violet-500 dark:bg-violet-500 dark:text-zinc-950',
                 onOpen: onOpenWhaleLab,
                 highlight: false,
+                keepOpen: false,
+              },
+              {
+                key: 'telemetry',
+                title: isEn ? 'Live Performance HUD Overlay' : '即時數據監測懸浮窗（可拖移）',
+                desc: isEn
+                  ? 'Toggle draggable FPS, frame pressure, CPU/GPU est., RAM & network HUD.'
+                  : '開關畫面可拖移監測視窗：FPS、壓力、CPU/GPU 佔用估算、RAM 與網速。',
+                cta: showPerfHud ? 'ON' : 'OFF',
+                btnClass: showPerfHud
+                  ? 'border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-500 dark:border-emerald-500 dark:bg-emerald-500 dark:text-zinc-950'
+                  : 'border-zinc-400 bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200',
+                onOpen: () => setShowPerfHud(!showPerfHud),
+                highlight: false,
+                keepOpen: true,
               },
               {
                 key: 'inspector',
@@ -262,6 +279,7 @@ export function DevOptionsSection({
                   'border-sky-600 bg-sky-600 text-white hover:bg-sky-500 dark:border-sky-500 dark:bg-sky-500 dark:text-zinc-950',
                 onOpen: onOpenArchInspector,
                 highlight: true,
+                keepOpen: false,
               },
             ].map((item, idx) => (
               <div
@@ -285,7 +303,7 @@ export function DevOptionsSection({
                 <button
                   type="button"
                   onClick={() => {
-                    onClose();
+                    if (!('keepOpen' in item && item.keepOpen)) onClose();
                     item.onOpen();
                   }}
                   className={`btn-craft-linear shrink-0 rounded-lg border py-1.5 text-center font-mono text-[11px] font-bold ${

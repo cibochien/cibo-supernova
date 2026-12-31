@@ -16,6 +16,7 @@ import {
 } from '../../../shell/AppleGlassNodeEffects';
 import { usePreferences } from '../../../shell/preferences';
 import { useSupernovaFitListener } from '../../../shell/supernovaEvents';
+import { useCanvasTouchGestures } from '../../../shell/useCanvasTouchGestures';
 import { playSoftSnap } from '../../../shell/sound';
 import { useLongPressEdit } from '../../../shell/useLongPressEdit';
 import {
@@ -62,6 +63,7 @@ export function FreeTreeTool() {
   const [pendingFitAfterImport, setPendingFitAfterImport] = useState<number>(0);
   const [viewport, setViewport] = useState({ x: 80, y: 40, scale: 1 });
   const [interactionMode, setInteractionMode] = useState<'select' | 'pan'>('select');
+  const [mobileToolsOpen, setMobileToolsOpen] = useState<boolean>(false);
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [marquee, setMarquee] = useState<MarqueeBox | null>(null);
   const [connectDraft, setConnectDraft] = useState<{
@@ -165,6 +167,14 @@ export function FreeTreeTool() {
 
   useSupernovaFitListener(handleSupernovaAlign);
 
+  useCanvasTouchGestures({
+    containerRef,
+    viewport,
+    setViewport,
+    minScale: MIN_SCALE,
+    maxScale: MAX_SCALE,
+  });
+
   useEffect(() => {
     const applyPendingImport = () => {
       const pending = consumePendingTreeImport('free-tree');
@@ -195,6 +205,20 @@ export function FreeTreeTool() {
     const rafId = window.requestAnimationFrame(() => fitToView());
     return () => window.cancelAnimationFrame(rafId);
   }, [pendingFitAfterImport, fitToView]);
+
+  const hasInitialFitRef = useRef(false);
+  useEffect(() => {
+    if (hasInitialFitRef.current) return;
+    const rafId = window.requestAnimationFrame(() => {
+      if (hasInitialFitRef.current) return;
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (rect && rect.width > 0 && rect.height > 0) {
+        hasInitialFitRef.current = true;
+        fitToView();
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [fitToView]);
 
   const handleCopyNodes = useCallback(() => {
     const targetNodes =
@@ -353,6 +377,7 @@ export function FreeTreeTool() {
   };
 
   const handleCanvasPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch') return;
     // 支援右鍵（button === 2）或中鍵（button === 1）隨時拉圖平移，左鍵在框選模式時框選
     if (event.button !== 0 && event.button !== 1 && event.button !== 2) return;
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -545,7 +570,7 @@ export function FreeTreeTool() {
             >
               <div
                 data-sound-layer="tab"
-                className="relative inline-grid grid-cols-2 rounded-lg bg-zinc-200/80 p-0.5 dark:bg-zinc-800"
+                className="relative hidden grid-cols-2 rounded-lg bg-zinc-200/80 p-0.5 md:inline-grid dark:bg-zinc-800"
               >
                 <span
                   aria-hidden="true"
@@ -670,6 +695,25 @@ export function FreeTreeTool() {
                 </svg>
               </button>
             </div>
+            {/* 手機專屬：緊貼複製／貼上最右邊的顯眼收合鍵（預設收合次要按鈕，不佔長按清空上方空間；桌機完全不顯示） */}
+            <button
+              type="button"
+              onClick={() => setMobileToolsOpen((prev) => !prev)}
+              aria-expanded={mobileToolsOpen}
+              className={`ml-auto inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold shadow-xs transition md:hidden ${
+                mobileToolsOpen
+                  ? 'border-indigo-500 bg-indigo-600 text-white'
+                  : 'border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-500/50 dark:bg-indigo-950/70 dark:text-indigo-200'
+              }`}
+            >
+              <span>{mobileToolsOpen ? (isEn ? 'Hide' : '收合') : isEn ? 'Tools' : '展開'}</span>
+              <span aria-hidden="true" className="text-base leading-none">{mobileToolsOpen ? '▴' : '▾'}</span>
+            </button>
+            <div
+              className={`${
+                mobileToolsOpen ? 'flex' : 'hidden'
+              } w-full flex-wrap items-center gap-1.5 pt-1 md:flex md:w-auto md:pt-0`}
+            >
             <BeginnerTip
               titleZh="一鍵自動整理排版"
               titleEn="Auto Layout"
@@ -712,8 +756,9 @@ export function FreeTreeTool() {
             >
               {isEn ? 'Demo' : '範例'}
             </button>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className={`${mobileToolsOpen ? 'flex' : 'hidden'} items-center gap-2 md:flex`}>
             {statusMessage ? (
               <span className="text-[11px] font-medium text-indigo-600 dark:text-indigo-300">
                 {statusMessage}
@@ -745,6 +790,7 @@ export function FreeTreeTool() {
       <div
         ref={containerRef}
         data-demo-id="free-tree-canvas"
+        data-interactive-canvas="true"
         onContextMenu={(event) => event.preventDefault()}
         onPointerDown={handleCanvasPointerDown}
         onPointerMove={handleCanvasPointerMove}
@@ -754,7 +800,7 @@ export function FreeTreeTool() {
           const pt = toWorldPoint(event.clientX, event.clientY);
           handleAddRootNode(Math.round(pt.x), Math.round(pt.y));
         }}
-        className={`relative flex-1 overflow-hidden select-none ${
+        className={`relative flex-1 touch-none overflow-hidden select-none ${
           interactionMode === 'select'
             ? 'cursor-crosshair'
             : isPanning
@@ -922,7 +968,7 @@ export function FreeTreeTool() {
                         />
                       ) : null}
 
-                      {isHovered && !isDragging ? (
+                      {isHovered && !isDragging && longPress.pressingId !== node.id ? (
                         isAppleSkin ? (
                           <AppleLiquidRipple />
                         ) : uiSkin === 'swiss' ? (

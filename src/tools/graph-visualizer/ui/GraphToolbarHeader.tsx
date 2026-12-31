@@ -87,9 +87,14 @@ export function GraphToolbarHeader({
                 : '隱藏上方控制面板（留更多空間給畫布）'
           }
           aria-label={panelCollapsed ? (isEn ? 'Show panel' : '展開面板') : isEn ? 'Hide panel' : '隱藏面板'}
-          className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+          className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-xs font-bold transition ${
+            panelCollapsed
+              ? 'border-indigo-300 bg-indigo-50 text-indigo-700 md:border-slate-300 md:bg-white md:text-slate-600 dark:border-indigo-500/50 dark:bg-indigo-950/70 dark:text-indigo-200 dark:md:border-slate-700 dark:md:bg-slate-800 dark:md:text-slate-300'
+              : 'border-indigo-500 bg-indigo-600 text-white md:border-slate-300 md:bg-white md:text-slate-600 dark:md:border-slate-700 dark:md:bg-slate-800 dark:md:text-slate-300'
+          }`}
         >
-          {panelCollapsed ? '▾' : '▴'}
+          <span className="md:hidden">{panelCollapsed ? (isEn ? 'Open' : '展開') : isEn ? 'Hide' : '收合'}</span>
+          <span className="text-base leading-none">{panelCollapsed ? '▾' : '▴'}</span>
         </button>
       </div>
 

@@ -126,6 +126,7 @@ interface PreferencesContextValue {
   readonly beginnerHints: boolean;
   readonly uiSkin: UiSkin;
   readonly showCanvasLegend: boolean;
+  readonly showPerfHud: boolean;
   readonly helpButtonPulse: boolean;
   readonly glassDepth: number;
   readonly glassStyle: GlassStyle;
@@ -141,6 +142,7 @@ interface PreferencesContextValue {
   readonly setUiSkin: (skin: UiSkin) => void;
   readonly toggleCanvasLegend: () => void;
   readonly setShowCanvasLegend: (show: boolean) => void;
+  readonly setShowPerfHud: (show: boolean) => void;
   readonly setGlassDepth: (depth: number) => void;
   readonly setGlassStyle: (style: GlassStyle) => void;
   readonly setShowOnboardingOnStartup: (show: boolean) => void;
@@ -156,6 +158,7 @@ const PreferencesContext = createContext<PreferencesContextValue>({
   beginnerHints: false,
   uiSkin: 'apple',
   showCanvasLegend: true,
+  showPerfHud: false,
   helpButtonPulse: false,
   glassDepth: DEFAULT_GLASS_DEPTH,
   glassStyle: DEFAULT_GLASS_STYLE,
@@ -171,6 +174,7 @@ const PreferencesContext = createContext<PreferencesContextValue>({
   setUiSkin: () => {},
   toggleCanvasLegend: () => {},
   setShowCanvasLegend: () => {},
+  setShowPerfHud: () => {},
   setGlassDepth: () => {},
   setGlassStyle: () => {},
   setShowOnboardingOnStartup: () => {},
@@ -186,6 +190,7 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
   const [beginnerHints, setBeginnerHints] = useState<boolean>(() => readStoredBeginnerHints());
   const [uiSkin, setUiSkin] = useState<UiSkin>(() => readStoredUiSkin());
   const [showCanvasLegend, setShowCanvasLegend] = useState<boolean>(() => readStoredCanvasLegend());
+  const [showPerfHud, setShowPerfHud] = useState<boolean>(false);
   const [glassDepth, setGlassDepthState] = useState<number>(() => readStoredGlassDepth());
   const [glassStyle, setGlassStyle] = useState<GlassStyle>(() => readStoredGlassStyle());
   const [showOnboardingOnStartup, setShowOnboardingOnStartup] = useState<boolean>(() =>
@@ -368,6 +373,7 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
         beginnerHints,
         uiSkin,
         showCanvasLegend,
+        showPerfHud,
         helpButtonPulse,
         glassDepth,
         glassStyle,
@@ -383,6 +389,7 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
         setUiSkin,
         toggleCanvasLegend,
         setShowCanvasLegend,
+        setShowPerfHud,
         setGlassDepth,
         setGlassStyle,
         setShowOnboardingOnStartup,

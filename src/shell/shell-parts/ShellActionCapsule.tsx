@@ -233,8 +233,8 @@ export function ShellActionCapsule({
       <button
         type="button"
         onClick={onOpenExportStudio}
-        aria-label={locale === 'en' ? 'Export images' : '匯出圖片'}
-        title={locale === 'en' ? 'Export selected views (PNG / SVG)' : '統一匯出圖片（可勾選多個頁面）'}
+        aria-label={locale === 'en' ? 'Export & Download' : '匯出與下載'}
+        title={locale === 'en' ? 'Export images (PNG / SVG) & Download Center' : '匯出圖片與下載中心'}
         className="group/dl liquid-glass-btn flex h-5 items-center gap-1 rounded-full px-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-900/5 dark:text-zinc-100 dark:hover:bg-white/10"
       >
         {uiSkin === 'default' ? (

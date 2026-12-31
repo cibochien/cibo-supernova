@@ -23,6 +23,7 @@ const CATEGORIES: ReadonlyArray<{
   { id: 'tree', zh: '二元樹', en: 'Binary Tree' },
   { id: 'free-tree', zh: '自由樹', en: 'Free Tree' },
   { id: 'graph', zh: '圖論', en: 'Graph' },
+  { id: 'code-tutorial', zh: '程式教學', en: 'Code Lab' },
   { id: 'app-sim', zh: '應用模擬', en: 'App Sim' },
   { id: 'workspace', zh: '視窗與外觀', en: 'Workspace' },
 ];
@@ -76,8 +77,8 @@ export function AllFeaturesPanel({ isEn, onLocateFeature }: AllFeaturesPanelProp
           onChange={(e) => setQuery(e.target.value)}
           placeholder={
             isEn
-              ? 'Search any feature, gesture, or shortcut (e.g. BST, LCRS, drag, export, ⌘K)...'
-              : '搜尋任何功能、手勢或快捷鍵（例：長按、LCRS、拉線、Huffman、匯出、⌘K）...'
+              ? 'Search any feature, algorithm, or shortcut (e.g. Sollin, C struct, LCRS, Demo, ⌘K)...'
+              : '搜尋任何功能、演算法或快捷鍵（例：Sollin、C 語言、LCRS、實機演示、Huffman、⌘K）...'
           }
           className="min-w-0 flex-1 bg-transparent text-xs text-slate-800 outline-none placeholder:text-slate-400 dark:text-slate-100"
         />

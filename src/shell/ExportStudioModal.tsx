@@ -83,22 +83,22 @@ export function ExportStudioModal({ open, panes, onClose }: ExportStudioModalPro
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={isEn ? 'Export Images' : '匯出圖片'}
+      aria-label={isEn ? 'Export & Download' : '匯出與下載'}
       onClick={onClose}
       className="cbs-modal-backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-4 backdrop-blur-sm"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="cbs-modal-sheet-enter w-full max-w-md overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-950"
+        className="cbs-modal-sheet-enter flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-950"
       >
-        {/* 頂部標題 */}
-        <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
+        {/* 最大標題：匯出與下載 */}
+        <div className="flex shrink-0 items-center justify-between border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
           <div>
             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
               Export Studio
             </p>
-            <h2 className="mt-0.5 text-sm font-bold text-zinc-900 dark:text-zinc-100">
-              {isEn ? 'Export Selected Views' : '選擇要匯出的頁面'}
+            <h2 className="mt-0.5 text-base font-extrabold text-zinc-900 dark:text-zinc-100">
+              {isEn ? 'Export & Download' : '匯出與下載'}
             </h2>
           </div>
           <button
@@ -110,57 +110,18 @@ export function ExportStudioModal({ open, panes, onClose }: ExportStudioModalPro
           </button>
         </div>
 
-        <div className="space-y-4 p-5">
-          {/* 選擇格式（滑動膠囊） */}
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-              {isEn ? 'Format' : '匯出格式'}
-            </span>
-            <div
-              data-sound-layer="tab"
-              className="relative inline-grid grid-cols-2 rounded-lg bg-zinc-200/80 p-0.5 dark:bg-zinc-800"
-            >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute bottom-0.5 left-0.5 top-0.5 w-[calc((100%-4px)/2)] rounded-md bg-white shadow-xs dark:bg-zinc-700"
-                style={{
-                  transform: `translateX(${format === 'png' ? 0 : 100}%)`,
-                  transition: 'transform 300ms var(--ease-spring)',
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setFormat('png')}
-                className={`relative z-10 px-3 py-1 font-mono text-xs font-bold transition-colors ${
-                  format === 'png'
-                    ? 'text-zinc-950 dark:text-white'
-                    : 'text-zinc-500 dark:text-zinc-400'
-                }`}
-              >
-                PNG
-              </button>
-              <button
-                type="button"
-                onClick={() => setFormat('svg')}
-                className={`relative z-10 px-3 py-1 font-mono text-xs font-bold transition-colors ${
-                  format === 'svg'
-                    ? 'text-zinc-950 dark:text-white'
-                    : 'text-zinc-500 dark:text-zinc-400'
-                }`}
-              >
-                SVG
-              </button>
-            </div>
-          </div>
-
-          {/* 勾選要匯出的視窗清單 */}
-          <div>
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                {isEn
-                  ? `Views (${selectedIds.size}/${exportablePanes.length})`
-                  : `選擇視窗（已選 ${selectedIds.size} / ${exportablePanes.length}）`}
-              </span>
+        <div className="space-y-4 overflow-y-auto p-5">
+          {/* 第二大標題（一）：選擇要匯出的頁面 */}
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                  {isEn ? 'Select Views to Export' : '選擇要匯出的頁面'}
+                </h3>
+                <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                  {selectedIds.size}/{exportablePanes.length}
+                </span>
+              </div>
               {exportablePanes.length > 1 ? (
                 <button
                   type="button"
@@ -224,6 +185,48 @@ export function ExportStudioModal({ open, panes, onClose }: ExportStudioModalPro
                 );
               })}
             </div>
+          </section>
+
+          {/* 選擇格式（滑動膠囊，位於選擇頁面下方） */}
+          <div className="flex items-center justify-between rounded-xl border border-zinc-200/80 bg-zinc-50/60 px-3.5 py-2.5 dark:border-zinc-800 dark:bg-zinc-900/40">
+            <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+              {isEn ? 'Format' : '匯出格式'}
+            </span>
+            <div
+              data-sound-layer="tab"
+              className="relative inline-grid grid-cols-2 rounded-lg bg-zinc-200/80 p-0.5 dark:bg-zinc-800"
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0.5 left-0.5 top-0.5 w-[calc((100%-4px)/2)] rounded-md bg-white shadow-xs dark:bg-zinc-700"
+                style={{
+                  transform: `translateX(${format === 'png' ? 0 : 100}%)`,
+                  transition: 'transform 300ms var(--ease-spring)',
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setFormat('png')}
+                className={`relative z-10 px-3 py-1 font-mono text-xs font-bold transition-colors ${
+                  format === 'png'
+                    ? 'text-zinc-950 dark:text-white'
+                    : 'text-zinc-500 dark:text-zinc-400'
+                }`}
+              >
+                PNG
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormat('svg')}
+                className={`relative z-10 px-3 py-1 font-mono text-xs font-bold transition-colors ${
+                  format === 'svg'
+                    ? 'text-zinc-950 dark:text-white'
+                    : 'text-zinc-500 dark:text-zinc-400'
+                }`}
+              >
+                SVG
+              </button>
+            </div>
           </div>
 
           {/* 匯出結果回饋 */}
@@ -252,6 +255,26 @@ export function ExportStudioModal({ open, panes, onClose }: ExportStudioModalPro
                 ? `Export ${selectedIds.size} ${format.toUpperCase()} File${selectedIds.size > 1 ? 's' : ''}`
                 : `匯出所選 ${selectedIds.size} 張 ${format.toUpperCase()}`}
           </button>
+
+          {/* 第二大標題（二）：下載中心 */}
+          <section className="space-y-2 border-t border-zinc-200/80 pt-3.5 dark:border-zinc-800">
+            <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+              {isEn ? 'Download Center' : '下載中心'}
+            </h3>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                window.dispatchEvent(new CustomEvent('cbs:open-install-center'));
+              }}
+              className="btn-craft-sheen flex w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-900 shadow-xs transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-800"
+            >
+              <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M7 2v7.2M4.2 6.5 7 9.3l2.8-2.8M2.5 11.8h9" />
+              </svg>
+              <span>{isEn ? 'Install App (Desktop / Mobile & More)' : '下載安裝版（電腦 / 手機...等）'}</span>
+            </button>
+          </section>
         </div>
       </div>
     </div>

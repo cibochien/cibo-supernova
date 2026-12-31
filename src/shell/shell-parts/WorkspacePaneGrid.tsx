@@ -367,7 +367,7 @@ export function WorkspacePaneGrid(props: WorkspacePaneGridProps) {
           </div>
         </div>
       ) : (
-        <div data-export-pane="pane-1" className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div data-export-pane="pane-1" className="flex min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-hidden">
           <WorkspacePaneProvider
             paneId="pane-1"
             isActive

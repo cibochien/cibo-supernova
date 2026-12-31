@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { usePreferences } from '../../../shell/preferences';
+import { ThemedSelect } from '../../../shell/ThemedSelect';
 import type { GraphGlossaryEntry } from '../logic/glossary';
 import type { GraphDictionary } from '../logic/i18n';
 import type { GraphAlgorithmId, GraphPresetId } from '../logic/types';
@@ -51,90 +53,118 @@ export function GraphSimulatePanel({
   onNotationChange,
   onNotationSubmit,
 }: GraphSimulatePanelProps) {
+  const { uiSkin } = usePreferences();
   const [showNotation, setShowNotation] = useState(false);
 
   return (
     <div className="border-b border-slate-200 bg-white px-3 py-2 text-xs sm:px-4 sm:py-2.5 lg:px-5 lg:py-3 dark:border-slate-800 dark:bg-slate-900">
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 lg:gap-4">
         <div className="col-span-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 lg:gap-4">
-          <label className="flex min-w-0 flex-col gap-0.5 font-medium text-slate-700 sm:flex-row sm:items-center sm:gap-2 dark:text-slate-300">
+          <div className="flex min-w-0 flex-col gap-0.5 font-medium text-slate-700 sm:flex-row sm:items-center sm:gap-2 dark:text-slate-300">
             <span className="text-[10px] text-slate-500 sm:text-xs sm:text-slate-700 dark:text-slate-400">
               {dict.presetLabel}
             </span>
-            <select
-              data-demo-id="graph-preset-select"
+            <ThemedSelect
+              demoId="graph-preset-select"
+              ariaLabel={dict.presetLabel}
               value={presetId}
-              onChange={(e) => onPresetChange(e.target.value as GraphPresetId)}
-              className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 sm:w-auto lg:px-2.5 lg:py-1.5 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            >
-              <optgroup label={dict.presetGroupBasic}>
-                <option value="undirected-connected">{dict.presetUndirected}</option>
-                <option value="directed-weighted">{dict.presetDirectedWeighted}</option>
-                <option value="disconnected">{dict.presetDisconnected}</option>
-                <option value="negative-weight">{dict.presetNegativeWeight}</option>
-              </optgroup>
-              <optgroup label={dict.presetGroupHorowitz}>
-                <option value="horowitz-mst">{dict.presetHorowitzMst}</option>
-                <option value="horowitz-dijkstra">{dict.presetHorowitzDijkstra}</option>
-                <option value="horowitz-aov">{dict.presetHorowitzAov}</option>
-                <option value="horowitz-aoe">{dict.presetHorowitzAoe}</option>
-              </optgroup>
-            </select>
-          </label>
+              onChange={(v) => onPresetChange(v as GraphPresetId)}
+              className="w-full sm:w-auto"
+              groups={[
+                {
+                  label: dict.presetGroupBasic,
+                  accent: 'sky',
+                  options: [
+                    { value: 'undirected-connected', label: dict.presetUndirected },
+                    { value: 'directed-weighted', label: dict.presetDirectedWeighted },
+                    { value: 'disconnected', label: dict.presetDisconnected },
+                    { value: 'negative-weight', label: dict.presetNegativeWeight },
+                  ],
+                },
+                {
+                  label: dict.presetGroupHorowitz,
+                  accent: 'violet',
+                  options: [
+                    { value: 'horowitz-mst', label: dict.presetHorowitzMst },
+                    { value: 'horowitz-dijkstra', label: dict.presetHorowitzDijkstra },
+                    { value: 'horowitz-aov', label: dict.presetHorowitzAov },
+                    { value: 'horowitz-aoe', label: dict.presetHorowitzAoe },
+                  ],
+                },
+              ]}
+            />
+          </div>
 
-          <label className="flex min-w-0 flex-col gap-0.5 font-medium text-slate-700 sm:flex-row sm:items-center sm:gap-2 dark:text-slate-300">
+          <div className="flex min-w-0 flex-col gap-0.5 font-medium text-slate-700 sm:flex-row sm:items-center sm:gap-2 dark:text-slate-300">
             <span className="text-[10px] text-slate-500 sm:text-xs sm:text-slate-700 dark:text-slate-400">
               {dict.algorithmLabel}
             </span>
-            <select
-              data-demo-id="graph-algo-select"
+            <ThemedSelect
+              demoId="graph-algo-select"
+              ariaLabel={dict.algorithmLabel}
               value={algorithm}
-              onChange={(e) => onAlgorithmChange(e.target.value as GraphAlgorithmId)}
-              className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800 sm:w-auto lg:px-2.5 lg:py-1.5 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-            >
-              <optgroup label={dict.algoGroupTraversal}>
-                <option value="bfs">{dict.algoBfs}</option>
-                <option value="dfs">{dict.algoDfs}</option>
-              </optgroup>
-              <optgroup label={dict.algoGroupShortestPath}>
-                <option value="dijkstra">{dict.algoDijkstra}</option>
-              </optgroup>
-              <optgroup label={dict.algoGroupMst}>
-                <option value="prim">{dict.algoPrim}</option>
-                <option value="kruskal">{dict.algoKruskal}</option>
-                <option value="sollin">{dict.algoSollin}</option>
-              </optgroup>
-              <optgroup label={dict.algoGroupDagAnalysis}>
-                <option value="aov-topo">{dict.algoAovTopo}</option>
-                <option value="aoe-cpm">{dict.algoAoeCpm}</option>
-                <option value="connectivity">{dict.algoConnectivity}</option>
-              </optgroup>
-            </select>
-          </label>
+              onChange={(v) => onAlgorithmChange(v as GraphAlgorithmId)}
+              className="w-full sm:w-auto"
+              groups={[
+                {
+                  label: dict.algoGroupTraversal,
+                  accent: 'sky',
+                  options: [
+                    { value: 'bfs', label: dict.algoBfs },
+                    { value: 'dfs', label: dict.algoDfs },
+                  ],
+                },
+                {
+                  label: dict.algoGroupShortestPath,
+                  accent: 'amber',
+                  options: [{ value: 'dijkstra', label: dict.algoDijkstra }],
+                },
+                {
+                  label: dict.algoGroupMst,
+                  accent: 'emerald',
+                  options: [
+                    { value: 'prim', label: dict.algoPrim },
+                    { value: 'kruskal', label: dict.algoKruskal },
+                    { value: 'sollin', label: dict.algoSollin },
+                  ],
+                },
+                {
+                  label: dict.algoGroupDagAnalysis,
+                  accent: 'violet',
+                  options: [
+                    { value: 'aov-topo', label: dict.algoAovTopo },
+                    { value: 'aoe-cpm', label: dict.algoAoeCpm },
+                    { value: 'connectivity', label: dict.algoConnectivity },
+                  ],
+                },
+              ]}
+            />
+          </div>
 
           <div className="col-span-2 flex flex-wrap items-center gap-2.5 sm:col-span-1 lg:gap-3.5 lg:border-l lg:border-slate-200 lg:pl-4 dark:lg:border-slate-700/80">
-            <label className="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
+            <div className="flex items-center gap-1.5 font-medium text-slate-700 dark:text-slate-300">
               <span>{dict.startNodeLabel}</span>
               {requiresStartNode ? (
-                <select
-                  data-demo-id="graph-start-select"
+                <ThemedSelect
+                  demoId="graph-start-select"
+                  ariaLabel={dict.startNodeLabel}
                   value={effectiveStartId}
-                  onChange={(e) => onStartNodeChange(e.target.value)}
+                  onChange={onStartNodeChange}
                   disabled={nodes.length === 0}
-                  className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800 lg:px-2.5 lg:py-1.5 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                >
-                  {nodes.map((node) => (
-                    <option key={node.id} value={node.id}>
-                      {node.label}
-                    </option>
-                  ))}
-                </select>
+                  groups={[
+                    {
+                      label: dict.startNodeLabel,
+                      accent: 'indigo',
+                      options: nodes.map((node) => ({ value: node.id, label: node.label })),
+                    },
+                  ]}
+                />
               ) : (
                 <span className="rounded-lg border border-slate-200 bg-slate-100 px-2 py-1 text-[11px] text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
                   {dict.startNodeGlobalHint}
                 </span>
               )}
-            </label>
+            </div>
 
             <label className="flex cursor-pointer items-center gap-1.5 select-none text-slate-700 dark:text-slate-300">
               <input
@@ -177,15 +207,26 @@ export function GraphSimulatePanel({
             type="button"
             data-demo-id="graph-glossary-toggle"
             onClick={onToggleGlossary}
-            className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100 lg:px-3 lg:py-1.5 dark:border-indigo-500/30 dark:bg-indigo-950/50 dark:text-indigo-200"
+            className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100 lg:px-3 lg:py-1.5 dark:border-indigo-500/30 dark:bg-indigo-950/50 dark:text-indigo-200"
           >
-            {showGlossary
-              ? isEn
-                ? 'Concept ▲'
-                : '名詞卡 ▲'
-              : isEn
-                ? '📖 Concept ▼'
-                : '📖 名詞與複雜度 ▼'}
+            {!showGlossary ? (
+              uiSkin === 'default' ? (
+                <span aria-hidden="true">📖</span>
+              ) : (
+                <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M2.5 3.5h4a2 2 0 0 1 2 2v7.5a1.5 1.5 0 0 0-1.5-1.5h-4.5v-8ZM13.5 3.5h-4a2 2 0 0 0-2 2v7.5a1.5 1.5 0 0 1 1.5-1.5h4.5v-8Z" />
+                </svg>
+              )
+            ) : null}
+            <span>
+              {showGlossary
+                ? isEn
+                  ? 'Concept ▲'
+                  : '名詞卡 ▲'
+                : isEn
+                  ? 'Concept ▼'
+                  : '名詞與複雜度 ▼'}
+            </span>
           </button>
         </div>
       </div>
