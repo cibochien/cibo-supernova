@@ -244,11 +244,21 @@ export function useToolboxShellController({
       setManualInitialTab('guides');
       modals.setHelpManualOpen(true);
     };
+    const onOpenExportStudio = () => {
+      modals.setExportStudioOpen(true);
+    };
+    const onOpenInstallCenter = () => {
+      modals.setInstallModalOpen(true);
+    };
     window.addEventListener('cbs:select-tool', onSelectToolEvent);
     window.addEventListener('cbs:open-manual-guides', onOpenManualGuides);
+    window.addEventListener('cbs:open-export-studio', onOpenExportStudio);
+    window.addEventListener('cbs:open-install-center', onOpenInstallCenter);
     return () => {
       window.removeEventListener('cbs:select-tool', onSelectToolEvent);
       window.removeEventListener('cbs:open-manual-guides', onOpenManualGuides);
+      window.removeEventListener('cbs:open-export-studio', onOpenExportStudio);
+      window.removeEventListener('cbs:open-install-center', onOpenInstallCenter);
     };
   }, [layout, modals]);
 

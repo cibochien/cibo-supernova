@@ -1,23 +1,23 @@
 {
-  "generatedAt": "2026-12-30",
-  "totalFiles": 251,
-  "totalLoc": 49078,
+  "generatedAt": "2026-12-31",
+  "totalFiles": 256,
+  "totalLoc": 51093,
   "items": [
     {
       "language": "typescript",
       "label": "TypeScript",
       "color": "#3178c6",
-      "files": 241,
-      "loc": 45846,
-      "percentage": 93.4
+      "files": 245,
+      "loc": 47479,
+      "percentage": 92.9
     },
     {
       "language": "css",
       "label": "CSS",
       "color": "#7c3aed",
-      "files": 6,
-      "loc": 2849,
-      "percentage": 5.8
+      "files": 7,
+      "loc": 3231,
+      "percentage": 6.3
     },
     {
       "language": "rust",
@@ -25,7 +25,7 @@
       "color": "#ea580c",
       "files": 4,
       "loc": 383,
-      "percentage": 0.8
+      "percentage": 0.7
     }
   ]
 }

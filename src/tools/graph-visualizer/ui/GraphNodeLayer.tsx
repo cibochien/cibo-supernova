@@ -153,8 +153,7 @@ export function GraphNodeLayer({
                   isAppleSkin={isAppleSkin}
                   isDark={isDark}
                 />
-              ) : null}
-              {isHoveredNode ? (
+              ) : isHoveredNode ? (
                 isAppleSkin ? (
                   <AppleLiquidRipple />
                 ) : uiSkin === 'swiss' ? (

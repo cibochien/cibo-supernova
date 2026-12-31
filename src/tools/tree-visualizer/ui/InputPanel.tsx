@@ -2,6 +2,7 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePreferences } from '../../../shell/preferences';
+import { ThemedSelect } from '../../../shell/ThemedSelect';
 import type { RandomTreeShape } from '../logic/types';
 
 interface InputPanelProps {
@@ -21,7 +22,7 @@ export function InputPanel({
   onFileLoaded,
   statusMessage,
 }: InputPanelProps) {
-  const { locale } = usePreferences();
+  const { locale, uiSkin } = usePreferences();
   const isEn = locale === 'en';
   const [randomCount, setRandomCount] = useState<number>(11);
   const [randomShape, setRandomShape] = useState<RandomTreeShape>('random');
@@ -123,23 +124,29 @@ export function InputPanel({
                 setRandomCount(Number.isNaN(parsed) ? 1 : Math.min(300, Math.max(1, parsed)));
               }}
               aria-label={isEn ? 'Random node count' : '隨機節點數量'}
-              className="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+              className="h-8 w-20 rounded-lg border border-slate-300 bg-white px-2.5 font-sans text-xs font-semibold tabular-nums text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
             />
-            <select
+            <ThemedSelect
               value={randomShape}
-              onChange={(event) => setRandomShape(event.target.value as RandomTreeShape)}
-              aria-label={isEn ? 'Random tree shape' : '隨機樹形狀'}
-              className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
-            >
-              <option value="random">{isEn ? 'Random Binary Tree' : '隨機二元樹'}</option>
-              <option value="balanced">{isEn ? 'Balanced Tree' : '完整平衡樹'}</option>
-              <option value="left-skewed">{isEn ? 'Left-Skewed Tree' : '極端左斜樹'}</option>
-              <option value="right-skewed">{isEn ? 'Right-Skewed Tree' : '極端右斜樹'}</option>
-            </select>
+              onChange={(v) => setRandomShape(v as RandomTreeShape)}
+              ariaLabel={isEn ? 'Random tree shape' : '隨機樹形狀'}
+              groups={[
+                {
+                  label: isEn ? 'Tree Shape' : '隨機樹形狀',
+                  accent: 'indigo',
+                  options: [
+                    { value: 'random', label: isEn ? 'Random Binary Tree' : '隨機二元樹' },
+                    { value: 'balanced', label: isEn ? 'Balanced Tree' : '完整平衡樹' },
+                    { value: 'left-skewed', label: isEn ? 'Left-Skewed Tree' : '極端左斜樹' },
+                    { value: 'right-skewed', label: isEn ? 'Right-Skewed Tree' : '極端右斜樹' },
+                  ],
+                },
+              ]}
+            />
             <button
               type="button"
               onClick={() => onGenerateRandom(randomCount, randomShape)}
-              className="btn-craft-keycap rounded-lg border border-zinc-900 bg-zinc-100 px-3 py-1.5 font-mono text-xs font-bold text-zinc-900 dark:border-zinc-500 dark:bg-zinc-800 dark:text-zinc-100"
+              className="btn-craft-keycap inline-flex h-8 items-center rounded-lg border border-zinc-900 bg-zinc-100 px-3 font-sans text-xs font-bold text-zinc-900 dark:border-zinc-500 dark:bg-zinc-800 dark:text-zinc-100"
             >
               {isEn ? 'Generate' : '隨機產生'}
             </button>
@@ -154,9 +161,42 @@ export function InputPanel({
               type="button"
               onClick={() => setImportModalOpen(true)}
               title={isEn ? 'Import .txt / .csv / .json' : '匯入 .txt / .csv / .json 檔案'}
-              className="btn-craft-linear shrink-0 rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:border-zinc-500 hover:bg-white dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200"
+              className="group/import btn-craft-linear inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-3 font-sans text-xs font-semibold text-zinc-700 hover:border-zinc-500 hover:bg-white dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200"
             >
-              {isEn ? '📂 Import' : '📂 匯入'}
+              {uiSkin === 'default' ? (
+                <span aria-hidden="true" className="import-file-part inline-block">
+                  📂
+                </span>
+              ) : (
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  {/* 上方資料頁片：hover 時掉入下方資料夾 */}
+                  <g className="import-file-part">
+                    <path d="M6 1.75h3.5l1.5 1.5V6.5H6V1.75Z" fill="currentColor" fillOpacity="0.16" />
+                    <path d="M7.3 3.7h2.4M7.3 5h1.8" strokeWidth="1.1" />
+                  </g>
+                  {/* 下方資料夾外殼 */}
+                  <path d="M2 5.2a1 1 0 0 1 1-1h2.4l1.1 1.2H13a1 1 0 0 1 1 1v6.1a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5.2Z" />
+                </svg>
+              )}
+              <span>{isEn ? 'Import' : '匯入'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('cbs:open-export-studio'))}
+              title={isEn ? 'Export current view (SVG / PNG)' : '開啟匯出中心（SVG / PNG）'}
+              className="group/dl btn-craft-linear hidden h-8 shrink-0 items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 font-sans text-xs font-semibold text-zinc-700 hover:border-indigo-400 hover:bg-indigo-50/60 hover:text-indigo-700 md:inline-flex dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200 dark:hover:border-indigo-500 dark:hover:bg-indigo-950/50"
+            >
+              {uiSkin === 'default' ? (
+                <span aria-hidden="true" className="dl-arrow-part inline-block">
+                  📥
+                </span>
+              ) : (
+                <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path className="dl-arrow-part" d="M7 2v7.2M4.2 6.5 7 9.3l2.8-2.8" />
+                  <path d="M2.5 11.8h9" />
+                </svg>
+              )}
+              <span>{isEn ? 'Export' : '匯出'}</span>
             </button>
           </div>
         </div>

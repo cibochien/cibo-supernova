@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { APP_VERSION } from '../downloads';
 import { TOOL_NAME_EN, type ShellMessages } from '../i18n';
 import type { UiSkin } from '../preferences';
@@ -26,6 +27,73 @@ interface ShellSidebarProps {
   readonly onOpenInstall: () => void;
   readonly onOpenSettings: () => void;
   readonly t: ShellMessages;
+}
+
+function SidebarThemeEasterEgg({
+  uiSkin,
+  active,
+}: {
+  readonly uiSkin: UiSkin;
+  readonly active: boolean;
+}) {
+  const [fps, setFps] = useState<number>(60);
+
+  useEffect(() => {
+    if (!active || uiSkin !== 'geist') return;
+    let frames = 0;
+    let last = performance.now();
+    let rafId = 0;
+    const tick = (now: number) => {
+      frames += 1;
+      const elapsed = now - last;
+      if (elapsed >= 500) {
+        setFps(Math.min(120, Math.max(1, Math.round((frames * 1000) / elapsed))));
+        frames = 0;
+        last = now;
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [active, uiSkin]);
+
+  if (uiSkin === 'default') {
+    return (
+      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" className="ml-1.5 shrink-0">
+        <path fill="#4285F4" d="M21.8 12.23c0-.72-.06-1.42-.19-2.09H12v3.96h5.5a4.7 4.7 0 0 1-2.04 3.08v2.56h3.3c1.93-1.78 3.04-4.4 3.04-7.51Z" />
+        <path fill="#34A853" d="M12 22c2.76 0 5.08-.91 6.77-2.47l-3.3-2.56c-.91.61-2.08.98-3.47.98-2.67 0-4.93-1.8-5.74-4.22H2.85v2.64A10.22 10.22 0 0 0 12 22Z" />
+        <path fill="#FBBC05" d="M6.26 13.73a6.14 6.14 0 0 1 0-3.46V7.63H2.85a10.22 10.22 0 0 0 0 8.74l3.41-2.64Z" />
+        <path fill="#EA4335" d="M12 6.05c1.5 0 2.85.52 3.91 1.53l2.93-2.93C17.07 3 14.76 2 12 2A10.22 10.22 0 0 0 2.85 7.63l3.41 2.64C7.07 7.85 9.33 6.05 12 6.05Z" />
+      </svg>
+    );
+  }
+
+  if (uiSkin === 'apple') {
+    return (
+      <svg width="13" height="14" viewBox="0 0 16 18" fill="currentColor" aria-hidden="true" className="ml-1.5 shrink-0 text-slate-700/80 dark:text-slate-200/85">
+        <path d="M11.6 9.5c0-1.9 1.5-2.8 1.6-2.9-.9-1.3-2.2-1.5-2.7-1.5-1.1-.1-2.2.7-2.8.7-.6 0-1.5-.7-2.4-.6-1.2 0-2.4.7-3 1.9-1.3 2.3-.3 5.6.9 7.4.6.9 1.3 1.9 2.3 1.8.9 0 1.3-.6 2.4-.6 1.1 0 1.5.6 2.4.6 1 0 1.6-.9 2.2-1.8.7-1 1-2 1-2.1-.1 0-1.9-.7-1.9-2.9ZM9.7 3.8c.5-.6.9-1.5.8-2.3-.7 0-1.7.5-2.2 1.1-.5.5-.9 1.4-.8 2.2.8.1 1.7-.4 2.2-1Z" />
+      </svg>
+    );
+  }
+
+  if (uiSkin === 'geist') {
+    return (
+      <span
+        aria-label={`Live frame rate ${fps} FPS`}
+        className="ml-1.5 inline-flex shrink-0 items-center gap-1 rounded-md border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 font-mono text-[9.5px] font-bold leading-none text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-emerald-300"
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+        <span>{fps} FPS</span>
+      </span>
+    );
+  }
+
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ea580c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="cbs-swiss-gear-spin ml-1.5 shrink-0">
+      <circle cx="12" cy="12" r="3.2" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+    </svg>
+  );
 }
 
 export function ShellSidebar({
@@ -62,12 +130,13 @@ export function ShellSidebar({
           <div>
             <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-600">
               <img
-                src="./icon.svg?v=0.9.0"
+                src="./icon.svg?v=0.9.1"
                 alt=""
                 aria-hidden="true"
                 className="h-5 w-5 shrink-0 rounded-md shadow-xs"
               />
-              <span>Cibo Supernova</span>
+              <span className="cbs-brand-wordmark">Cibo Supernova</span>
+              <SidebarThemeEasterEgg uiSkin={uiSkin} active={open} />
             </p>
             <h1 className="mt-0.5 text-lg font-bold text-slate-900 dark:text-slate-100">
               {t.appTitle}
@@ -91,7 +160,7 @@ export function ShellSidebar({
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-400">
               {t.categoryTreesAndGraphs} ({tools.length})
             </p>
-            <span className="rounded-full bg-indigo-600 px-2 py-0.5 font-mono text-[10px] font-bold text-white shadow-xs dark:bg-indigo-500">
+            <span className="cbs-version-badge rounded-full border border-indigo-500/30 bg-indigo-600 px-2 py-0.5 font-mono text-[10px] font-bold text-white shadow-xs dark:bg-indigo-500">
               v{APP_VERSION}
             </span>
           </div>

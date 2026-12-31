@@ -136,7 +136,7 @@ export function TraversalPanel({
   onClearPinnedFocus,
   onSelectFocusNode,
 }: TraversalPanelProps) {
-  const { locale } = usePreferences();
+  const { locale, uiSkin } = usePreferences();
   const isEn = locale === 'en';
   const hasSteps = steps.length > 0;
   const visibleSequence = currentStep >= 0 ? steps.slice(0, currentStep + 1) : [];
@@ -227,7 +227,15 @@ export function TraversalPanel({
                 : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
             }`}
           >
-            <span>🎯</span>
+            {uiSkin === 'default' ? (
+              <span aria-hidden="true">🎯</span>
+            ) : (
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                <circle cx="8" cy="8" r="5.5" />
+                <circle cx="8" cy="8" r="2.2" />
+                <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2" />
+              </svg>
+            )}
             <span>{isEn ? 'Auto Subtree' : '動態聚焦子樹'}</span>
           </button>
         ) : null}

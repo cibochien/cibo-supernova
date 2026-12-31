@@ -104,7 +104,8 @@ jobs:
           ANDROID_JAR="$ANDROID_HOME/platforms/$PLATFORM/android.jar"
 
           WORK=$(mktemp -d)
-          mkdir -p "$WORK/src/com/cibosupernova/toolbox" "$WORK/classes" "$WORK/dex" "$WORK/stage/assets/www"
+          mkdir -p "$WORK/src/com/cibosupernova/toolbox" "$WORK/classes" "$WORK/dex" "$WORK/stage/assets/www" "$WORK/res"
+          cp -R src-tauri/icons/android/. "$WORK/res/"
 
           cat > "$WORK/AndroidManifest.xml" <<EOF
           <?xml version="1.0" encoding="utf-8"?>
@@ -116,6 +117,8 @@ jobs:
               <uses-permission android:name="android.permission.INTERNET" />
               <application
                   android:label="Cibo Supernova"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
                   android:hardwareAccelerated="true">
                   <activity
                       android:name=".MainActivity"
@@ -136,6 +139,7 @@ jobs:
           import android.app.Activity;
           import android.net.Uri;
           import android.os.Bundle;
+          import android.view.View;
           import android.view.Window;
           import android.webkit.WebResourceRequest;
           import android.webkit.WebResourceResponse;
@@ -155,6 +159,8 @@ jobs:
                   if (path.endsWith(".svg")) return "image/svg+xml";
                   if (path.endsWith(".json") || path.endsWith(".webmanifest")) return "application/json";
                   if (path.endsWith(".png")) return "image/png";
+                  if (path.endsWith(".jpg") || path.endsWith(".jpeg")) return "image/jpeg";
+                  if (path.endsWith(".webp")) return "image/webp";
                   return "application/octet-stream";
               }
 
@@ -163,10 +169,14 @@ jobs:
                   super.onCreate(savedInstanceState);
                   requestWindowFeature(Window.FEATURE_NO_TITLE);
                   webView = new WebView(this);
+                  webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
                   WebSettings settings = webView.getSettings();
                   settings.setJavaScriptEnabled(true);
                   settings.setDomStorageEnabled(true);
                   settings.setMediaPlaybackRequiresUserGesture(false);
+                  settings.setSupportZoom(false);
+                  settings.setBuiltInZoomControls(false);
+                  settings.setDisplayZoomControls(false);
 
                   webView.setWebViewClient(new WebViewClient() {
                       @Override
@@ -205,7 +215,8 @@ jobs:
           }
           EOF
 
-          "$AAPT2" link -o "$WORK/unsigned.apk" -I "$ANDROID_JAR" --manifest "$WORK/AndroidManifest.xml"
+          "$AAPT2" compile --dir "$WORK/res" -o "$WORK/res.zip"
+          "$AAPT2" link -o "$WORK/unsigned.apk" -I "$ANDROID_JAR" --manifest "$WORK/AndroidManifest.xml" "$WORK/res.zip"
           javac --release 11 -cp "$ANDROID_JAR" -d "$WORK/classes" "$WORK/src/com/cibosupernova/toolbox/MainActivity.java"
           "$D8" --lib "$ANDROID_JAR" --output "$WORK/dex" "$WORK/classes/com/cibosupernova/toolbox/"*.class
 

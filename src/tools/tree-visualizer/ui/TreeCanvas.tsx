@@ -13,6 +13,7 @@ import { CanvasLegendBox } from '../../../shell/CanvasLegendBox';
 import { CanvasZoomBar } from '../../../shell/CanvasZoomBar';
 import { usePreferences } from '../../../shell/preferences';
 import { useSupernovaFitListener } from '../../../shell/supernovaEvents';
+import { useCanvasTouchGestures } from '../../../shell/useCanvasTouchGestures';
 import { useLongPressEdit } from '../../../shell/useLongPressEdit';
 import { predictGhostChildPosition } from '../logic/ghostPreview';
 import { getPathToNode } from '../logic/inspector';
@@ -256,6 +257,14 @@ export function TreeCanvas({
 
   useSupernovaFitListener(fitToView);
 
+  useCanvasTouchGestures({
+    containerRef,
+    viewport,
+    setViewport,
+    minScale: MIN_SCALE,
+    maxScale: MAX_SCALE,
+  });
+
   useEffect(() => {
     const container = containerRef.current;
     if (!container) {
@@ -274,7 +283,7 @@ export function TreeCanvas({
   }, []);
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) {
+    if (event.pointerType === 'touch' || event.button !== 0) {
       return;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -323,6 +332,7 @@ export function TreeCanvas({
   return (
     <div
       ref={containerRef}
+      data-interactive-canvas="true"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -332,7 +342,7 @@ export function TreeCanvas({
           onPinnedNodeChange?.(null);
         }
       }}
-      className={`relative flex-1 overflow-hidden bg-slate-50 select-none ${
+      className={`relative flex-1 touch-none overflow-hidden bg-slate-50 select-none ${
         isDragging ? 'cursor-grabbing' : 'cursor-grab'
       }`}
     >
@@ -343,7 +353,7 @@ export function TreeCanvas({
           onClick={(event) => event.stopPropagation()}
           className={`${
             isPinned ? 'pointer-events-auto border-indigo-400 ring-2 ring-indigo-200/70' : 'pointer-events-none border-indigo-200'
-          } absolute left-4 top-4 z-10 max-w-[min(19rem,calc(100%-15.5rem))] rounded-xl border bg-white/95 p-3 text-xs shadow-md backdrop-blur`}
+          } absolute left-4 top-4 z-10 hidden max-w-[min(19rem,calc(100%-15.5rem))] rounded-xl border bg-white/95 p-3 text-xs shadow-md backdrop-blur md:block`}
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
@@ -693,8 +703,7 @@ export function TreeCanvas({
                         isAppleSkin={isAppleSkin}
                         isDark={isDark}
                       />
-                    ) : null}
-                    {isHoveredNode ? (
+                    ) : isHoveredNode ? (
                       isAppleSkin ? (
                         <AppleLiquidRipple />
                       ) : uiSkin === 'swiss' ? (

@@ -10,6 +10,7 @@ import {
 } from '../../../shell/AppleGlassNodeEffects';
 import { usePreferences } from '../../../shell/preferences';
 import { useSupernovaFitListener } from '../../../shell/supernovaEvents';
+import { useCanvasTouchGestures } from '../../../shell/useCanvasTouchGestures';
 import { useLongPressEdit } from '../../../shell/useLongPressEdit';
 import type { LinkedListAnimationFrame } from '../logic/linkedList';
 import type {
@@ -270,8 +271,16 @@ export function LinkedListView({
     return () => container.removeEventListener('wheel', handleWheel);
   }, []);
 
+  useCanvasTouchGestures({
+    containerRef,
+    viewport,
+    setViewport,
+    minScale: MIN_SCALE,
+    maxScale: MAX_SCALE,
+  });
+
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) {
+    if (event.pointerType === 'touch' || event.button !== 0) {
       return;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -316,11 +325,12 @@ export function LinkedListView({
   return (
     <div
       ref={containerRef}
+      data-interactive-canvas="true"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      className={`relative flex-1 overflow-hidden bg-slate-50 select-none ${
+      className={`relative flex-1 touch-none overflow-hidden bg-slate-50 select-none ${
         isDragging ? 'cursor-grabbing' : 'cursor-grab'
       }`}
     >

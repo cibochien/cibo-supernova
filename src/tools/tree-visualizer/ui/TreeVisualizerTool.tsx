@@ -1052,15 +1052,15 @@ export function TreeVisualizerTool() {
   return (
     <div
       style={rootStyle}
-      className="flex h-full flex-col overflow-hidden"
+      className="flex h-full w-full min-w-0 max-w-full flex-col overflow-hidden"
     >
       {/* 頂部控制區（1/2 圖原地顯示；3/4 圖自動投射到上方單一共用 Bar 槽位） */}
       <PaneToolbarSlot>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-100/90 px-3 py-1.5">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-100/90 px-3 py-1.5">
+        <div className="flex w-full items-center gap-1.5 md:w-auto md:flex-wrap md:gap-2">
           <div
             data-sound-layer="tab"
-            className="flex items-center gap-1 rounded-lg bg-slate-200/80 p-0.5 dark:bg-slate-800"
+            className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-lg bg-slate-200/80 p-0.5 md:flex-initial md:overflow-visible dark:bg-slate-800"
           >
             {TOOL_TABS.map((tab) => {
               const isDisabledInLcrs = isLcrsActive && tab.id === 'animate';
@@ -1093,7 +1093,7 @@ export function TreeVisualizerTool() {
                       setPanelCollapsed(false);
                     }
                   }}
-                  className={`rounded-md px-2.5 py-1 text-xs font-bold transition ${
+                  className={`shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-bold transition ${
                     isDisabledInLcrs
                       ? 'cursor-not-allowed text-slate-400 opacity-50 dark:text-slate-500'
                       : isCurrent
@@ -1128,9 +1128,14 @@ export function TreeVisualizerTool() {
                   : '隱藏上方控制面板（留更多空間給畫布）'
             }
             aria-label={panelCollapsed ? (isEn ? 'Show panel' : '展開面板') : isEn ? 'Hide panel' : '隱藏面板'}
-            className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-xs font-bold transition ${
+              panelCollapsed
+                ? 'border-indigo-300 bg-indigo-50 text-indigo-700 md:border-slate-300 md:bg-white md:text-slate-600 dark:border-indigo-500/50 dark:bg-indigo-950/70 dark:text-indigo-200 dark:md:border-slate-600 dark:md:bg-slate-800 dark:md:text-slate-300'
+                : 'border-indigo-500 bg-indigo-600 text-white md:border-slate-300 md:bg-white md:text-slate-600 dark:md:border-slate-600 dark:md:bg-slate-800 dark:md:text-slate-300'
+            }`}
           >
-            {panelCollapsed ? '▾' : '▴'}
+            <span className="md:hidden">{panelCollapsed ? (isEn ? 'Open' : '展開') : isEn ? 'Hide' : '收合'}</span>
+            <span className="text-base leading-none">{panelCollapsed ? '▾' : '▴'}</span>
           </button>
         </div>
 
@@ -1401,7 +1406,7 @@ export function TreeVisualizerTool() {
       ) : null}
 
       {/* 中央畫布區 ＋ 右側常駐可收合結構切換抽屜 */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <div
           ref={canvasContainerRef}
           className="relative flex min-w-0 flex-1 flex-col overflow-hidden"

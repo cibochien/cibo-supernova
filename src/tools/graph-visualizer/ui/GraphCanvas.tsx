@@ -156,6 +156,7 @@ export function GraphCanvas({
   useSupernovaFitListener(fitToView);
 
   const handleContainerPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch' && editMode !== 'add-node') return;
     if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     setIsPanning(true);
@@ -272,6 +273,7 @@ export function GraphCanvas({
   return (
     <div
       ref={containerRef}
+      data-interactive-canvas="true"
       onPointerDown={handleContainerPointerDown}
       onPointerMove={handleContainerPointerMove}
       onPointerUp={handleContainerPointerUp}

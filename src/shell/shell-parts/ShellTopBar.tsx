@@ -74,38 +74,64 @@ export function ShellTopBar(props: ShellTopBarProps) {
   return (
     <header
       data-sound-layer="shell"
-      className="z-30 flex shrink-0 flex-nowrap items-center justify-between gap-2 overflow-x-auto border-b border-slate-200 bg-white/95 px-2.5 py-1.5 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 sm:flex-wrap sm:overflow-visible sm:px-3"
+      className="z-30 flex shrink-0 flex-col gap-1.5 border-b border-slate-200 bg-white/95 px-2.5 py-1.5 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-2 md:overflow-visible md:px-3"
     >
-      <div className="flex min-w-0 items-center gap-2">
-        <button
-          type="button"
-          onClick={onToggleSidebar}
-          aria-label={t.navAriaLabel}
-          aria-expanded={sidebarOpen}
-          title={t.sidebarToggleTitle}
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-sm font-bold transition ${
-            sidebarOpen
-              ? 'border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-200'
-              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
-          }`}
-        >
-          ☰
-        </button>
+      <div className="flex min-w-0 items-center justify-between gap-2 md:justify-start">
+        <div className="flex min-w-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={onToggleSidebar}
+            aria-label={t.navAriaLabel}
+            aria-expanded={sidebarOpen}
+            title={t.sidebarToggleTitle}
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-sm font-bold transition ${
+              sidebarOpen
+                ? 'border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-indigo-500 dark:bg-indigo-950/60 dark:text-indigo-200'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+            }`}
+          >
+            ☰
+          </button>
 
-        <span className="hidden items-center gap-1.5 sm:inline-flex">
-          <img
-            src="./icon.svg?v=0.9.0"
-            alt=""
-            aria-hidden="true"
-            className="h-[18px] w-[18px] shrink-0 rounded-[5px] shadow-xs"
+          <span className="inline-flex items-center gap-1.5">
+            <img
+              src="./icon.svg?v=0.9.1"
+              alt=""
+              aria-hidden="true"
+              className="h-[18px] w-[18px] shrink-0 rounded-[5px] shadow-xs"
+            />
+            <span className="cbs-brand-wordmark hidden text-xs font-extrabold tracking-wide text-indigo-600 dark:text-indigo-400 sm:inline">
+              Cibo Supernova
+            </span>
+            <span className="cbs-version-badge rounded-full border border-indigo-200/80 bg-indigo-50/80 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-indigo-700 dark:border-indigo-700/60 dark:bg-indigo-950/60 dark:text-indigo-300">
+              v{APP_VERSION}
+            </span>
+          </span>
+        </div>
+
+        {/* 手機專屬：上列右側獨立放置中英／黑白／設定膠囊，與下方功能列完全分離不重疊 */}
+        <div className="md:hidden">
+          <ShellActionCapsule
+            theme={props.theme}
+            locale={locale}
+            uiSkin={props.uiSkin}
+            cleanPreview={props.cleanPreview}
+            onToggleCleanPreview={props.onToggleCleanPreview}
+            layoutCount={layoutCount}
+            layoutMenuOpen={props.layoutMenuOpen}
+            onToggleLayoutMenu={props.onToggleLayoutMenu}
+            layoutHoverPreview={props.layoutHoverPreview}
+            onStartLayoutHoverCycle={props.onStartLayoutHoverCycle}
+            onStopLayoutHoverCycle={props.onStopLayoutHoverCycle}
+            onSelectLayoutCount={props.onSelectLayoutCount}
+            onToggleThemeWithCurtain={props.onToggleThemeWithCurtain}
+            onToggleLocale={props.onToggleLocale}
+            onOpenExportStudio={props.onOpenExportStudio}
+            onOpenHelpManual={props.onOpenHelpManual}
+            onOpenSettings={props.onOpenSettings}
+            t={t}
           />
-          <span className="text-xs font-extrabold tracking-wide text-indigo-600 dark:text-indigo-400">
-            Cibo Supernova
-          </span>
-          <span className="rounded-full border border-indigo-200/80 bg-indigo-50/80 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-indigo-700 dark:border-indigo-700/60 dark:bg-indigo-950/60 dark:text-indigo-300">
-            v{APP_VERSION}
-          </span>
-        </span>
+        </div>
 
         {layoutCount > 1 ? (
           <>
@@ -244,50 +270,57 @@ export function ShellTopBar(props: ShellTopBarProps) {
           </>
         ) : null}
 
-        <span className="hidden h-3.5 w-px bg-slate-200 dark:bg-slate-700 sm:inline-block" aria-hidden="true" />
-
-        <div data-tour="tools-nav" className="inline-flex items-center gap-1">
-          {tools.map((tool) => {
-            const localized = locale === 'en' ? TOOL_NAME_EN[tool.id] : undefined;
-            const isSelected = activeToolId === tool.id;
-            return (
-              <button
-                key={tool.id}
-                type="button"
-                onClick={() => onSelectToolForActivePane(tool.id)}
-                className={`btn-craft-linear rounded-lg border px-2.5 py-1 text-xs font-semibold ${
-                  isSelected
-                    ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
-                    : 'border-transparent text-slate-600 hover:border-zinc-200 hover:bg-zinc-100/80 dark:text-slate-300 dark:hover:border-zinc-700 dark:hover:bg-zinc-800'
-                }`}
-              >
-                {localized?.name ?? tool.name}
-              </button>
-            );
-          })}
-        </div>
+        <span className="hidden h-3.5 w-px bg-slate-200 dark:bg-slate-700 md:inline-block" aria-hidden="true" />
       </div>
 
-      <ShellActionCapsule
-        theme={props.theme}
-        locale={locale}
-        uiSkin={props.uiSkin}
-        cleanPreview={props.cleanPreview}
-        onToggleCleanPreview={props.onToggleCleanPreview}
-        layoutCount={layoutCount}
-        layoutMenuOpen={props.layoutMenuOpen}
-        onToggleLayoutMenu={props.onToggleLayoutMenu}
-        layoutHoverPreview={props.layoutHoverPreview}
-        onStartLayoutHoverCycle={props.onStartLayoutHoverCycle}
-        onStopLayoutHoverCycle={props.onStopLayoutHoverCycle}
-        onSelectLayoutCount={props.onSelectLayoutCount}
-        onToggleThemeWithCurtain={props.onToggleThemeWithCurtain}
-        onToggleLocale={props.onToggleLocale}
-        onOpenExportStudio={props.onOpenExportStudio}
-        onOpenHelpManual={props.onOpenHelpManual}
-        onOpenSettings={props.onOpenSettings}
-        t={t}
-      />
+      {/* 手機版獨立第二列可橫滑工具列；桌機版（md:）維持原位並排 */}
+      <div
+        data-tour="tools-nav"
+        className="flex w-full items-center gap-1 overflow-x-auto pb-0.5 md:mr-auto md:w-auto md:overflow-visible md:pb-0"
+      >
+        {tools.map((tool) => {
+          const localized = locale === 'en' ? TOOL_NAME_EN[tool.id] : undefined;
+          const isSelected = activeToolId === tool.id;
+          return (
+            <button
+              key={tool.id}
+              type="button"
+              onClick={() => onSelectToolForActivePane(tool.id)}
+              className={`btn-craft-linear shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                isSelected
+                  ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                  : 'border-transparent text-slate-600 hover:border-zinc-200 hover:bg-zinc-100/80 dark:text-slate-300 dark:hover:border-zinc-700 dark:hover:bg-zinc-800'
+              }`}
+            >
+              {localized?.name ?? tool.name}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 桌機版（md:）右側操作膠囊，完全維持既有排版 */}
+      <div className="hidden md:block">
+        <ShellActionCapsule
+          theme={props.theme}
+          locale={locale}
+          uiSkin={props.uiSkin}
+          cleanPreview={props.cleanPreview}
+          onToggleCleanPreview={props.onToggleCleanPreview}
+          layoutCount={layoutCount}
+          layoutMenuOpen={props.layoutMenuOpen}
+          onToggleLayoutMenu={props.onToggleLayoutMenu}
+          layoutHoverPreview={props.layoutHoverPreview}
+          onStartLayoutHoverCycle={props.onStartLayoutHoverCycle}
+          onStopLayoutHoverCycle={props.onStopLayoutHoverCycle}
+          onSelectLayoutCount={props.onSelectLayoutCount}
+          onToggleThemeWithCurtain={props.onToggleThemeWithCurtain}
+          onToggleLocale={props.onToggleLocale}
+          onOpenExportStudio={props.onOpenExportStudio}
+          onOpenHelpManual={props.onOpenHelpManual}
+          onOpenSettings={props.onOpenSettings}
+          t={t}
+        />
+      </div>
     </header>
   );
 }

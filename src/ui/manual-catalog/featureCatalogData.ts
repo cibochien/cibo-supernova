@@ -3,7 +3,14 @@
  * 涵蓋本工具全部核心功能的操作步驟、示意圖類型、搜尋關鍵字與零資料污染跳轉定位點。
  */
 
-export type FeatureCategory = 'all' | 'tree' | 'free-tree' | 'graph' | 'app-sim' | 'workspace';
+export type FeatureCategory =
+  | 'all'
+  | 'tree'
+  | 'free-tree'
+  | 'graph'
+  | 'code-tutorial'
+  | 'app-sim'
+  | 'workspace';
 
 export type FeatureDiagramKind =
   | 'node-add-edit'
@@ -14,7 +21,9 @@ export type FeatureDiagramKind =
   | 'cross-paste'
   | 'graph-algo'
   | 'graph-drag-link'
+  | 'code-lab'
   | 'app-sim-export'
+  | 'live-demo'
   | 'multi-pane'
   | 'clean-export'
   | 'theme-glass'
@@ -31,7 +40,12 @@ export interface FeatureCatalogItem {
   readonly stepsZh: readonly string[];
   readonly stepsEn: readonly string[];
   readonly keywords: readonly string[];
-  readonly toolId?: 'tree-visualizer' | 'free-tree' | 'graph-visualizer' | 'app-simulator';
+  readonly toolId?:
+    | 'tree-visualizer'
+    | 'free-tree'
+    | 'graph-visualizer'
+    | 'code-tutorial'
+    | 'app-simulator';
   readonly locatorSelector: string;
   readonly tipZh: string;
   readonly tipEn: string;
@@ -72,12 +86,12 @@ export const FEATURE_CATALOG: readonly FeatureCatalogItem[] = [
     summaryEn: 'Inspect the same tree in 4 synchronized classic representations.',
     stepsZh: [
       '在二元樹工具上方切換「二元樹 / 二元樹指標 / 單向鏈結串列 / LCRS 一般樹」。',
-      '懸停任一節點或指標格，系統同步高亮「根 → 節點」琥珀路徑。',
+      'LCRS 視圖上方控制列預設收合以放大多工畫布，點擊即可展開編輯與 4 階段轉換。',
       '可在「建立樹」使用隨機產樹（不重複整數）或匯入檔案／AI 提示詞建樹。',
     ],
     stepsEn: [
       'Switch views at the top: Binary Tree, Pointers (L/Val/R), Singly Linked List, or LCRS.',
-      'Hover any node or pointer cell to highlight the amber Root → Node path.',
+      'LCRS top bar collapses by default for cleaner split panes; click to expand full controls.',
       'Use Random Tree or File/AI Prompt Import under "Build Tree".',
     ],
     keywords: ['視圖', '鏈結串列', '指標', 'lcrs', '隨機', '匯入', 'linked list', 'pointer'],
@@ -186,25 +200,43 @@ export const FEATURE_CATALOG: readonly FeatureCatalogItem[] = [
     id: 'graph-algos-notation',
     category: 'graph',
     diagram: 'graph-algo',
-    titleZh: '圖論五大演算法與課本記法 (v, a) / <v, a> 生圖',
-    titleEn: '5 Graph Algorithms & Textbook (v, a) / <v, a> Input',
-    summaryZh: '支援 BFS、DFS、Dijkstra、Prim、Kruskal 並支援課本集合記法一鍵生圖。',
-    summaryEn: 'Run BFS, DFS, Dijkstra, Prim, Kruskal and build graphs from textbook notation.',
+    titleZh: '圖論課本級八大演算法與 (v, a) / <v, a> 生圖',
+    titleEn: '8 Textbook Graph Algorithms & (v, a) / <v, a> Input',
+    summaryZh: '涵蓋 BFS/DFS、Dijkstra、Prim/Kruskal/Sollin MST、AOV 拓撲、AOE 關鍵路徑與連通性 (CC/SCC)。',
+    summaryEn: 'Run BFS/DFS, Dijkstra, Prim/Kruskal/Sollin MST, AOV, AOE (CPM), and CC/Tarjan SCC.',
     stepsZh: [
-      '在圖論工具選擇演算法與起點，播放時右側抽屜即時顯示佇列／堆疊／距離表。',
-      '在編輯頁籤輸入課本記法如 (A, B, 4) 或有向 <A, B, 3>，一鍵產生圖形。',
-      '點選圖形結構面板可即時檢視點集合 V 與邊集合 E。',
+      '透過 4 類分組選擇器挑選走訪、最短路徑、最小生成樹、拓撲／關鍵路徑或連通性分析。',
+      '在模擬頁或編輯頁輸入課本記法如 (A, B, 4) 或有向 <A, B, 3>，一鍵產生圖形。',
+      '畫布疊層即時標示關鍵路徑、拒絕成環紅虛線、連通分量色塊與點邊集合 G=(V,E)。',
     ],
     stepsEn: [
-      'Pick an algorithm and start node; watch Queue/Stack/Distance drawer live.',
+      'Choose from 4 grouped categories: Traversal, Shortest Path, MST (incl. Sollin), AOV/AOE, and CC/SCC.',
       'Enter textbook notation like (A, B, 4) or <A, B, 3> to generate graphs instantly.',
-      'Inspect live vertex set V and edge set E in the structure panel.',
+      'Canvas overlays highlight critical paths, rejected cycle edges, components, and G=(V,E).',
     ],
-    keywords: ['圖論', 'bfs', 'dfs', 'dijkstra', 'prim', 'kruskal', 'mst', '課本', '記法', 'graph'],
+    keywords: [
+      '圖論',
+      'bfs',
+      'dfs',
+      'dijkstra',
+      'prim',
+      'kruskal',
+      'sollin',
+      'boruvka',
+      'mst',
+      'aov',
+      'aoe',
+      'cpm',
+      'tarjan',
+      'scc',
+      '課本',
+      '記法',
+      'graph',
+    ],
     toolId: 'graph-visualizer',
     locatorSelector: '[data-tour="workspace-canvas"]',
-    tipZh: '已切至圖論工具！可執行五大演算法或輸入 (A, B, 4) / <A, B> 課本記法生圖。',
-    tipEn: 'In Graph tool: run 5 algorithms or type (A, B, 4) / <A, B> notation!',
+    tipZh: '已切至圖論工具！可執行八大課本演算法或輸入 (A, B, 4) / <A, B> 記法生圖。',
+    tipEn: 'In Graph tool: run 8 textbook algorithms or type (A, B, 4) / <A, B> notation!',
   },
   {
     id: 'graph-drag-link',
@@ -304,19 +336,19 @@ export const FEATURE_CATALOG: readonly FeatureCatalogItem[] = [
     id: 'workspace-themes-glass',
     category: 'workspace',
     diagram: 'theme-glass',
-    titleZh: '四大視覺風格・深淺過場與三種液態玻璃光學',
-    titleEn: '4 Visual Themes, Transitions & 3 Liquid Glass Optics',
-    summaryZh: '自由切換經典 Slate、Apple 液態玻璃、Linear 極客與 Swiss 工業風格。',
-    summaryEn: 'Switch Classic, Apple Liquid Glass, Linear Geist, and Swiss Industrial themes.',
+    titleZh: '四大視覺風格全站對齊・深淺過場與液態玻璃光學',
+    titleEn: '4 Unified Visual Themes, Transitions & Liquid Glass',
+    summaryZh: '全站五大工具（含程式教學與應用模擬）皆同步對齊四大風格與三種液態玻璃光學。',
+    summaryEn: 'All 5 tools (including Code Lab & App Sim) align with 4 themes and Liquid Glass optics.',
     stepsZh: [
-      '點右上角日／月圖示即可體驗主題專屬深淺切換過場。',
-      '點右上角「⚙ 系統設定 → 外觀風格」切換 4 大主題、調整液態玻璃深淺與 3 種光學風格。',
-      '每個主題皆有專屬節點懸停動畫（水波紋 / 12 邊旋轉星環 / 12 齒機械齒輪）與彩蛋。',
+      '點右上角日／月圖示體驗主題專屬深淺切換過場，介面與卡片風格全站即時同步。',
+      '點右上角「⚙ 系統設定 → 外觀風格」切換經典 Slate、Apple、Linear 極客與 Swiss 工業風。',
+      '每個主題皆有專屬節點懸停／長按動效（水波紋 / 12 角星環 / 12 齒機械齒輪）與彩蛋。',
     ],
     stepsEn: [
-      'Click the top-right Sun/Moon icon for themed light/dark transitions.',
-      'Open Settings (⚙) → Appearance to switch 4 themes and Liquid Glass optics.',
-      'Each theme features unique hover rings (Ripples, 12-point Star, 12-tooth Gear).',
+      'Click Sun/Moon for themed transitions; every tool and card updates in lockstep.',
+      'Open Settings (⚙) → Appearance for Classic, Apple Glass, Linear Geist, and Swiss themes.',
+      'Each theme features unique hover & hold rings (Ripples, 12-point Star, 12-tooth Gear).',
     ],
     keywords: ['主題', '風格', '深色', '淺色', '液態玻璃', 'apple', 'linear', 'swiss', 'theme'],
     locatorSelector: '[data-tour="settings-button"]',

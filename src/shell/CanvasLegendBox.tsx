@@ -41,8 +41,9 @@ export function CanvasLegendBox({ visible, children, className }: CanvasLegendBo
     <div
       onPointerDown={(event) => event.stopPropagation()}
       className={
-        className ??
-        'liquid-glass-soft absolute bottom-3 left-3 z-10 max-w-[min(90vw,26rem)] rounded-xl px-3 py-2 pr-7 text-[11px] text-slate-600 dark:text-slate-300 sm:bottom-4 sm:left-4'
+        className
+          ? `hidden md:block ${className}`
+          : 'liquid-glass-soft absolute bottom-3 left-3 z-10 hidden max-w-[min(90vw,26rem)] rounded-xl px-3 py-2 pr-7 text-[11px] text-slate-600 md:block dark:text-slate-300 sm:bottom-4 sm:left-4'
       }
     >
       <button

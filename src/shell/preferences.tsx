@@ -126,6 +126,7 @@ interface PreferencesContextValue {
   readonly beginnerHints: boolean;
   readonly uiSkin: UiSkin;
   readonly showCanvasLegend: boolean;
+  readonly showPerfHud: boolean;
   readonly helpButtonPulse: boolean;
   readonly glassDepth: number;
   readonly glassStyle: GlassStyle;
@@ -141,6 +142,7 @@ interface PreferencesContextValue {
   readonly setUiSkin: (skin: UiSkin) => void;
   readonly toggleCanvasLegend: () => void;
   readonly setShowCanvasLegend: (show: boolean) => void;
+  readonly setShowPerfHud: (show: boolean) => void;
   readonly setGlassDepth: (depth: number) => void;
   readonly setGlassStyle: (style: GlassStyle) => void;
   readonly setShowOnboardingOnStartup: (show: boolean) => void;
@@ -156,12 +158,13 @@ const PreferencesContext = createContext<PreferencesContextValue>({
   beginnerHints: false,
   uiSkin: 'apple',
   showCanvasLegend: true,
+  showPerfHud: false,
   helpButtonPulse: false,
   glassDepth: DEFAULT_GLASS_DEPTH,
   glassStyle: DEFAULT_GLASS_STYLE,
   showOnboardingOnStartup: true,
   perfMode: DEFAULT_PERF_MODE,
-  effectivePerfTier: 'standard',
+  effectivePerfTier: 'balanced',
   devicePerfTier: 'medium',
   betaFlags: getDefaultBetaFlags(),
   svgBackdropSupported: false,
@@ -171,6 +174,7 @@ const PreferencesContext = createContext<PreferencesContextValue>({
   setUiSkin: () => {},
   toggleCanvasLegend: () => {},
   setShowCanvasLegend: () => {},
+  setShowPerfHud: () => {},
   setGlassDepth: () => {},
   setGlassStyle: () => {},
   setShowOnboardingOnStartup: () => {},
@@ -186,6 +190,7 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
   const [beginnerHints, setBeginnerHints] = useState<boolean>(() => readStoredBeginnerHints());
   const [uiSkin, setUiSkin] = useState<UiSkin>(() => readStoredUiSkin());
   const [showCanvasLegend, setShowCanvasLegend] = useState<boolean>(() => readStoredCanvasLegend());
+  const [showPerfHud, setShowPerfHud] = useState<boolean>(false);
   const [glassDepth, setGlassDepthState] = useState<number>(() => readStoredGlassDepth());
   const [glassStyle, setGlassStyle] = useState<GlassStyle>(() => readStoredGlassStyle());
   const [showOnboardingOnStartup, setShowOnboardingOnStartup] = useState<boolean>(() =>
@@ -212,7 +217,12 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
       }),
     [reducedMotion, reducedTransparency],
   );
-  const effectivePerfTier = resolveEffectivePerfTier(perfMode, reducedMotion, reducedTransparency);
+  const effectivePerfTier = resolveEffectivePerfTier(
+    perfMode,
+    reducedMotion,
+    reducedTransparency,
+    devicePerfTier,
+  );
   const [helpButtonPulse, setHelpButtonPulse] = useState<boolean>(false);
   const helpPulseTimerRef = useRef<number | null>(null);
 
@@ -338,6 +348,70 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
     writeStoredPerfMode(perfMode);
   }, [perfMode, effectivePerfTier]);
 
+  // 方案 C（僅「高」檔啟用）：畫布拖曳／縮放瞬間平滑過渡減壓，鬆手 180ms 後絲滑還原 100% 真折射
+  useEffect(() => {
+    if (effectivePerfTier !== 'high') {
+      delete document.documentElement.dataset.canvasInteracting;
+      return;
+    }
+    let clearTimer: number | null = null;
+    let pointerDragging = false;
+
+    const markActive = (autoReleaseMs?: number) => {
+      document.documentElement.dataset.canvasInteracting = 'true';
+      if (clearTimer !== null) {
+        window.clearTimeout(clearTimer);
+        clearTimer = null;
+      }
+      if (typeof autoReleaseMs === 'number') {
+        clearTimer = window.setTimeout(() => {
+          clearTimer = null;
+          if (!pointerDragging) {
+            delete document.documentElement.dataset.canvasInteracting;
+          }
+        }, autoReleaseMs);
+      }
+    };
+
+    const scheduleRelease = () => {
+      if (clearTimer !== null) window.clearTimeout(clearTimer);
+      clearTimer = window.setTimeout(() => {
+        clearTimer = null;
+        delete document.documentElement.dataset.canvasInteracting;
+      }, 180);
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if ((e.target as Element | null)?.closest?.('[data-interactive-canvas="true"]')) {
+        pointerDragging = true;
+        markActive();
+      }
+    };
+    const onPointerUp = () => {
+      if (!pointerDragging) return;
+      pointerDragging = false;
+      scheduleRelease();
+    };
+    const onWheel = (e: WheelEvent) => {
+      if ((e.target as Element | null)?.closest?.('[data-interactive-canvas="true"]')) {
+        markActive(200);
+      }
+    };
+
+    window.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('pointerup', onPointerUp, true);
+    window.addEventListener('pointercancel', onPointerUp, true);
+    window.addEventListener('wheel', onWheel, { passive: true, capture: true });
+    return () => {
+      if (clearTimer !== null) window.clearTimeout(clearTimer);
+      delete document.documentElement.dataset.canvasInteracting;
+      window.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('pointerup', onPointerUp, true);
+      window.removeEventListener('pointercancel', onPointerUp, true);
+      window.removeEventListener('wheel', onWheel, true);
+    };
+  }, [effectivePerfTier]);
+
   useEffect(() => {
     const active =
       effectivePerfTier !== 'lite' &&
@@ -368,6 +442,7 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
         beginnerHints,
         uiSkin,
         showCanvasLegend,
+        showPerfHud,
         helpButtonPulse,
         glassDepth,
         glassStyle,
@@ -383,6 +458,7 @@ export function PreferencesProvider({ children }: { readonly children: ReactNode
         setUiSkin,
         toggleCanvasLegend,
         setShowCanvasLegend,
+        setShowPerfHud,
         setGlassDepth,
         setGlassStyle,
         setShowOnboardingOnStartup,

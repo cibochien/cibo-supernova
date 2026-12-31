@@ -20,6 +20,7 @@ import {
 } from '../../../shell/AppleGlassNodeEffects';
 import { usePreferences } from '../../../shell/preferences';
 import { useSupernovaFitListener } from '../../../shell/supernovaEvents';
+import { useCanvasTouchGestures } from '../../../shell/useCanvasTouchGestures';
 import { useLongPressEdit } from '../../../shell/useLongPressEdit';
 import {
   convertGeneralTreeToLcrs,
@@ -106,6 +107,7 @@ export function LcrsView({
   const [rawText, setRawText] = useState<string>(LCRS_PRESETS[0]!.text);
   const [appliedText, setAppliedText] = useState<string>(LCRS_PRESETS[0]!.text);
   const [pasteNotice, setPasteNotice] = useState<string | null>(null);
+  const [isBarExpanded, setIsBarExpanded] = useState<boolean>(false);
 
   useEffect(() => {
     const applyPendingImport = () => {
@@ -322,7 +324,7 @@ export function LcrsView({
   };
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) {
+    if (event.pointerType === 'touch' || event.button !== 0) {
       return;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -355,20 +357,118 @@ export function LcrsView({
     dragOriginRef.current = null;
   };
 
+  useCanvasTouchGestures({
+    containerRef,
+    viewport,
+    setViewport,
+    minScale: 0.35,
+    maxScale: 2.2,
+  });
+
   const activeStageInfo = STAGES[stage]!;
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden bg-slate-50">
-      {/* 頂部輸入與 4 階段轉換控制列（純淨預覽模式隱藏） */}
+      {/* 頂部輸入與 4 階段轉換控制列（可收合且預設收合，純淨預覽模式隱藏） */}
       {!cleanPreview ? (
-      <div className="border-b border-slate-200 bg-white px-4 py-2.5 text-xs">
+      <div className="border-b border-slate-200 bg-white px-3 py-1.5 text-xs dark:border-slate-700/80 dark:bg-slate-900/85">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-bold text-slate-800">
-              {isEn
-                ? 'General Tree → Binary Tree (Left-Child Right-Sibling LCRS)'
-                : '一般樹轉二元樹（左子右兄弟 LCRS）'}
-            </span>
+            <button
+              type="button"
+              onClick={() => setIsBarExpanded((prev) => !prev)}
+              aria-expanded={isBarExpanded}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-800 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:border-indigo-500/60 dark:hover:bg-indigo-950/60"
+            >
+              <span className="text-sm leading-none" aria-hidden="true">
+                {isBarExpanded ? '▾' : '▸'}
+              </span>
+              <span>
+                {isEn
+                  ? 'General Tree → Binary Tree (LCRS)'
+                  : '一般樹轉二元樹（LCRS）'}
+              </span>
+              <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                {isBarExpanded
+                  ? isEn
+                    ? 'Collapse'
+                    : '收合'
+                  : isEn
+                    ? 'Expand'
+                    : '展開'}
+              </span>
+            </button>
+            {!isBarExpanded ? (
+              <span className="hidden text-[11px] font-medium text-slate-500 sm:inline dark:text-slate-400">
+                {isEn ? activeStageInfo.titleEn : activeStageInfo.titleZh}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {pasteNotice ? (
+              <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                {pasteNotice}
+              </span>
+            ) : null}
+            {onTogglePlay ? (
+              <div className="liquid-glass-soft inline-flex items-center gap-1 rounded-full border border-slate-200/80 px-1.5 py-0.5 dark:border-slate-700/80">
+                <PlayPauseButton
+                  isPlaying={isPlaying}
+                  disabled={false}
+                  labelPlay={isEn ? 'Play' : '播放'}
+                  labelPause={isEn ? 'Pause' : '暫停'}
+                  title={isEn ? 'Spacebar' : '空白鍵 Space'}
+                  onClick={onTogglePlay}
+                  soundEnabled={soundEnabled}
+                  soundVolume={soundVolume}
+                />
+                {onStepPrev ? (
+                  <button
+                    type="button"
+                    disabled={stage <= 0}
+                    onClick={onStepPrev}
+                    title={isEn ? 'Previous stage' : '上一階段'}
+                    className="rounded-full px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-slate-200/70 disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-700/70"
+                  >
+                    ◀
+                  </button>
+                ) : null}
+                {onStepNext ? (
+                  <button
+                    type="button"
+                    data-demo-id="lcrs-step-next-btn"
+                    disabled={stage >= 3}
+                    onClick={onStepNext}
+                    title={isEn ? 'Next stage' : '下一階段'}
+                    className="rounded-full px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-slate-200/70 disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-700/70"
+                  >
+                    ▶
+                  </button>
+                ) : null}
+                {onReset ? (
+                  <button
+                    type="button"
+                    disabled={stage === 0 && !isPlaying}
+                    onClick={onReset}
+                    title={isEn ? 'Reset to stage 1' : '重設回第 1 階段'}
+                    className="rounded-full px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-slate-200/70 disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-700/70"
+                  >
+                    ↺
+                  </button>
+                ) : null}
+                <span className="px-1 font-mono text-[10px] font-bold tabular-nums text-slate-500 dark:text-slate-400">
+                  {stage + 1}/4
+                </span>
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        {isBarExpanded ? (
+        <div className="mt-2 space-y-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {LCRS_PRESETS.map((preset) => (
               <button
                 key={preset.id}
@@ -379,7 +479,7 @@ export function LcrsView({
                   onStopPlaying();
                   onStageChange(0);
                 }}
-                className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"
+                className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
               >
                 {isEn ? preset.labelEn : preset.label}
               </button>
@@ -387,11 +487,6 @@ export function LcrsView({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            {pasteNotice ? (
-              <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                {pasteNotice}
-              </span>
-            ) : null}
             <button
               type="button"
               onClick={() => {
@@ -441,7 +536,7 @@ export function LcrsView({
         </div>
 
         {/* 輸入與步驟頁籤 */}
-        <div className="mt-2 flex flex-wrap items-start gap-3">
+        <div className="flex flex-wrap items-start gap-3">
           <div className="flex items-center gap-1.5">
             <textarea
               rows={2}
@@ -452,7 +547,7 @@ export function LcrsView({
                   ? 'A: B, C, D\nB: E, F or A(B(E,F), C, D)'
                   : 'A: B, C, D\nB: E, F 或 A(B(E,F), C, D)'
               }
-              className="w-60 resize-none rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[11px] text-slate-800 focus:border-indigo-400 focus:bg-white focus:outline-none"
+              className="w-60 resize-none rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[11px] text-slate-800 focus:border-indigo-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             />
             <button
               type="button"
@@ -461,7 +556,7 @@ export function LcrsView({
                 onStopPlaying();
                 onStageChange(0);
               }}
-              className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-2 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+              className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-2 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-200"
             >
               {isEn ? 'Build Tree' : '建立一般樹'}
             </button>
@@ -482,81 +577,33 @@ export function LcrsView({
                     className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                       active
                         ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
+                        : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                     }`}
                   >
                     {isEn ? item.titleEn : item.titleZh}
                   </button>
                 );
               })}
-              {onTogglePlay ? (
-                <div className="liquid-glass-soft ml-1 inline-flex items-center gap-1 rounded-full border border-slate-200/80 px-1.5 py-0.5 dark:border-slate-700/80">
-                  <PlayPauseButton
-                    isPlaying={isPlaying}
-                    disabled={false}
-                    labelPlay={isEn ? 'Play' : '播放'}
-                    labelPause={isEn ? 'Pause' : '暫停'}
-                    title={isEn ? 'Spacebar' : '空白鍵 Space'}
-                    onClick={onTogglePlay}
-                    soundEnabled={soundEnabled}
-                    soundVolume={soundVolume}
-                  />
-                  {onStepPrev ? (
-                    <button
-                      type="button"
-                      disabled={stage <= 0}
-                      onClick={onStepPrev}
-                      title={isEn ? 'Previous stage' : '上一階段'}
-                      className="rounded-full px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-slate-200/70 disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-700/70"
-                    >
-                      ◀
-                    </button>
-                  ) : null}
-                  {onStepNext ? (
-                    <button
-                      type="button"
-                      data-demo-id="lcrs-step-next-btn"
-                      disabled={stage >= 3}
-                      onClick={onStepNext}
-                      title={isEn ? 'Next stage' : '下一階段'}
-                      className="rounded-full px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-slate-200/70 disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-700/70"
-                    >
-                      ▶
-                    </button>
-                  ) : null}
-                  {onReset ? (
-                    <button
-                      type="button"
-                      disabled={stage === 0 && !isPlaying}
-                      onClick={onReset}
-                      title={isEn ? 'Reset to stage 1' : '重設回第 1 階段'}
-                      className="rounded-full px-1.5 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-slate-200/70 disabled:opacity-35 dark:text-slate-300 dark:hover:bg-slate-700/70"
-                    >
-                      ↺
-                    </button>
-                  ) : null}
-                  <span className="px-1 font-mono text-[10px] font-bold tabular-nums text-slate-500 dark:text-slate-400">
-                    {stage + 1}/4
-                  </span>
-                </div>
-              ) : null}
             </div>
-            <p className="text-[11px] text-slate-600">
+            <p className="text-[11px] text-slate-600 dark:text-slate-400">
               {isEn ? activeStageInfo.descEn : activeStageInfo.descZh}
             </p>
           </div>
         </div>
+        </div>
+        ) : null}
       </div>
       ) : null}
 
       {/* SVG 轉換畫布 */}
       <div
         ref={containerRef}
+        data-interactive-canvas="true"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className={`relative flex-1 overflow-hidden select-none ${
+        className={`relative flex-1 touch-none overflow-hidden select-none ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
@@ -760,8 +807,7 @@ export function LcrsView({
                           isAppleSkin={isAppleSkin}
                           isDark={isDark}
                         />
-                      ) : null}
-                      {isHovered ? (
+                      ) : isHovered ? (
                         isAppleSkin ? (
                           <AppleLiquidRipple />
                         ) : uiSkin === 'swiss' ? (

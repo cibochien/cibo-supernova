@@ -73,7 +73,7 @@ export function AppSimulatorTool() {
       : SANDBOX_BRIDGES['sim-autocomplete'];
 
   return (
-    <div className="cbs-skin-page flex h-full w-full flex-col overflow-hidden bg-slate-50/60 dark:bg-zinc-950/60">
+    <div className="cbs-skin-page flex h-full w-full min-w-0 max-w-full flex-col overflow-hidden bg-slate-50/60 dark:bg-zinc-950/60">
       {/* 隨四大風格切換之頂部工具列 */}
       <div className="cbs-skin-toolbar liquid-glass flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 px-3.5 py-2 dark:border-zinc-800/80">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -141,8 +141,8 @@ export function AppSimulatorTool() {
       <BinaryTreeBridgeBanner key={activeTab} bridge={activeBridge} isEn={isEn} />
 
       {/* 互動主內容區 */}
-      <div className="flex-1 overflow-y-auto px-3.5 py-3">
-        <div className="mx-auto max-w-5xl">
+      <div className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-3.5 py-3">
+        <div className="mx-auto w-full min-w-0 max-w-5xl">
           {activeTab === 'huffman' ? (
             <HuffmanSimView isEn={isEn} onSnapshotChange={handleHuffmanSnapshot} />
           ) : (

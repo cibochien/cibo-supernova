@@ -5,6 +5,7 @@ import { ThemeDelightOverlay } from './ThemeDelightOverlay';
 import { FeatureLocatorOverlay } from './FeatureLocatorOverlay';
 import { LocaleMagicOverlay } from './LocaleMagicOverlay';
 import { LiveAutoDemoOverlay } from './shell-parts/LiveAutoDemoOverlay';
+import { PerfMonitorHud } from './PerfMonitorHud';
 import { SHELL_MESSAGES } from './i18n';
 import { usePreferences } from './preferences';
 import type { ToolDefinition } from './types';
@@ -190,7 +191,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
           t={t}
         />
 
-        <div data-tour="workspace-canvas" className="flex min-h-0 flex-1 flex-col">
+        <div data-tour="workspace-canvas" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <WorkspacePaneGrid
           layoutCount={layout.layoutCount}
           cleanPreview={layout.cleanPreview}
@@ -393,6 +394,7 @@ export function ToolboxShell({ tools }: ToolboxShellProps) {
       <FeatureLocatorOverlay />
       <LocaleMagicOverlay />
       <LiveAutoDemoOverlay />
+      <PerfMonitorHud />
       <Suspense fallback={null}>
         {startupGuideOpen ? (
           <StartupGuideModal
